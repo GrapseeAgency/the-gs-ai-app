@@ -294,23 +294,10 @@ struct ExploreBackdrop: View {
 private struct ExploreGlass: ViewModifier {
     var corner: CGFloat
     var elevation: CGFloat = 12
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        // Dark keeps the warm glass, lifted one notch of alpha — the exact
-        // numbers Android's exploreGlass carries (b10 parity).
-        let dark = scheme == .dark
-        content
-            .shadow(
-                color: Color(red: 0.886, green: 0.612, blue: 0.486).opacity(0.33),
-                radius: elevation, x: 0, y: elevation * 0.5
-            )
-            .background(
-                RoundedRectangle(cornerRadius: corner)
-                    .fill(ExplorePalette.glassFill(dark: dark))
-            )
-            .gsArgentComponentBorder(RoundedRectangle(cornerRadius: corner), fallback: Color.white.opacity(dark ? 0.30 : 0.95))
-            .clipShape(RoundedRectangle(cornerRadius: corner))
+        content.gsGlass(elevation <= 8 ? .compactControl : elevation >= 14 ? .elevated : .cardLight,
+                        corner: corner)
     }
 }
 
@@ -412,8 +399,34 @@ private func exploreGlyph(name: String, size: CGFloat, tint: Color) -> some View
     }
 }
 
-private func exploreToolGlyph(_ tool: ExploreTool, size: CGFloat) -> some View {
-    exploreGlyph(name: tool.glyph, size: size, tint: tool.filledTile ? .white : tool.fg)
+/// Shared tool artwork for Explore, Discover, collections and tool details.
+struct ExploreToolWell: View {
+    let tool: ExploreTool
+    var diameter: CGFloat = 36
+    var corner: CGFloat? = nil
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
+
+    var body: some View {
+        let highContrast = settings.highContrast || contrast == .increased
+        let dark = scheme == .dark
+        let ink = highContrast ? Aero.text : dark ? tool.bg : tool.filledTile ? Aero.text : tool.fg
+        let radius = corner ?? diameter / 2
+        let wash = highContrast ? Color.clear :
+            (dark || tool.filledTile ? tool.fg : tool.bg).opacity(dark ? 0.16 : 0.24)
+        ZStack {
+            if tool.glyph == "player-play" {
+                PlayTriangle().fill(ink).frame(width: diameter * 0.52, height: diameter * 0.52)
+            } else {
+                exploreGlyph(name: tool.glyph, size: diameter * 0.52, tint: ink)
+            }
+        }
+        .frame(width: diameter, height: diameter)
+        .background(RoundedRectangle(cornerRadius: radius).fill(wash))
+        .gsGlass(.inlineLabel, corner: radius)
+        .accessibilityHidden(true)
+    }
 }
 
 /// The "Ask me anything…" bar from the reference: a real field with a real send.
@@ -766,13 +779,7 @@ struct ExploreView: View {
         } label: {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 9) {
-                    exploreToolGlyph(tool, size: 15)
-                        .modifier(IconCircleStyle(
-                            bg: tool.filledTile ? tool.fg : tool.bg,
-                            diameter: 36,
-                            solidTile: tool.filledTile,
-                            playGlyph: tool.glyph == "player-play"
-                        ))
+                    ExploreToolWell(tool: tool, diameter: 36)
                     Text(tool.title)
                         .font(Aero.bodyMedium().weight(.semibold))
                         .foregroundStyle(Aero.text)
@@ -984,13 +991,7 @@ struct ExploreView: View {
             openTool(tool)
         } label: {
             HStack(spacing: 10) {
-                exploreToolGlyph(tool, size: 15)
-                    .modifier(IconCircleStyle(
-                        bg: tool.filledTile ? tool.fg : tool.bg,
-                        diameter: 34,
-                        solidTile: tool.filledTile,
-                        playGlyph: tool.glyph == "player-play"
-                    ))
+                ExploreToolWell(tool: tool, diameter: 34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tool.title)
                         .font(Aero.bodyMedium().weight(.semibold))
@@ -1302,13 +1303,7 @@ struct DiscoverView: View {
             openTool(tool)
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                exploreToolGlyph(tool, size: 15)
-                    .modifier(IconCircleStyle(
-                        bg: tool.filledTile ? tool.fg : tool.bg,
-                        diameter: 36,
-                        solidTile: tool.filledTile,
-                        playGlyph: tool.glyph == "player-play"
-                    ))
+                ExploreToolWell(tool: tool, diameter: 36)
                 Text(tool.title)
                     .font(Aero.bodyMedium().weight(.semibold))
                     .foregroundStyle(Aero.text)
@@ -1324,15 +1319,9 @@ struct DiscoverView: View {
                         // ellipsizing (the first render cut "with AI." to "wit…").
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    ZStack {
-                        Circle()
-                            .fill(.white.opacity(0.60))
-                            .frame(width: 22, height: 22)
-                        Circle()
-                            .strokeBorder(.white.opacity(0.85), lineWidth: 1)
-                            .frame(width: 22, height: 22)
-                        NexlyGlyph(name: "arrow-right", size: 11, color: Aero.textMuted)
-                    }
+                    NexlyGlyph(name: "arrow-right", size: 15, color: Aero.text)
+                        .frame(width: 26, height: 26)
+                        .gsCapsuleGlass(.inlineLabel)
                 }
             }
             .padding(11)
@@ -1354,13 +1343,7 @@ struct DiscoverView: View {
                         openTool(tool)
                     } label: {
                         HStack(spacing: 10) {
-                            exploreToolGlyph(tool, size: 15)
-                                .modifier(IconCircleStyle(
-                                    bg: tool.filledTile ? tool.fg : tool.bg,
-                                    diameter: 34,
-                                    solidTile: tool.filledTile,
-                                    playGlyph: tool.glyph == "player-play"
-                                ))
+                            ExploreToolWell(tool: tool, diameter: 34)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(tool.title)
                                     .font(Aero.bodyMedium().weight(.semibold))
@@ -1398,13 +1381,7 @@ struct DiscoverView: View {
                             openTool(tool)
                         } label: {
                             HStack(spacing: 10) {
-                                exploreToolGlyph(tool, size: 15)
-                                    .modifier(IconCircleStyle(
-                                        bg: tool.filledTile ? tool.fg : tool.bg,
-                                        diameter: 34,
-                                        solidTile: tool.filledTile,
-                                        playGlyph: tool.glyph == "player-play"
-                                    ))
+                                ExploreToolWell(tool: tool, diameter: 34)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(tool.title)
                                         .font(Aero.bodyMedium().weight(.semibold))

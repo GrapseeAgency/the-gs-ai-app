@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import com.grapsee.gsai.ui.components.GsIconButton
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -570,10 +573,11 @@ private fun ExploreSearchField(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .exploreGlass(shape = RoundedCornerShape(22.dp), elevation = 8.dp)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .heightIn(min = 48.dp)
+            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(GsIcons.Search, contentDescription = null, tint = inkMuted, modifier = Modifier.size(14.dp))
+        Icon(GsIcons.Search, contentDescription = null, tint = inkBody, modifier = Modifier.size(19.dp))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
@@ -600,14 +604,7 @@ private fun ExploreSearchField(
             )
         }
         if (query.isNotEmpty()) {
-            Icon(
-                GsIcons.X,
-                contentDescription = "Clear search",
-                tint = inkMuted,
-                modifier = Modifier
-                    .size(14.dp)
-                    .clickable(role = Role.Button, onClickLabel = "Clear search") { onQuery("") },
-            )
+            GsIconButton(GsIcons.X, "Clear search", { onQuery("") })
         }
     }
 }
@@ -620,64 +617,47 @@ private fun ExploreSearchField(
 private fun Modifier.exploreGlass(
     shape: Shape,
     elevation: Dp = 12.dp,
-): Modifier = composed {
-    val isDark = LocalGsIsDark.current
-    this
-        .shadow(
-            elevation = elevation,
-            shape = shape,
-            ambientColor = Color(0x2EEDBEA4),
-            spotColor = Color(0x55E29C7C),
-        )
-        .clip(shape)
-        .background(
-            Brush.linearGradient(
-                0f to Color(0xFFFFFAF6).copy(alpha = if (isDark) 0.85f else 0.90f),
-                1f to Color(0xFFFCEDE5).copy(alpha = if (isDark) 0.74f else 0.79f),
-                start = androidx.compose.ui.geometry.Offset.Zero,
-                end = androidx.compose.ui.geometry.Offset.Infinite,
-            ),
-            shape,
-        )
-        .argentComponentBorder(shape, Color.White.copy(alpha = if (isDark) 0.30f else 0.95f))
-}
+): Modifier = gsGlass(
+    role = when {
+        elevation <= 8.dp -> GsGlassRole.CompactControl
+        elevation >= 14.dp -> GsGlassRole.Elevated
+        else -> GsGlassRole.CardLight
+    },
+    shape = shape,
+)
 
 /** The icon circle: tinted gradient, white rim, its own glow. */
 @Composable
-private fun ExploreIconCircle(
+internal fun ExploreIconCircle(
     tool: ExploreTool,
     circle: Dp,
     glyph: Dp,
+    shape: Shape = CircleShape,
 ) {
-    val tileBg = if (tool.filledTile) tool.tone.fg else tool.tone.bg
-    val glyphTint = if (tool.filledTile) Color.White else tool.tone.fg
-    val bgLight = lerp(tileBg, Color.White, 0.45f)
+    val colors = GsTheme.colors
+    val dark = LocalGsIsDark.current
+    val contrast = SettingsStore.highContrast
+    val glyphTint = when {
+        contrast -> colors.textPrimary
+        dark -> tool.tone.bg
+        else -> lerp(tool.tone.fg, colors.textPrimary, 0.45f)
+    }
+    val opticalSize = maxOf(glyph, circle * 0.52f)
     Box(
         Modifier
             .size(circle)
-            .shadow(
-                elevation = 7.dp,
-                shape = CircleShape,
-                ambientColor = Color(0x2EEDBEA4),
-                spotColor = Color(0x4DE29C7C),
-            )
+            .gsGlass(GsGlassRole.InlineLabel, shape)
             .background(
-                Brush.verticalGradient(0f to bgLight, 1f to tileBg),
-                CircleShape,
-            )
-            .border(
-                1.2.dp,
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.95f),
-                    1f to Color.White.copy(alpha = 0.40f),
-                ),
-                CircleShape,
+                if (contrast) Color.Transparent else
+                    (if (dark || tool.filledTile) tool.tone.fg else tool.tone.bg)
+                        .copy(alpha = if (dark) 0.16f else 0.24f),
+                shape,
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (tool.icon == "player-play") {
             // the mock's play is a filled rounded triangle, not an outline glyph
-            Canvas(Modifier.size(glyph)) {
+            Canvas(Modifier.size(opticalSize)) {
                 val w = size.width
                 val h = size.height
                 val p = Path().apply {
@@ -688,14 +668,14 @@ private fun ExploreIconCircle(
                     cubicTo(w * 0.16f, h * 0.76f, w * 0.16f, h * 0.24f, w * 0.28f, h * 0.16f)
                     close()
                 }
-                drawPath(p, Color.White)
+                drawPath(p, glyphTint)
             }
         } else {
             Icon(
                 exploreIcon(tool.icon),
                 contentDescription = null,
                 tint = glyphTint,
-                modifier = Modifier.size(glyph),
+                modifier = Modifier.size(opticalSize),
             )
         }
     }
@@ -1030,6 +1010,7 @@ private fun ExploreToolCardHorizontal(
         Modifier
             .fillMaxWidth()
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
+            .kineticPress()
             .clickable(role = Role.Button, onClickLabel = tool.title) { onOpen() }
             .padding(11.dp),
     ) {
@@ -1667,6 +1648,7 @@ private fun DiscoverToolCardVertical(
         Modifier
             .fillMaxWidth()
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
+            .kineticPress()
             .clickable(role = Role.Button, onClickLabel = tool.title) { onOpen() }
             .padding(11.dp),
     ) {
@@ -1698,16 +1680,15 @@ private fun DiscoverToolCardVertical(
             Spacer(Modifier.width(5.dp))
             Box(
                 Modifier
-                    .size(22.dp)
-                    .background(Color.White.copy(alpha = 0.60f), CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+                    .size(26.dp)
+                    .gsGlass(GsGlassRole.InlineLabel, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     GsIcons.ArrowRight,
                     contentDescription = null,
-                    tint = inkMuted,
-                    modifier = Modifier.size(11.dp),
+                    tint = GsTheme.colors.textPrimary,
+                    modifier = Modifier.size(15.dp),
                 )
             }
         }
@@ -1725,6 +1706,7 @@ private fun ExplorePromptRow(
         Modifier
             .fillMaxWidth()
             .exploreGlass(shape = RoundedCornerShape(16.dp), elevation = 9.dp)
+            .kineticPress()
             .clickable(role = Role.Button, onClickLabel = tool.title) { onOpen() }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
