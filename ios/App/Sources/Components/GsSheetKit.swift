@@ -512,9 +512,9 @@ struct GsSheetTile: View {
                 } else {
                     Spacer().frame(height: 5)
                 }
-                NexlyGlyph(name: "plus", size: 11, color: Aero.textSecondary)
-                    .frame(width: 18, height: 18)
-                    .background(Circle().fill(Aero.outline.opacity(0.30)))
+                NexlyGlyph(name: "plus", size: 14, color: Aero.text)
+                    .frame(width: 22, height: 22)
+                    .gsCapsuleGlass(.cardLight)
             }
             if corner == .bottomChevron {
                 Spacer().frame(height: 5)
@@ -524,11 +524,7 @@ struct GsSheetTile: View {
         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: centered ? .center : .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white.opacity(0.42))
-        )
-        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 16), fallback: Color.white.opacity(0.62))
+        .gsGlass(.cardLight, corner: 16)
     }
 }
 
@@ -539,14 +535,9 @@ struct GsBrandWell: View {
     var tint: Color?
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.30)
-                .fill(Color.white.opacity(0.86))
-            RoundedRectangle(cornerRadius: size * 0.30)
-                .strokeBorder(.white.opacity(0.65), lineWidth: 1)
-            NexlyGlyph(name: glyph, size: size * 0.56, color: tint ?? Aero.text)
-        }
-        .frame(width: size, height: size)
+        NexlyGlyph(name: glyph, size: size * 0.56, color: tint ?? Aero.text)
+            .frame(width: size, height: size)
+            .gsGlass(.cardLight, corner: size * 0.30)
     }
 }
 

@@ -549,16 +549,16 @@ fun GsChoiceDialog(
                 }
                 Box(
                     Modifier
-                        .size(26.dp)
-                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
-                        .clickable(role = Role.Button, onClick = onDismiss),
+                        .size(44.dp)
+                        .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                        .clickable(role = Role.Button, onClickLabel = "Close", onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         GsIcons.X,
-                        contentDescription = "Close",
-                        tint = colors.textTertiary,
-                        modifier = Modifier.size(14.dp)
+                        contentDescription = null,
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -592,15 +592,15 @@ fun GsChoiceDialog(
                             Box(
                                 Modifier
                                     .size(30.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.accent.copy(alpha = 0.10f)),
+                                    .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp))
+                                    .background(colors.accent.copy(alpha = 0.10f), RoundedCornerShape(10.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     GsIcons.Check,
                                     contentDescription = null,
                                     tint = colors.accentStrong,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }

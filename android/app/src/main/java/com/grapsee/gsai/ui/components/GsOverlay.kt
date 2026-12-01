@@ -346,7 +346,7 @@ fun GsPopoverRow(
             Box(
                 modifier = Modifier
                     .size(38.dp)
-                    .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                    .gsGlass(GsGlassRole.CardLight, CircleShape)
                     .background(if (destructive) colors.error.copy(alpha = 0.14f) else Color.Transparent, CircleShape),
                 contentAlignment = Alignment.Center
             ) {

@@ -98,8 +98,12 @@ struct GsPopoverRow: View {
             if well {
                 GsIconView(icon, size: 19, color: ink)
                     .frame(width: 38, height: 38)
-                    .gsGlass(.floatingControl, corner: 19)
-                    .background(Circle().fill(destructive ? Aero.danger.opacity(0.14) : .clear))
+                    .gsCapsuleGlass(.cardLight)
+                    .overlay {
+                        Circle().fill(destructive ? Aero.danger.opacity(0.14) : .clear)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
             } else {
                 GsIconView(icon, size: 18, color: ink)
                     .frame(width: 22)

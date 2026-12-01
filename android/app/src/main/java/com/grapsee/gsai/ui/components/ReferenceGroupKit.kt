@@ -522,7 +522,9 @@ fun RefSettingsPage(
     val colors = GsTheme.colors
     val isDark = LocalGsIsDark.current
     Box(Modifier.fillMaxSize()) {
-        if (cleanBackdrop && !isDark) {
+        if (cleanBackdrop && isDark) {
+            Box(Modifier.matchParentSize().background(colors.appBackground))
+        } else if (cleanBackdrop) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -532,7 +534,7 @@ fun RefSettingsPage(
                         )
                     )
             )
-        } else if (!isDark && SettingsStore.backgroundStyle != "Solid") {
+        } else if (!isDark && SettingsStore.backgroundStyle == "Blurred") {
             androidx.compose.foundation.Image(
                 painter = androidx.compose.ui.res.painterResource(com.grapsee.gsai.R.drawable.gs_home_backdrop),
                 contentDescription = null,
@@ -569,6 +571,10 @@ fun RefSettingsPage(
                         )
                     }
             )
+        } else {
+            // Match the global canvas in dark mode, and honor the user's
+            // Solid/Gradient appearance selection instead of a photo overlay.
+            ReferenceBackdrop(Modifier.matchParentSize(), showBlossom = false)
         }
         Column(
             Modifier
@@ -584,8 +590,8 @@ fun RefSettingsPage(
             ) {
                 Box(
                     Modifier
-                        .size(36.dp)
-                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                        .size(44.dp)
+                        .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
                         .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -593,7 +599,7 @@ fun RefSettingsPage(
                         com.grapsee.gsai.ui.icons.GsIcons.ChevronLeft,
                         contentDescription = null,
                         tint = colors.textPrimary,
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(Modifier.width(14.dp))

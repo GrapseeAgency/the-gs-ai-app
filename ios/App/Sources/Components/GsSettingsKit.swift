@@ -25,7 +25,9 @@ struct GsSettingsBackdrop: View {
     var clean: Bool = false
 
     var body: some View {
-        if scheme == .dark {
+        if clean && scheme == .dark {
+            Aero.background.ignoresSafeArea()
+        } else if scheme == .dark {
             ZStack {
                 LinearGradient(
                     colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background],
@@ -46,9 +48,14 @@ struct GsSettingsBackdrop: View {
             // one breathes at the lower left. Two radial glows over the same
             // bitmap carry that without touching Home's own backdrop.
             ZStack {
-                Image("GSHomeBackdrop")
-                    .resizable()
-                    .scaledToFill()
+                GeometryReader { geometry in
+                    Image("GSHomeBackdrop")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                }
+                .accessibilityHidden(true)
                 RadialGradient(
                     colors: [Color(red: 1.0, green: 0.80, blue: 0.72).opacity(0.16), .clear],
                     center: UnitPoint(x: 0.86, y: 0.24), startRadius: 0, endRadius: 460

@@ -249,15 +249,7 @@ fun RefSheetTile(
     Column(
         modifier = modifier
             .heightIn(min = minHeight)
-            .clip(shape)
-            .background(
-                if (LocalGsIsDark.current) {
-                    colors.glassSurface.copy(alpha = 0.55f)
-                } else {
-                    Color.White.copy(alpha = 0.42f)
-                }
-            )
-            .argentComponentBorder(shape, Color.White.copy(alpha = 0.62f))
+            .gsGlass(GsGlassRole.CardLight, shape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
@@ -322,17 +314,16 @@ fun RefSheetTile(
             }
             Box(
                 Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(colors.border.copy(alpha = 0.30f))
+                    .size(22.dp)
+                    .gsGlass(GsGlassRole.CardLight, CircleShape)
                     .align(if (centered) Alignment.CenterHorizontally else Alignment.Start),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     GsIcons.Plus,
                     contentDescription = null,
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(10.dp),
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(14.dp),
                 )
             }
         }
@@ -548,9 +539,7 @@ fun RefBrandWell(
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.30f))
-            .background(Color.White.copy(alpha = if (LocalGsIsDark.current) 0.14f else 0.86f))
-            .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(size * 0.30f)),
+            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(size * 0.30f)),
         contentAlignment = Alignment.Center,
     ) {
         com.grapsee.gsai.ui.chat.content.NexlyGlyph(

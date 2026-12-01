@@ -198,12 +198,12 @@ struct GsChoiceDialog: View {
                     }
                     Spacer()
                     Button(action: onDismiss) {
-                        NexlyGlyph(name: "x", size: 13, color: Aero.textTertiary)
-                            .frame(width: 30, height: 30)
-                            .gsGlass(.floatingControl, corner: 15)
-                            .padding(7)
+                        NexlyGlyph(name: "x", size: 19, color: Aero.text)
+                            .frame(width: 44, height: 44)
+                            .gsCapsuleGlass(.elevated, metalEdge: true)
+                            .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                     .accessibilityLabel("Close")
                 }
                 .padding(.bottom, 10)
@@ -221,9 +221,10 @@ struct GsChoiceDialog: View {
                                         ZStack {
                                             RoundedRectangle(cornerRadius: 10)
                                                 .fill(Aero.accent.opacity(0.10))
-                                            NexlyGlyph(name: "check", size: 13, color: Aero.accentStrong)
+                                            NexlyGlyph(name: "check", size: 16, color: Aero.accentStrong)
                                         }
                                         .frame(width: 30, height: 30)
+                                        .gsGlass(.cardLight, corner: 10)
                                     }
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(option.label)
