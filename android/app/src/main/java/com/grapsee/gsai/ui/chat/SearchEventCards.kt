@@ -547,7 +547,7 @@ fun SourceCardsRow(sources: List<SourceCard>, onOpenUrl: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            modifier = Modifier.gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(50))
+            modifier = Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(50))
                 .clickable(onClickLabel = if (expanded) "Hide sources" else "Show sources") { expanded = !expanded }
         ) {
             Row(Modifier.padding(horizontal = 12.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically,
@@ -556,7 +556,7 @@ fun SourceCardsRow(sources: List<SourceCard>, onOpenUrl: (String) -> Unit) {
                 Text("${sources.size} source${if (sources.size == 1) "" else "s"}", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(if (expanded) GsIcons.ChevronUp else GsIcons.ChevronDown, contentDescription = if (expanded) "Expanded" else "Collapsed",
-                    modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (expanded) {

@@ -33,10 +33,10 @@ struct SourceCardsView: View {
                         Text("\(sources.count) source\(sources.count == 1 ? "" : "s")")
                             .font(Aero.label()).foregroundStyle(Aero.textMuted)
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(Aero.textMuted)
+                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Aero.text)
                     }
                     .padding(.horizontal, 12).frame(minHeight: 44)
-                    .gsCapsuleGlass(.floatingControl)
+                    .gsCapsuleGlass(.compactControl)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(KineticPressStyle())
@@ -242,8 +242,7 @@ private struct SourceFaviconView: View {
             }
         }
         .frame(width: 30, height: 30)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Aero.container))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Aero.outline, lineWidth: 1))
+        .gsGlass(.cardLight, corner: 8)
     }
 
     private var monogramTile: some View {

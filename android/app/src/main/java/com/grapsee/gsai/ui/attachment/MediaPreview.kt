@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -37,7 +38,7 @@ internal fun MediaPreview(file: File, video: Boolean, onDismiss: () -> Unit) {
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
-                        .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp)),
+                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)),
                 ) { Text("Close preview") }
             }
         }
@@ -115,11 +116,13 @@ private fun NativeAudioPreview(file: File, compact: Boolean = false) {
                     else { if (position >= duration) player.seekTo(0); player.start() }
                     playing = !playing
                 },
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(44.dp)
+                    .gsGlass(GsGlassRole.CompactControl, CircleShape)
             ) {
                 androidx.compose.material3.Icon(
                     imageVector = if (playing) GsIcons.Pause else GsIcons.Play,
-                    contentDescription = if (playing) "Pause audio" else "Play audio"
+                    contentDescription = if (playing) "Pause audio" else "Play audio",
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Slider(
@@ -190,7 +193,7 @@ internal fun ImagePreview(file: File, title: String, onDismiss: () -> Unit) {
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
-                        .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp)),
+                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)),
                 ) { Text("Close preview") }
             }
         }

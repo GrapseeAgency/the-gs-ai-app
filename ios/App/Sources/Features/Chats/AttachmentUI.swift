@@ -137,9 +137,8 @@ struct AttachmentThumb: View {
             }
         }
         .frame(width: size, height: size)
-        .background(RoundedRectangle(cornerRadius: Aero.Radius.sm).fill(Aero.containerHigh))
-        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: Aero.Radius.sm), fallback: Aero.outline)
         .clipShape(RoundedRectangle(cornerRadius: Aero.Radius.sm))
+        .gsGlass(.cardLight, corner: Aero.Radius.sm)
     }
 }
 
@@ -229,11 +228,13 @@ struct AttachmentChip: View {
                 .accessibilityLabel("Preview \(draft.displayName)")
                 .overlay(alignment: .topTrailing) {
                     Button(action: onRemove) {
-                        Image(systemName: "xmark").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "xmark").font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(Aero.text)
                             .frame(width: 44, height: 44)
-                            .gsGlass(.floatingControl, corner: 22)
+                            .gsCapsuleGlass(.compactControl)
+                            .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                     .accessibilityLabel("Remove attachment \(draft.displayName)")
                     .padding(4)
                 }
@@ -322,20 +323,22 @@ struct AttachmentChip: View {
             if draft.phase == .failed {
                 Button(action: onRetry) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(Aero.text)
                         .frame(width: 44, height: 44)
-                        .gsGlass(.floatingControl, corner: 22)
+                        .gsCapsuleGlass(.compactControl)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Retry attachment upload")
             }
             Button(action: onRemove) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Aero.textMuted)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Aero.text)
                     .frame(width: 44, height: 44)
-                    .gsGlass(.floatingControl, corner: 22)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Remove attachment \(draft.displayName)")
@@ -467,11 +470,13 @@ private struct AttachmentAudioPlayer: View {
             HStack(spacing: 7) {
                 Button(action: togglePlayback) {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .frame(width: 34, height: 34)
-                        .background(Aero.containerHigh, in: Circle())
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Aero.text)
+                        .frame(width: 44, height: 44)
+                        .gsCapsuleGlass(.compactControl)
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
                 .disabled(player == nil || failed)
                 .accessibilityLabel(isPlaying ? "Pause audio" : "Play audio")
 
@@ -495,7 +500,7 @@ private struct AttachmentAudioPlayer: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 13).fill(Aero.containerHigh.opacity(0.72)))
+        .gsGlass(.cardLight, corner: 13)
         .task(id: url) {
             do {
                 let audio = try AVAudioPlayer(contentsOf: url)

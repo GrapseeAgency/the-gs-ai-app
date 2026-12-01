@@ -211,8 +211,7 @@ private fun ChipThumbnail(draft: AttachmentDraft, localFile: File?, edge: Int) {
     Box(
         modifier = Modifier
             .size(edge.dp)
-            .clip(boxShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .gsGlass(GsGlassRole.CardLight, boxShape),
         contentAlignment = Alignment.Center
     ) {
         if (draft.phase == AttachmentPhase.Failed) {
@@ -275,13 +274,13 @@ private fun ChipButton(
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(44.dp).gsGlass(GsGlassRole.FloatingControl, CircleShape),
+        modifier = Modifier.size(44.dp).gsGlass(GsGlassRole.CompactControl, CircleShape),
     ) {
         Icon(
             icon,
             contentDescription = label,
             tint = tint,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
