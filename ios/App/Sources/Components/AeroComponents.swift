@@ -95,7 +95,7 @@ struct AeroChip: View {
             .padding(.vertical, 8)
             .background {
                 if selected { Capsule().fill(Aero.accent) }
-                else { Color.clear.gsCapsuleGlass(action == nil ? .cardLight : .compactControl) }
+                else { Color.clear.gsCapsuleGlass(action == nil ? .inlineLabel : .compactControl) }
             }
             .foregroundStyle(selected ? Aero.onAccent : Aero.text)
     }
@@ -163,6 +163,7 @@ struct DefaultLeading: View {
         Image(systemName: "circle.fill")
             .foregroundStyle(Aero.outline)
             .font(.system(size: 8))
+            .accessibilityHidden(true)
     }
 }
 

@@ -5,6 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArgentRimTest {
+    @Test fun inlineLabelsKeepGlassWithoutCastingSmallCardShadows() {
+        val label = GsGlassRole.InlineLabel
+        assertTrue(label.elevation == GsGlassRole.Sunken.elevation)
+        assertTrue(label.fillAlpha > 0f && label.fillAlpha < 1f)
+        assertTrue(label.veilingAlpha > 0f)
+        assertTrue(label.rimStrength > GsGlassRole.Sunken.rimStrength)
+    }
+
     @Test fun compactRimHasStrongerReflectionWithoutChangingPanelProfile() {
         for (dark in listOf(false, true)) {
             val compact = argentRimProfile(dark, compact = true)

@@ -24,7 +24,7 @@ import com.grapsee.gsai.ui.theme.GsColors
 import com.grapsee.gsai.ui.theme.GsTheme
 
 /*
- * THE GLASS — one material, eight semantic roles.
+ * THE GLASS — one material, nine semantic roles.
  *
  * The reference is a photograph of light through blossom, seen through frosted
  * glass, and the material carries four optical cues at once. Only the first was
@@ -97,6 +97,10 @@ enum class GsGlassRole(
      */
     CardDim(fillAlpha = 0.565f, veilingAlpha = 0.05f, rimStrength = 0.20f, elevation = 10.dp),
 
+    /** Inline, non-interactive metadata. The body is glass, but casting
+     *  a 10dp card shadow from a 20dp tag makes a row of muddy blotches. */
+    InlineLabel(fillAlpha = 0.72f, veilingAlpha = 0.06f, rimStrength = 0.65f, elevation = 0.dp),
+
     /** Popovers and cards lifted above other content. */
     Elevated(fillAlpha = 1f, veilingAlpha = 0.08f, rimStrength = 0.75f, elevation = 16.dp),
 
@@ -148,7 +152,8 @@ fun Modifier.gsGlass(
     metalEdge: Boolean? = null,
 ): Modifier {
     val colors = GsTheme.colors
-    val argentEnabled = metalEdge ?: (role != GsGlassRole.Modal && role != GsGlassRole.Elevated)
+    val argentEnabled = metalEdge ?: (role != GsGlassRole.Modal &&
+        role != GsGlassRole.Elevated && role != GsGlassRole.InlineLabel)
     val overlayRim = role == GsGlassRole.Modal && metalEdge == true
     val highContrast = com.grapsee.gsai.data.SettingsStore.highContrast
     // High contrast applies to the whole native material system, not just

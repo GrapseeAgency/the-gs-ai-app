@@ -3,7 +3,7 @@ import SwiftUI
 /**
  * THE GLASS — the iOS twin of `android/.../ui/components/GlassMaterial.kt`.
  *
- * One material, seven semantic roles, four optical cues painted in painterly
+ * One material, nine semantic roles, four optical cues painted in painterly
  * order. A screen asks for a role; it never picks an alpha. This mirrors the
  * Android contract exactly so a surface reads identically on both platforms
  * (mandate b10), and the platform's real translucency is used only where it does
@@ -78,6 +78,8 @@ enum GsGlassRole {
      * cannot be told that — the role says it. Android's `CardDim` is this.
      */
     case cardDim
+    /// Passive inline metadata: glass body and quiet edge, no shadow or shader.
+    case inlineLabel
     case elevated
     /// Small standalone controls: a stronger body without the panel-sized
     /// shadow or a separate expensive backdrop blur per tiny disc.
@@ -122,6 +124,7 @@ enum GsGlassRole {
         switch self {
         case .card: return 1
         case .cardLight, .cardDim: return 0.565
+        case .inlineLabel: return 0.72
         case .elevated: return 1
         case .compactControl: return 0.86
         case .floatingControl: return 0.565
@@ -135,6 +138,7 @@ enum GsGlassRole {
         switch self {
         case .card: return 0.05
         case .cardLight, .cardDim: return 0.05
+        case .inlineLabel: return 0.06
         case .elevated: return 0.08
         case .compactControl: return 0.10
         case .floatingControl: return 0.06
@@ -149,6 +153,7 @@ enum GsGlassRole {
         case .card: return 0.55
         case .cardLight: return 1.0
         case .cardDim: return 0.20
+        case .inlineLabel: return 0.65
         case .elevated: return 0.75
         case .compactControl: return 1.0
         case .floatingControl: return 1.0
@@ -162,6 +167,7 @@ enum GsGlassRole {
         switch self {
         case .card: return 10
         case .cardLight, .cardDim: return 10
+        case .inlineLabel: return 0
         case .elevated: return 16
         case .compactControl: return 5
         case .floatingControl: return 20
@@ -190,7 +196,7 @@ enum GsGlassRole {
     var material: Material? {
         switch self {
         case .card, .elevated: return .regularMaterial
-        case .cardLight, .cardDim, .floatingControl, .compactControl: return nil
+        case .cardLight, .cardDim, .floatingControl, .compactControl, .inlineLabel: return nil
         case .modal: return .thickMaterial
         case .sunken: return .ultraThinMaterial
         }
@@ -244,7 +250,7 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
         self.drawsRim = drawsRim
     }
 
-    private var argentEnabled: Bool { metalEdge ?? (role != .modal && role != .elevated) }
+    private var argentEnabled: Bool { metalEdge ?? (role != .modal && role != .elevated && role != .inlineLabel) }
     private var overlayRim: Bool { role == .modal && metalEdge == true }
     private var opaqueSurface: Bool {
         settings.highContrast || contrast == .increased || reduceTransparency

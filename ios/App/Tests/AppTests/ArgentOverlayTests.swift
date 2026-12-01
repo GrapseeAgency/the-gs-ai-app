@@ -3,6 +3,15 @@ import CoreGraphics
 @testable import GSApp
 
 final class ArgentOverlayTests: XCTestCase {
+    func testInlineMetadataUsesQuietGlassWithoutBlurOrShadow() {
+        let role = GsGlassRole.inlineLabel
+        XCTAssertEqual(role.elevation, 0)
+        XCTAssertNil(role.material)
+        XCTAssertGreaterThan(role.fillAlpha, 0)
+        XCTAssertLessThan(role.fillAlpha, 1)
+        XCTAssertGreaterThan(role.veilingAlpha, 0)
+    }
+
     func testCompactGlassUsesNoPerIconBackdropBlur() {
         let compact = GsGlassRole.compactControl
         XCTAssertNil(compact.material)

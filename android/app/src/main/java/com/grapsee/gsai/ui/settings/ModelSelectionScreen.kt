@@ -325,7 +325,7 @@ private fun ModelTag(label: String) {
     val colors = GsTheme.colors
     Box(
         Modifier
-            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(7.dp), metalEdge = false)
+            .gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(7.dp))
             .padding(horizontal = 6.dp, vertical = 3.dp),
     ) {
         androidx.compose.material3.Text(

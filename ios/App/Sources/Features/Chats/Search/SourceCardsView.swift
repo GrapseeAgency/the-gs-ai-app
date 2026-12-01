@@ -242,7 +242,7 @@ private struct SourceFaviconView: View {
             }
         }
         .frame(width: 30, height: 30)
-        .gsGlass(.cardLight, corner: 8)
+        .gsGlass(.inlineLabel, corner: 8)
     }
 
     private var monogramTile: some View {

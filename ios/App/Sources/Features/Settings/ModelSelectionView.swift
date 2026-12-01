@@ -190,7 +190,7 @@ struct ModelSelectionView: View {
             .foregroundStyle(Aero.accentStrong)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
-            .gsCapsuleGlass(.cardLight, metalEdge: false)
+            .gsCapsuleGlass(.inlineLabel)
     }
 
     private func modelTag(_ tag: String) -> some View {
@@ -199,7 +199,7 @@ struct ModelSelectionView: View {
             .foregroundStyle(Aero.textSecondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
-            .gsGlass(.cardLight, corner: 7, metalEdge: false)
+            .gsGlass(.inlineLabel, corner: 7)
     }
 
     private func radio(_ isSelected: Bool) -> some View {

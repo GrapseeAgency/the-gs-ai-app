@@ -247,7 +247,7 @@ fun GsChip(
         // null = a pure status/label chip: no click semantics, no ripple, no
         // press machinery — only real controls carry state layers.
         Surface(
-            modifier = modifier.then(if (!selected) Modifier.gsGlass(GsGlassRole.CardLight, RoundedCornerShape(GsMotion.radiusChip)) else Modifier),
+            modifier = modifier.then(if (!selected) Modifier.gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(GsMotion.radiusChip)) else Modifier),
             shape = RoundedCornerShape(GsMotion.radiusChip),
             color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
         ) {
@@ -304,17 +304,10 @@ fun GsListItem(
     } else {
         Modifier
     }
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .let { if (onClick != null) it.kineticPress(interaction).heightIn(min = 48.dp) else it }
-            .gsGlass(GsGlassRole.CardLight, GsRadius.mdShape()),
-        shape = GsRadius.mdShape(),
-        color = Color.Transparent,
-        onClick = onClick ?: {},
-        enabled = onClick != null,
-        interactionSource = interaction
-    ) {
+    val surfaceModifier = modifier.fillMaxWidth()
+        .let { if (onClick != null) it.kineticPress(interaction).heightIn(min = 48.dp) else it }
+        .gsGlass(GsGlassRole.CardLight, GsRadius.mdShape())
+    val row: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -344,6 +337,16 @@ fun GsListItem(
                 }
             }
             trailing?.invoke(this)
+        }
+    }
+    if (onClick != null) {
+        Surface(modifier = surfaceModifier, shape = GsRadius.mdShape(),
+            color = Color.Transparent, onClick = onClick, interactionSource = interaction) {
+            row()
+        }
+    } else {
+        Surface(modifier = surfaceModifier, shape = GsRadius.mdShape(), color = Color.Transparent) {
+            row()
         }
     }
 }
@@ -381,14 +384,14 @@ fun GsInputBar(
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         keyboardActions = when (imeAction) {
             ImeAction.Send -> KeyboardActions(onSend = {
-                if (canCommit) onSend(value.trim())
+                if (enabled && canCommit) onSend(value.trim())
             })
             // IME parity: a Search action commits the query — results are
             // already live, so commit means fire onSend and dismiss the
             // keyboard exactly like the platform search fields.
             ImeAction.Search -> KeyboardActions(onSearch = {
                 keyboard?.hide()
-                if (value.isNotBlank()) onSend(value.trim())
+                if (enabled && value.isNotBlank()) onSend(value.trim())
             })
             else -> KeyboardActions.Default
         },
