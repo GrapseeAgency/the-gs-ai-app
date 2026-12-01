@@ -7,6 +7,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.ui.components.gsTonalWell
+import com.grapsee.gsai.ui.components.gsTonalWellInk
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -137,8 +146,7 @@ private fun ModelTabs(selected: String, onSelect: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.42f), RoundedCornerShape(18.dp))
-            .argentComponentBorder(RoundedCornerShape(18.dp), Color.White.copy(alpha = 0.65f))
+            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(18.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -148,6 +156,8 @@ private fun ModelTabs(selected: String, onSelect: (String) -> Unit) {
                 modifier = Modifier
                     .weight(1f)
                     .testTag("model-tab-${item.id}")
+                    .heightIn(min = 60.dp)
+                    .kineticPress()
                     .background(
                         if (active) colors.accentSoft else Color.Transparent,
                         RoundedCornerShape(15.dp),
@@ -169,22 +179,15 @@ private fun ModelTabs(selected: String, onSelect: (String) -> Unit) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(30.dp)
-                        .background(
-                            if (active) {
-                                colors.accentSoft
-                            } else {
-                                Color.White.copy(alpha = if (dark) 0.12f else 0.55f)
-                            },
-                            CircleShape,
-                        ),
+                        .size(34.dp)
+                        .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = !active),
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.Icon(
                         item.icon,
                         contentDescription = null,
-                        tint = if (active) colors.accentStrong else colors.textSecondary,
-                        modifier = Modifier.size(15.dp),
+                        tint = if (active) colors.accentStrong else colors.textPrimary,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(Modifier.height(2.dp))
@@ -252,6 +255,7 @@ private fun GsModel.tags(): List<String> = when (this) {
     GsModel.CODE -> listOf("Coding", "Debugging", "Technical")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ModelCard(model: GsModel, isSelected: Boolean, onClick: () -> Unit) {
     val colors = GsTheme.colors
@@ -261,21 +265,12 @@ private fun ModelCard(model: GsModel, isSelected: Boolean, onClick: () -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .testTag("model-card-${model.id}")
-            .background(
-                if (isSelected) {
-                    if (dark) colors.accent.copy(alpha = 0.13f) else tint.wash.copy(alpha = 0.55f)
-                } else {
-                    Color.White.copy(alpha = if (dark) 0.07f else 0.40f)
-                },
-                RoundedCornerShape(20.dp),
-            )
-            .then(
-                if (isSelected) {
-                    Modifier.border(1.2.dp, colors.accent.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
-                } else {
-                    Modifier.argentComponentBorder(RoundedCornerShape(20.dp), Color.White.copy(alpha = if (dark) 0.10f else 0.55f))
-                }
-            )
+            .kineticPress()
+            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(20.dp), metalEdge = !isSelected)
+            .then(if (isSelected) Modifier
+                .background(colors.accentSoft.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                .border(1.2.dp, colors.accentStrong.copy(alpha = 0.65f), RoundedCornerShape(20.dp))
+                else Modifier)
             .selectable(
                 selected = isSelected,
                 role = Role.RadioButton,
@@ -287,29 +282,29 @@ private fun ModelCard(model: GsModel, isSelected: Boolean, onClick: () -> Unit) 
         RefWellTile(model.glyph(), tint, 38.dp)
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 androidx.compose.material3.Text(
                     model.title,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
                 )
                 if (model == GsModel.PRO) {
-                    Spacer(Modifier.width(7.dp))
                     RecommendedPill()
                 }
             }
             Spacer(Modifier.height(2.dp))
             androidx.compose.material3.Text(
                 model.description(),
-                fontSize = 10.5.sp,
-                lineHeight = 11.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
             )
             Spacer(Modifier.height(7.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 model.tags().take(3).forEach { ModelTag(it) }
             }
         }
@@ -340,20 +335,7 @@ private fun ModelTag(label: String) {
     val colors = GsTheme.colors
     Box(
         Modifier
-            // A hard-coded white chip is invisible in dark: the ink on it is
-            // textSecondary, which is LIGHT in dark mode. The chip lifts with the
-            // theme instead of against it.
-            .background(
-                if (LocalGsIsDark.current) Color.White.copy(alpha = 0.10f)
-                else Color.White.copy(alpha = 0.55f),
-                RoundedCornerShape(7.dp)
-            )
-            .border(
-                1.dp,
-                if (LocalGsIsDark.current) Color.White.copy(alpha = 0.14f)
-                else Color.White.copy(alpha = 0.60f),
-                RoundedCornerShape(7.dp)
-            )
+            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(7.dp), metalEdge = false)
             .padding(horizontal = 6.dp, vertical = 3.dp),
     ) {
         androidx.compose.material3.Text(
@@ -371,24 +353,17 @@ private fun ModelRadio(isSelected: Boolean) {
     val colors = GsTheme.colors
     Box(
         Modifier
-            .size(19.dp)
-            .background(
-                if (isSelected) colors.accent else Color.Transparent,
-                CircleShape,
-            )
-            .border(
-                1.4.dp,
-                if (isSelected) Color.Transparent else colors.textTertiary.copy(alpha = 0.45f),
-                CircleShape,
-            ),
+            .size(26.dp)
+            .then(if (isSelected) Modifier.background(colors.accent, CircleShape)
+                else Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape)),
         contentAlignment = Alignment.Center,
     ) {
         if (isSelected) {
             androidx.compose.material3.Icon(
                 GsIcons.Check,
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(11.dp),
+                tint = colors.onAccent,
+                modifier = Modifier.size(17.dp),
             )
         }
     }
@@ -462,31 +437,17 @@ private fun ReasoningBlock(
 @Composable
 private fun AutoSelectTile() {
     val tone = GsWellTone.Lilac
+    val ink = gsTonalWellInk(tone)
     Box(
         modifier = Modifier
             .size(34.dp)
-            .shadow(
-                elevation = 5.dp,
-                shape = CircleShape,
-                ambientColor = tone.ink.copy(alpha = 0.12f),
-                spotColor = tone.ink.copy(alpha = 0.20f),
-            )
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.55f),
-                        tone.wash,
-                    )
-                ),
-                CircleShape,
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+            .gsTonalWell(tone, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.material3.Icon(
             GsIcons.Sparkle,
             contentDescription = null,
-            tint = tone.ink,
+            tint = ink,
             modifier = Modifier
                 .size(34.dp * 0.46f)
                 .offset(x = (-1).dp),
@@ -495,13 +456,13 @@ private fun AutoSelectTile() {
             Modifier
                 .offset(x = (-6).dp, y = (-3.4).dp)
                 .size(3.2.dp)
-                .background(tone.ink, CircleShape),
+                .background(ink, CircleShape),
         )
         Box(
             Modifier
                 .offset(x = 5.6.dp, y = 5.4.dp)
                 .size(5.5.dp)
-                .border(1.4.dp, tone.ink, CircleShape),
+                .border(1.4.dp, ink, CircleShape),
         )
     }
 }
@@ -509,48 +470,38 @@ private fun AutoSelectTile() {
 @Composable
 private fun EffortSegments(selected: String, onSelect: (String) -> Unit) {
     val colors = GsTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (LocalGsIsDark.current) Color.White.copy(alpha = 0.07f)
-                else Color.White.copy(alpha = 0.55f),
-                RoundedCornerShape(999.dp)
-            )
-            .argentComponentBorder(RoundedCornerShape(999.dp), if (LocalGsIsDark.current) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.70f))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        EFFORT_OPTIONS.forEach { option ->
-            val active = option.id == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("effort-${option.id}")
-                    .background(
-                        if (active) {
-                            Brush.horizontalGradient(listOf(colors.accent.copy(alpha = 0.72f), colors.accent))
-                        } else {
-                            Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                        },
-                        RoundedCornerShape(999.dp),
-                    )
-                    .selectable(
-                        selected = active,
-                        role = Role.Tab,
-                        onClick = { onSelect(option.id) },
-                    )
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.Text(
-                    option.label,
-                    fontSize = 10.5.sp,
-                    fontFamily = GsFonts.Product,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (active) Color.White else colors.textSecondary,
-                    maxLines = 1,
-                )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth < 288.dp || LocalDensity.current.fontScale > 1.25f) 2 else 4
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(22.dp))
+                .padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            EFFORT_OPTIONS.chunked(columns).forEach { options ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    options.forEach { option ->
+                        val active = option.id == selected
+                        Box(
+                            Modifier.weight(1f)
+                                .testTag("effort-${option.id}")
+                                .heightIn(min = 44.dp)
+                                .kineticPress()
+                                .then(if (active) Modifier.background(colors.accent, RoundedCornerShape(999.dp))
+                                    else Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)))
+                                .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option.id) })
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            androidx.compose.material3.Text(
+                                option.label, fontSize = 12.sp, fontFamily = GsFonts.Product,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (active) colors.onAccent else colors.textPrimary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -563,6 +514,8 @@ private fun AutoSelectRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .testTag("auto-select-row")
+            .heightIn(min = 64.dp)
+            .kineticPress()
             .toggleable(
                 value = checked,
                 role = Role.Switch,
@@ -584,12 +537,10 @@ private fun AutoSelectRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) 
             Spacer(Modifier.height(1.dp))
             androidx.compose.material3.Text(
                 "Send Auto reasoning mode; the GS server routes the message to a compatible model.",
-                fontSize = 10.5.sp,
-                lineHeight = 10.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontFamily = GsFonts.Product,
-                color = colors.textTertiary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                color = colors.textSecondary,
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -605,6 +556,8 @@ private fun ContinueButton(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .testTag("model-continue")
+            .heightIn(min = 48.dp)
+            .kineticPress()
             .background(
                 Brush.horizontalGradient(
                     listOf(colors.accent.copy(alpha = 0.78f), colors.accent)
@@ -620,8 +573,8 @@ private fun ContinueButton(onClick: () -> Unit) {
         androidx.compose.material3.Icon(
             GsIcons.Sparkles,
             contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(14.dp),
+            tint = colors.onAccent,
+            modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(7.dp))
         androidx.compose.material3.Text(
@@ -629,14 +582,14 @@ private fun ContinueButton(onClick: () -> Unit) {
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
-            color = Color.White,
+            color = colors.onAccent,
         )
         Spacer(Modifier.width(7.dp))
         androidx.compose.material3.Icon(
             GsIcons.ArrowRight,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.9f),
-            modifier = Modifier.size(13.dp),
+            tint = colors.onAccent,
+            modifier = Modifier.size(18.dp),
         )
     }
 }
