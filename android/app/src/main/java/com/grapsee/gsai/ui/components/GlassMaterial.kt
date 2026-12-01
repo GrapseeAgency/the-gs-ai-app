@@ -351,6 +351,7 @@ fun GlassFrostedPanel(
     role: GsGlassRole = GsGlassRole.Modal,
     modifier: Modifier = Modifier,
     metalEdge: Boolean = false,
+    decorativeBackdrop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val realBlur = GsBlurTier.realBlur
@@ -364,10 +365,12 @@ fun GlassFrostedPanel(
             com.grapsee.gsai.data.SettingsStore.backgroundStyle == "Solid") {
             Box(frost.background(GsTheme.colors.appBackground))
         } else if (realBlur) {
-            ReferenceBackdrop(frost.blur(radius))
+            ReferenceBackdrop(frost.blur(radius), showBlossom = decorativeBackdrop,
+                bokeh = decorativeBackdrop, showPearls = decorativeBackdrop)
         } else {
             // b9 baked frost: bloom, then the airlight veil, then the glass fill.
-            ReferenceBackdrop(frost)
+            ReferenceBackdrop(frost, showBlossom = decorativeBackdrop,
+                bokeh = decorativeBackdrop, showPearls = decorativeBackdrop)
             val colors = GsTheme.colors
             Box(
                 Modifier

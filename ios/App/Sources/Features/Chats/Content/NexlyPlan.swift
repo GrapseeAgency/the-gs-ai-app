@@ -1327,6 +1327,7 @@ struct NexlyChatBackdrop: View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
+            let artWidth = min(w, h * 0.85)
             ZStack {
                 LinearGradient(
                     colors: scheme == .dark
@@ -1343,20 +1344,20 @@ struct NexlyChatBackdrop: View {
                              Color.clear],
                     center: UnitPoint(x: 0.12, y: 0.02),
                     startRadius: 0,
-                    endRadius: w * 0.9
+                    endRadius: artWidth * 0.9
                 )
-                bubble(size: w * 0.92, x: w * 0.96, y: h * 0.10,
+                bubble(size: artWidth * 0.92, x: w * 0.96, y: h * 0.10,
                        opacity: scheme == .dark ? 0.26 : 0.95)
-                bubble(size: w * 0.80, x: w * -0.03, y: h * 0.33,
+                bubble(size: artWidth * 0.80, x: w * -0.03, y: h * 0.33,
                        opacity: scheme == .dark ? 0.22 : 0.82)
-                bubble(size: w * 0.60, x: w * 0.99, y: h * 0.80,
+                bubble(size: artWidth * 0.60, x: w * 0.99, y: h * 0.80,
                        opacity: scheme == .dark ? 0.18 : 0.72)
-                bubble(size: w * 0.20, x: w * 0.78, y: h * 0.22,
+                bubble(size: artWidth * 0.20, x: w * 0.78, y: h * 0.22,
                        opacity: scheme == .dark ? 0.14 : 0.55)
                 Image("GSHomeLotusNew")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: w * 1.18)
+                    .frame(width: artWidth * 1.18)
                     // Fade the asset itself, not a screen-wide overlay. The
                     // photograph's upper alpha ramp must not leave a seam.
                     .mask {

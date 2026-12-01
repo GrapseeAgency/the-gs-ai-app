@@ -200,6 +200,7 @@ fun GsDrawerContent(
             role = GsGlassRole.Modal,
             modifier = Modifier.fillMaxSize(),
             metalEdge = true,
+            decorativeBackdrop = false,
         ) {
             Column(Modifier.fillMaxSize()) {
                 DrawerHeader(onClose = onClose)

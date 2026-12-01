@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -97,6 +98,8 @@ fun ReferenceBackdrop(
     /** Lens bokeh. Home's sheet shows soft orbs only, and skipping seven
      *  gradient discs keeps the double-drawn hero cheap on software GPUs. */
     bokeh: Boolean = true,
+    /** Frosted navigation panels show diffuse light, not a second scene. */
+    showPearls: Boolean = true,
 ) {
     val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
@@ -116,7 +119,8 @@ fun ReferenceBackdrop(
     val glowB = if (dark) Color(0xFF8C6FE0).copy(alpha = 0.08f) else Color(0xFFFFC6D8).copy(alpha = 0.20f)
     val glowC = if (dark) Color(0xFFFFC98C).copy(alpha = 0.06f) else Color(0xFFFFE0B8).copy(alpha = 0.24f)
 
-    Canvas(modifier.fillMaxSize()) {
+    Canvas(modifier.fillMaxSize().graphicsLayer()) {
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
         if (style == "Solid" || highContrast) {
             drawRect(colors.appBackground)
             return@Canvas
@@ -189,6 +193,7 @@ fun ReferenceBackdrop(
         //     three out-of-focus glass spheres hang behind the content, lit
         //     from the upper left. They sit between the bokeh and the blossom
         //     so the branches still read on top.
+        if (showPearls) {
         ambientPearl(
             center = Offset(size.width * 1.02f, size.height * 0.16f),
             radius = size.width * 0.34f,
@@ -214,6 +219,7 @@ fun ReferenceBackdrop(
             tint = Color(0xFFFFC2D6),
             dark = dark
         )
+        }
 
         if (!showBlossom) return@Canvas
 

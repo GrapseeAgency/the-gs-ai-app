@@ -805,7 +805,7 @@ private struct DrawerPanelSurface: View {
             //    the panel carried before this pass, in the same place and the
             //    same alpha, so the peach at the header does not move.
             ctx.fill(field, with: .linearGradient(
-                Gradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.16),
+                Gradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(dark ? 0.035 : 0.16),
                                   .clear]),
                 startPoint: .zero,
                 endPoint: CGPoint(x: w * 0.5, y: h * 0.5)))

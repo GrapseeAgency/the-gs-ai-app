@@ -1344,14 +1344,18 @@ fun ChatScreen(
     // (12dp radius) hit targets, and a 1dp outlineVariant divider that exists
     // only while the transcript is scrolled. Same inset + content-width
     // contract as GsScreenScaffold (status/nav bar padding, gsContentWidth).
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .gsContentWidth()
-            .nexlyPearlBackdrop()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
+    Box(Modifier.fillMaxWidth().gsContentWidth()) {
+        // Keep the static drawing commands in their own layer. Streaming
+        // text, scroll and the composer cannot invalidate the lotus painter.
+        Box(Modifier.matchParentSize()
+            .graphicsLayer { clip = true }
+            .nexlyPearlBackdrop())
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
         NexlyChatHeader(
             sparkleLabel = if (newChatAction != null) "New chat" else "Search in chat",
             onSparkle = {
@@ -1785,6 +1789,7 @@ fun ChatScreen(
             )
 
             GsSnackbarHost(hostState = snackbarHostState)
+        }
         }
     }
 
