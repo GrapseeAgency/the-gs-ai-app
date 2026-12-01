@@ -246,8 +246,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
 
     private var argentEnabled: Bool { metalEdge ?? (role != .modal && role != .elevated) }
     private var overlayRim: Bool { role == .modal && metalEdge == true }
-    private var opaqueControl: Bool {
-        role == .compactControl && (settings.highContrast || contrast == .increased || reduceTransparency)
+    private var opaqueSurface: Bool {
+        settings.highContrast || contrast == .increased || reduceTransparency
     }
 
     func body(content: Content) -> some View {
@@ -264,19 +264,19 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
             // card's height, and only the drawn card knows its height.
             .overlay {
                 GeometryReader { geometry in
-                    if drawsRim && (!argentEnabled || opaqueControl || settings.highContrast || contrast == .increased || !gsArgentComponentSize(geometry.size, overlayPanel: overlayRim)) {
+                    if drawsRim && (!argentEnabled || opaqueSurface || settings.highContrast || contrast == .increased || !gsArgentComponentSize(geometry.size, overlayPanel: overlayRim)) {
                         rim(in: geometry.size)
                     }
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled && !opaqueControl,
+            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled && !opaqueSurface,
                                   overlayPanel: overlayRim, compact: role == .compactControl)
             // Cue: warm, non-grey shadow — this is depth, not darkness. Cast
             // from outside the glass rather than through it; see `castShadow`.
             .background {
-                if drawsBody && role.elevation > 0 {
+                if drawsBody && role.elevation > 0 && !opaqueSurface {
                     castShadow
                 }
             }
@@ -318,16 +318,20 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
     }
 
     /// Material + interior luminance fall + top airlight, all clipped to shape.
+    @ViewBuilder
     private var glassShape: some View {
+        if opaqueSurface {
+            shape.fill(Aero.raisedSurface)
+        } else {
         shape
-            .fill(opaqueControl ? AnyShapeStyle(Aero.raisedSurface) : baseStyle)
+            .fill(baseStyle)
             .overlay(
                 // 1 + 4. tinted fill, lighter at the top, deeper at the bottom.
                 shape.fill(
                     LinearGradient(
                         colors: [
-                            role.tintColor.opacity(opaqueControl ? 0 : role.tintAlphaTop),
-                            role.tintColor.opacity(opaqueControl ? 0 : role.tintAlphaBottom)
+                            role.tintColor.opacity(role.tintAlphaTop),
+                            role.tintColor.opacity(role.tintAlphaBottom)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -339,8 +343,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
                 shape.fill(
                     LinearGradient(
                         colors: [
-                            Aero.elevatedSurface.opacity(opaqueControl ? 0 : role.veilingAlpha),
-                            Aero.elevatedSurface.opacity(opaqueControl ? 0 : role.veilingAlpha * 0.25),
+                            Aero.elevatedSurface.opacity(role.veilingAlpha),
+                            Aero.elevatedSurface.opacity(role.veilingAlpha * 0.25),
                             .clear
                         ],
                         startPoint: .top,
@@ -348,6 +352,7 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
                     )
                 )
             )
+        }
     }
 
     /// 3. The lit rim — vertical with a lean, both ends brighter than the fill.
@@ -364,8 +369,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
             .strokeBorder(
                 LinearGradient(
                     colors: [
-                        opaqueControl ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit),
-                        opaqueControl ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit * gsRimFall)
+                        opaqueSurface ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit),
+                        opaqueSurface ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit * gsRimFall)
                     ],
                     startPoint: UnitPoint(x: 0.5 - lean, y: 0),
                     endPoint: UnitPoint(x: 0.5 + lean, y: 1)

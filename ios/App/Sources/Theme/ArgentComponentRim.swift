@@ -13,6 +13,7 @@ private struct ArgentComponentRim<S: InsettableShape>: ViewModifier {
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     init(shape: S, enabled: Bool, fallback: Color? = nil, preserveBorder: Bool = false, fallbackWidth: CGFloat = 1, overlayPanel: Bool = false, compact: Bool = false) {
         self.shape = shape
@@ -28,7 +29,7 @@ private struct ArgentComponentRim<S: InsettableShape>: ViewModifier {
         content.overlay {
             if enabled {
                 GeometryReader { geo in
-                    if !preserveBorder && !settings.highContrast && contrast != .increased &&
+                    if !preserveBorder && !settings.highContrast && contrast != .increased && !reduceTransparency &&
                         gsArgentComponentSize(geo.size, overlayPanel: overlayPanel) {
                         rim(size: geo.size)
                     } else if let fallback {

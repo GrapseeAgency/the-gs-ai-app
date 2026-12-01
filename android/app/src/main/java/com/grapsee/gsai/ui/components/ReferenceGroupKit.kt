@@ -542,7 +542,8 @@ fun RefSettingsPage(
     val colors = GsTheme.colors
     val isDark = LocalGsIsDark.current
     Box(Modifier.fillMaxSize()) {
-        if (cleanBackdrop && isDark) {
+        if (SettingsStore.highContrast || SettingsStore.backgroundStyle == "Solid" ||
+            (cleanBackdrop && isDark)) {
             Box(Modifier.matchParentSize().background(colors.appBackground))
         } else if (cleanBackdrop) {
             Box(

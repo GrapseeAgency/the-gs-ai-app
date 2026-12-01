@@ -21,11 +21,23 @@ struct GsSettingsKit {}
 /// must not be edited for reuse.
 struct GsSettingsBackdrop: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ObservedObject private var settings = SettingsStore.shared
     /// The conversation pages' clean canvas: warm white, no orb imagery.
     var clean: Bool = false
 
     var body: some View {
-        if clean && scheme == .dark {
+        backdrop
+            .clipped()
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var backdrop: some View {
+        if settings.highContrast || contrast == .increased || reduceTransparency || (clean && scheme == .dark) {
             Aero.background.ignoresSafeArea()
         } else if scheme == .dark {
             ZStack {

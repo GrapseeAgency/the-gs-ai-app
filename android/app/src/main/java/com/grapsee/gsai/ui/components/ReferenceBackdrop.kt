@@ -101,6 +101,7 @@ fun ReferenceBackdrop(
     val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
     val style = SettingsStore.backgroundStyle
+    val highContrast = SettingsStore.highContrast
 
     // Sampled from the reference photography: a cream paper that warms to
     // beige, not a peach wash.
@@ -116,7 +117,7 @@ fun ReferenceBackdrop(
     val glowC = if (dark) Color(0xFFFFC98C).copy(alpha = 0.06f) else Color(0xFFFFE0B8).copy(alpha = 0.24f)
 
     Canvas(modifier.fillMaxSize()) {
-        if (style == "Solid") {
+        if (style == "Solid" || highContrast) {
             drawRect(colors.appBackground)
             return@Canvas
         }
@@ -151,6 +152,10 @@ fun ReferenceBackdrop(
             radius = size.width * 0.85f,
             center = Offset(size.width * 0.70f, size.height * 1.02f)
         )
+
+        // Gradient mode deliberately stops at diffuse light. Sharp pearl rims,
+        // branches and bokeh belong only to the full decorative background.
+        if (style == "Gradient") return@Canvas
 
         // Bokeh: ringed discs read as lens blur, flat discs read as dirty
         // paper. The ring is what sells it.
@@ -210,7 +215,7 @@ fun ReferenceBackdrop(
             dark = dark
         )
 
-        if (style == "Gradient" || !showBlossom) return@Canvas
+        if (!showBlossom) return@Canvas
 
         // 3. In-focus blossom. Two branches, mirrored: the lower-left one
         //    enters from off-screen, the upper-right one hangs in from the
