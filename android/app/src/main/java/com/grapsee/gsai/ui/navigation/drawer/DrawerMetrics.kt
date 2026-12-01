@@ -71,10 +71,10 @@ object DrawerMetrics {
     const val sectionTracking: Float = 0.10f
 
     val avatar = 36.dp
-    val gear = 34.dp
-    val gearGlyph = 15.dp
-    val closeHit = 30.dp
-    val closeGlyph = 10.dp
+    val gear = 44.dp
+    val gearGlyph = 19.dp
+    val closeHit = 44.dp
+    val closeGlyph = 18.dp
     val headerOrb = 56.dp
 
     /**

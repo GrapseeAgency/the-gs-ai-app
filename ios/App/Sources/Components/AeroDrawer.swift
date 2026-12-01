@@ -242,12 +242,12 @@ struct AeroDrawer: View {
                 onClose()
             } label: {
                 GsIconView(GsIcons.x, size: DrawerMetrics.closeGlyph, color: Aero.text)
-                    .frame(width: DrawerMetrics.closeHit + 10,
-                           height: DrawerMetrics.closeHit + 10)
-                    .gsCapsuleGlass(.floatingControl)
-                    .contentShape(Rectangle())
+                    .frame(width: DrawerMetrics.closeHit,
+                           height: DrawerMetrics.closeHit)
+                    .gsCapsuleGlass(.elevated, metalEdge: true)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Close menu")
         }
         .padding(.leading, DrawerMetrics.contentInset + 4)
@@ -448,15 +448,9 @@ struct AeroDrawer: View {
     /// the iOS target shipped 12,000 lines of icon data and drew none of it, so
     /// the two apps had two icon languages.
     private func disc(_ icon: GsIconPaths) -> some View {
-        ZStack {
-            Circle()
-                .fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.62))
-                .overlay(Circle().strokeBorder(
-                    Color.white.opacity(scheme == .dark ? 0.16 : 0.75), lineWidth: 1))
-                .frame(width: DrawerMetrics.disc, height: DrawerMetrics.disc)
-            GsIconView(icon, size: DrawerMetrics.discGlyph,
-                       color: Aero.text.opacity(0.75))
-        }
+        GsIconView(icon, size: DrawerMetrics.discGlyph, color: Aero.textSecondary)
+            .frame(width: DrawerMetrics.disc, height: DrawerMetrics.disc)
+            .gsCapsuleGlass(.cardLight)
     }
 
     private var chevron: some View {
@@ -535,15 +529,12 @@ struct AeroDrawer: View {
                 GSHaptics.tap()
                 onRoute(.settings)
             } label: {
-                ZStack {
-                    Circle().fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.62))
-                        .overlay(Circle().strokeBorder(
-                            Color.white.opacity(scheme == .dark ? 0.16 : 0.75), lineWidth: 1))
-                        .frame(width: DrawerMetrics.gear, height: DrawerMetrics.gear)
-                    GsIconView(GsIcons.settings, size: DrawerMetrics.gearGlyph, color: Aero.text.opacity(0.8))
-                }
+                GsIconView(GsIcons.settings, size: DrawerMetrics.gearGlyph, color: Aero.textSecondary)
+                    .frame(width: DrawerMetrics.gear, height: DrawerMetrics.gear)
+                    .gsCapsuleGlass(.elevated, metalEdge: true)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Settings")
         }
         .padding(.horizontal, DrawerMetrics.contentInset)

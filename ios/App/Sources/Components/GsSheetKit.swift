@@ -91,14 +91,15 @@ struct GsSheetPage<Content: View>: View {
         HStack(alignment: .center, spacing: 14) {
             if let onBack {
                 Button(action: onBack) {
-                    NexlyGlyph(name: "chevron-left", size: 16, color: Aero.text)
-                        .frame(width: 36, height: 36)
-                        .gsGlass(.floatingControl, corner: 18)
+                    NexlyGlyph(name: "chevron-left", size: 20, color: Aero.text)
+                        .frame(width: 44, height: 44)
+                        .gsCapsuleGlass(.elevated, metalEdge: true)
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Back")
             } else {
-                Color.clear.frame(width: 36, height: 36)
+                Color.clear.frame(width: 44, height: 44)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -236,11 +237,12 @@ struct GsHeaderAction: View {
 
     var body: some View {
         Button(action: action) {
-            NexlyGlyph(name: glyph, size: 15, color: Aero.textSecondary)
-                .frame(width: 34, height: 34)
-                .gsGlass(.floatingControl, corner: 17)
+            NexlyGlyph(name: glyph, size: 19, color: Aero.text)
+                .frame(width: 44, height: 44)
+                .gsCapsuleGlass(.elevated, metalEdge: true)
+                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
     }
 }
@@ -252,11 +254,13 @@ struct GsDotsButton: View {
 
     var body: some View {
         Button(action: action) {
-            NexlyGlyph(name: "dots", size: 12, color: Aero.textSecondary)
-                .frame(width: 26, height: 26)
-                .gsGlass(.floatingControl, corner: 13)
+            NexlyGlyph(name: "dots", size: 17, color: Aero.text)
+                .frame(width: 32, height: 32)
+                .gsCapsuleGlass(.elevated, metalEdge: true)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
     }
 }
@@ -584,8 +588,7 @@ struct GsSheetPillButton: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(Capsule().fill(.white.opacity(0.80)))
-            .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
+            .gsCapsuleGlass(.elevated, metalEdge: true)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)

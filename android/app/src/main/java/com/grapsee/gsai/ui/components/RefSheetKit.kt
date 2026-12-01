@@ -576,9 +576,7 @@ fun RefSheetPillButton(
     val colors = GsTheme.colors
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.78f))
-            .argentComponentBorder(RoundedCornerShape(999.dp), Color.White.copy(alpha = 0.90f))
+            .gsGlass(GsGlassRole.Elevated, RoundedCornerShape(999.dp), metalEdge = true)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -643,12 +641,12 @@ fun RefHeaderAction(
     val colors = GsTheme.colors
     Box(
         modifier = modifier
-            .size(34.dp)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+            .size(44.dp)
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(15.dp))
+        Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -658,15 +656,15 @@ fun RefDotsButton(onClick: () -> Unit, label: String, modifier: Modifier = Modif
     val colors = GsTheme.colors
     Box(
         modifier = modifier
-            .size(28.dp)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+            .size(32.dp)
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         com.grapsee.gsai.ui.chat.content.NexlyGlyph(
             name = "dots",
-            size = 13.dp,
-            color = colors.textSecondary,
+            size = 17.dp,
+            color = colors.textPrimary,
         )
     }
 }

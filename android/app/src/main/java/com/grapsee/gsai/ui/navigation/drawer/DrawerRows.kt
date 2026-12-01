@@ -327,7 +327,7 @@ fun DrawerFooter(
             modifier = Modifier
                 .size(DrawerMetrics.gear)
                 .testTag("drawer-settings")
-                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -352,7 +352,7 @@ private fun DrawerDisc(icon: ImageVector) {
     Box(
         modifier = Modifier
             .size(DrawerMetrics.disc)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape),
+            .gsGlass(GsGlassRole.CardLight, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

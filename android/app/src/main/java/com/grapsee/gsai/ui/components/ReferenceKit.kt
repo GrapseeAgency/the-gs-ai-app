@@ -82,7 +82,7 @@ import com.grapsee.gsai.ui.theme.kineticPress
  * everywhere, and that a screen is not allowed to re-decide:
  *
  *   1. A page is a 20dp title + 12sp supporting line on the bloom, with one
- *      bare back chevron. No app bar, no elevation, no box around the title.
+ *      glass back control. No app bar or box around the title.
  *   2. Content sits in 22dp cream-glass cards with a 1dp warm hairline. A
  *      card is a group of related rows, never a single row.
  *   3. A row is 62dp: a 40dp pale icon tile, a 14sp title over an 11.5sp
@@ -179,8 +179,9 @@ fun RefIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
+            .size(44.dp)
+            .kineticPress()
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

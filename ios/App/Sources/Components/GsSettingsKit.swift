@@ -80,14 +80,15 @@ struct GsSettingsHeader: View {
         HStack(alignment: .center, spacing: 14) {
             if let onBack {
                 Button(action: onBack) {
-                    NexlyGlyph(name: backGlyph, size: 16, color: Aero.text)
-                        .frame(width: 36, height: 36)
-                        .gsGlass(.floatingControl, corner: 18)
+                    NexlyGlyph(name: backGlyph, size: 20, color: Aero.text)
+                        .frame(width: 44, height: 44)
+                        .gsCapsuleGlass(.elevated, metalEdge: true)
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Back")
             } else {
-                Color.clear.frame(width: 36, height: 36)
+                Color.clear.frame(width: 44, height: 44)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)

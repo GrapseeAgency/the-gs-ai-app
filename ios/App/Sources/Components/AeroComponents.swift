@@ -609,7 +609,8 @@ struct AeroIconButton: View {
 
     private var foreground: Color {
         switch variant {
-        case .primary, .destructive: return Aero.onAccent
+        case .primary: return Aero.onAccent
+        case .destructive: return Aero.onError
         case .secondary: return Aero.text
         case .tertiary: return Aero.textSecondary
         }

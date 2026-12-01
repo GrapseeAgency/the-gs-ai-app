@@ -120,13 +120,13 @@ fun GsComposerAction(
                 ),
             )
         }
-        // --- the voice disc: floating-control glass --------------------------
+        // --- the voice disc: elevated glass on the real composer ------------
         if (onVoice != null) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .alpha(1f - morph)
-                    .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                    .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             )
         }
         // --- the mic, leaving ------------------------------------------------

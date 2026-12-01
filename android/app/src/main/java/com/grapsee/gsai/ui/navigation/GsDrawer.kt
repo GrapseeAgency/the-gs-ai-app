@@ -373,9 +373,9 @@ private fun DrawerHeader(onClose: () -> Unit) {
         }
         Box(
             modifier = Modifier
-                .size(DrawerMetrics.closeHit + 10.dp)
+                .size(DrawerMetrics.closeHit)
                 .testTag("drawer-close")
-                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -389,7 +389,7 @@ private fun DrawerHeader(onClose: () -> Unit) {
                 GsIcons.X,
                 contentDescription = "Close menu",
                 tint = GsTheme.colors.textPrimary,
-                modifier = Modifier.size(DrawerMetrics.closeGlyph + 6.dp),
+                modifier = Modifier.size(DrawerMetrics.closeGlyph),
             )
         }
     }

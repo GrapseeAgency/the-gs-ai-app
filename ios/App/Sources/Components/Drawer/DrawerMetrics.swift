@@ -49,10 +49,10 @@ enum DrawerMetrics {
     static let sectionTracking: CGFloat = 0.10
 
     static let avatar: CGFloat = 36
-    static let gear: CGFloat = 34
-    static let gearGlyph: CGFloat = 15
-    static let closeHit: CGFloat = 30
-    static let closeGlyph: CGFloat = 10
+    static let gear: CGFloat = 44
+    static let gearGlyph: CGFloat = 19
+    static let closeHit: CGFloat = 44
+    static let closeGlyph: CGFloat = 18
     static let headerOrb: CGFloat = 56
 
     /// Measured at 0.18–0.22 black against our own Home band. The old drawer used
