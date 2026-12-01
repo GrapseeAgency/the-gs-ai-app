@@ -2,6 +2,8 @@ package com.grapsee.gsai.ui.auth
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -20,6 +22,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -113,6 +118,10 @@ internal val capabilityOptions = listOf(
 )
 
 private fun setupTransition(forward: Boolean): ContentTransform {
+    if (SettingsStore.reduceMotion || SettingsStore.reduceAnimations ||
+        !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        return EnterTransition.None togetherWith ExitTransition.None
+    }
     val slideSpec = tween<IntOffset>(durationMillis = 220)
     return (
         slideInHorizontally(animationSpec = slideSpec) { full ->
@@ -171,6 +180,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .imePadding()
     ) {
         // Bare top bar: back, the step's position, and one honest escape.
         Row(
@@ -186,7 +196,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     onClick = { stepIndex-- }
                 )
             } else {
-                Spacer(Modifier.width(40.dp))
+                Spacer(Modifier.width(44.dp))
             }
             Text(
                 text = "STEP ${stepIndex + 1} OF ${SetupStep.entries.size}",
@@ -203,13 +213,14 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 style = MaterialTheme.typography.labelMedium,
                 color = GsTheme.colors.textSecondary,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
+                    .heightIn(min = 44.dp)
+                    .kineticPress()
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null,
                         role = Role.Button,
                         onClickLabel = "Skip setup",
-                        onClick = onFinished
+                        onClick = ::commitAndFinish
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )

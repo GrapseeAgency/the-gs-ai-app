@@ -5,6 +5,11 @@ import SwiftUI
 /// Standalone chrome (custom back circle); the host wires presentation.
 struct OnboardingView: View {
     let onComplete: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var settings = SettingsStore.shared
+    private var motionReduced: Bool { reduceMotion || settings.animationReduced }
 
     private enum OnboardingStep: Int, CaseIterable {
         case interests, aiPreferences, capabilities, notifications, personalisation, ready
@@ -64,7 +69,9 @@ struct OnboardingView: View {
         CapabilityOption(title: "Brainstorm ideas", caption: "Names, angles and wild cards", variant: .ideas)
     ]
 
-    private let chipColumns = [GridItem(.adaptive(minimum: 104), spacing: Aero.Spacing.xs)]
+    private var chipColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 180 : 104), spacing: Aero.Spacing.xs)]
+    }
 
     private let totalSteps = 6
 
@@ -89,7 +96,7 @@ struct OnboardingView: View {
         }
         .background(
             LinearGradient(
-                colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.22), Aero.background, Aero.background],
+                colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(settings.highContrast ? 0 : scheme == .dark ? 0.05 : 0.22), Aero.background, Aero.background],
                 startPoint: .topLeading,
                 endPoint: .center
             )
@@ -105,16 +112,19 @@ struct OnboardingView: View {
                 if step.rawValue > 0 {
                     Button {
                         guard let previous = OnboardingStep(rawValue: step.rawValue - 1) else { return }
-                        withAnimation(Aero.spring) { step = previous }
+                        withAnimation(motionReduced ? nil : Aero.spring) { step = previous }
                     } label: {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 19, weight: .semibold))
                             .foregroundStyle(Aero.text)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(Aero.container))
+                            .frame(width: 44, height: 44)
+                            .gsCapsuleGlass(.compactControl)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(KineticPressStyle())
                     .accessibilityLabel("Previous step")
+                } else {
+                    Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
                 }
                 Spacer()
             }
@@ -216,14 +226,13 @@ struct OnboardingView: View {
     }
 
     private func chipRow(_ options: [String], selection: Binding<String>) -> some View {
-        HStack(spacing: Aero.Spacing.s) {
+        LazyVGrid(columns: chipColumns, alignment: .leading, spacing: Aero.Spacing.s) {
             ForEach(options, id: \.self) { option in
                 AeroChip(text: option, selected: selection.wrappedValue == option) {
                     GSHaptics.select()
-                    withAnimation(Aero.snappy) { selection.wrappedValue = option }
+                    withAnimation(motionReduced ? nil : Aero.snappy) { selection.wrappedValue = option }
                 }
             }
-            Spacer()
         }
     }
 
@@ -445,7 +454,7 @@ struct OnboardingView: View {
     private func animateReady() {
         guard !readyAnimated else { return }
         readyAnimated = true
-        withAnimation(.linear(duration: 1.2)) {
+        withAnimation(motionReduced ? nil : .linear(duration: 1.2)) {
             readyProgress = 1
         }
     }
@@ -488,7 +497,7 @@ struct OnboardingView: View {
                 commit()
                 return
             }
-            withAnimation(Aero.spring) { step = next }
+            withAnimation(motionReduced ? nil : Aero.spring) { step = next }
         } label: {
             Text("Continue")
                 .font(Aero.title())

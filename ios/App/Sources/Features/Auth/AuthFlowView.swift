@@ -6,6 +6,9 @@ import SwiftUI
 /// so there are zero router references here.
 struct AuthFlowView: View {
     let onComplete: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
+    private var motionReduced: Bool { reduceMotion || settings.animationReduced }
 
     private enum AuthStep {
         case welcome, signIn, signUp, verifyEmail, twoFactor, resetPassword, resetSent
@@ -90,14 +93,16 @@ struct AuthFlowView: View {
     // MARK: Step transition (asymmetric slide per spec)
 
     private var stepTransition: AnyTransition {
-        .asymmetric(
+        if motionReduced { return .identity }
+        return .asymmetric(
             insertion: .move(edge: .trailing).combined(with: .opacity),
             removal: .move(edge: .leading).combined(with: .opacity)
         )
     }
 
     private func go(_ next: AuthStep) {
-        withAnimation(Aero.spring) { step = next }
+        showPassword = false
+        withAnimation(motionReduced ? nil : Aero.spring) { step = next }
     }
 
     // MARK: Welcome
@@ -778,10 +783,11 @@ private struct OptionalFocus: ViewModifier {
             go(target)
         } label: {
             Image(systemName: "chevron.left")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 19, weight: .semibold))
                 .foregroundStyle(Aero.text)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(Aero.container))
+                .frame(width: 44, height: 44)
+                .gsCapsuleGlass(.compactControl)
+                .contentShape(Circle())
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel("Back")
