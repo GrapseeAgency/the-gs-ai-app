@@ -118,7 +118,11 @@ fun GsComposerAction(
         val showRing by remember(showSend, morphState) {
             androidx.compose.runtime.derivedStateOf { showSend || morphState.value > 0.001f }
         }
-        if (showRing) {
+        if (showRing && SettingsStore.highContrast) {
+            Box(Modifier.size(40.dp)
+                .graphicsLayer { alpha = morphState.value.coerceIn(0f, 1f) }
+                .gsGlass(GsGlassRole.CompactControl, CircleShape))
+        } else if (showRing) {
             GsMetalSendRing(
                 enabled = showSend && hasContent,
                 modifier = Modifier.size(40.dp).graphicsLayer {

@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.ui.icons.GsIcons
+import com.grapsee.gsai.data.SettingsStore
+import com.grapsee.gsai.ui.theme.GsTheme
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import kotlin.math.PI
@@ -694,6 +696,15 @@ private fun rememberMetalTime(): State<Float> {
 /** Metallic pill, backed by the manual Android port of MetalFx's silver preset. */
 @Composable
 fun GsMetallicBadge(label: String, modifier: Modifier = Modifier) {
+    if (SettingsStore.highContrast) {
+        Box(modifier.gsGlass(GsGlassRole.CompactControl, GsMetalCapsule)
+            .padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+            Text(label.uppercase(), fontSize = 10.sp, fontFamily = GsFonts.Product,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = GsTheme.colors.textPrimary, maxLines = 1)
+        }
+        return
+    }
     val renderer = remember { GsLiquidMetalRenderer() }
     val time = rememberMetalTime()
     val density = androidx.compose.ui.platform.LocalDensity.current.density
@@ -707,7 +718,7 @@ fun GsMetallicBadge(label: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             label.uppercase(),
-            fontSize = 8.sp,
+            fontSize = 10.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = Color(0xFF38424C),
@@ -722,6 +733,20 @@ fun GsMetallicBadge(label: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
+    if (SettingsStore.highContrast) {
+        Row(modifier.gsGlass(GsGlassRole.CompactControl, GsMetalCapsule)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("Auto", fontSize = 11.sp, fontFamily = GsFonts.Product,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = GsTheme.colors.textPrimary)
+            Icon(if (checked) GsIcons.CheckCircle2 else GsIcons.Circle,
+                contentDescription = null, tint = GsTheme.colors.textPrimary,
+                modifier = Modifier.size(18.dp))
+        }
+        return
+    }
     val renderer = remember { GsLiquidMetalRenderer() }
     val checkboxRenderer = remember { GsLiquidMetalRenderer() }
     val time = rememberMetalTime()
@@ -737,7 +762,7 @@ fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
     ) {
         Text(
             "Auto",
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = Color(0xFF46515C),
@@ -745,7 +770,7 @@ fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
         )
         Box(
             modifier = Modifier
-                .size(14.dp)
+                .size(18.dp)
                 .clip(CircleShape)
                 .gsLiquidMetal(checkboxRenderer, time, density, darkTheme, phaseOffset = 1.6f),
             contentAlignment = Alignment.Center,
@@ -755,7 +780,7 @@ fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
                     GsIcons.Check,
                     contentDescription = null,
                     tint = Color(0xFF48535E),
-                    modifier = Modifier.size(9.dp),
+                    modifier = Modifier.size(12.dp),
                 )
             }
         }
