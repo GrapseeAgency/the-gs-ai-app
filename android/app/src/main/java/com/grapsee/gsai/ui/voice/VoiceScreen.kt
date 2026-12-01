@@ -20,6 +20,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,6 +101,7 @@ internal enum class VoicePhase {
  * transcript back, and the result hands off to a brand-new chat via the
  * prefill route. The waveform only breathes while the microphone is open.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VoiceScreen(
     onBack: () -> Unit,
@@ -177,10 +187,30 @@ fun VoiceScreen(
     // demand for each fresh listen; destroyed with the screen — nothing keeps
     // listening (or holds the mic) after voice mode closes.
     val recognizer = remember { mutableStateOf<SpeechRecognizer?>(null) }
-    DisposableEffect(Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    fun releaseRecognizer() {
+        val previous = recognizer.value
+        // Invalidate the session BEFORE cancel/destroy: platform callbacks
+        // may arrive after either call, including a result from the old mic.
+        recognizer.value = null
+        previous?.runCatching { cancel(); destroy() }
+        rmsSeen.value = false
+        rmsLevel.value = 0f
+    }
+    DisposableEffect(lifecycle, tts) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                releaseRecognizer()
+                if (phase == VoicePhase.Listening || phase == VoicePhase.Processing) phase = VoicePhase.Paused
+                tts.stop()
+                playbackActive = false
+                speakerOn = false
+            }
+        }
+        lifecycle.addObserver(observer)
         onDispose {
-            recognizer.value?.runCatching { destroy() }
-            recognizer.value = null
+            lifecycle.removeObserver(observer)
+            releaseRecognizer()
         }
     }
 
@@ -189,12 +219,22 @@ fun VoiceScreen(
             phase = VoicePhase.Unavailable
             return
         }
-        recognizer.value?.runCatching { destroy() }
-        val newRecognizer = SpeechRecognizer.createSpeechRecognizer(context)
+        releaseRecognizer()
+        tts.stop()
+        playbackActive = false
+        val newRecognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }
+            .getOrElse {
+                phase = VoicePhase.Unavailable
+                return
+            }
+        fun currentSession(): Boolean = recognizer.value === newRecognizer
         newRecognizer.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { phase = VoicePhase.Listening }
+            override fun onReadyForSpeech(params: Bundle?) {
+                if (currentSession()) phase = VoicePhase.Listening
+            }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {
+                if (!currentSession() || !rmsdB.isFinite()) return
                 rmsSeen.value = true
                 // The system reports RMS in dB, empirically about [-2, 10] with
                 // silence near the floor. Normalize and clamp to 0..1, then smooth
@@ -207,8 +247,12 @@ fun VoiceScreen(
                     else prev + (raw - prev) * 0.12f
             }
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() { if (phase == VoicePhase.Listening) phase = VoicePhase.Processing }
+            override fun onEndOfSpeech() {
+                if (currentSession() && phase == VoicePhase.Listening) phase = VoicePhase.Processing
+            }
             override fun onError(error: Int) {
+                if (!currentSession()) return
+                releaseRecognizer()
                 phase = when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
                         VoicePhase.NoSpeech
@@ -217,6 +261,8 @@ fun VoiceScreen(
                 }
             }
             override fun onResults(results: Bundle?) {
+                if (!currentSession()) return
+                releaseRecognizer()
                 val text = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
@@ -233,6 +279,7 @@ fun VoiceScreen(
                 }
             }
             override fun onPartialResults(partialResults: Bundle?) {
+                if (!currentSession()) return
                 // Partials arrive at phrase rate from the system service — direct
                 // application is cheap and keeps the transcript genuinely live.
                 partialResults
@@ -253,7 +300,10 @@ fun VoiceScreen(
         rmsLevel.value = 0f
         rmsSeen.value = false
         phase = VoicePhase.Processing
-        newRecognizer.startListening(intent)
+        runCatching { newRecognizer.startListening(intent) }.onFailure {
+            releaseRecognizer()
+            phase = VoicePhase.Error
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -264,6 +314,8 @@ fun VoiceScreen(
     }
 
     fun requestOrBegin() {
+        micGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
         if (micGranted) beginListening()
         else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
@@ -280,12 +332,11 @@ fun VoiceScreen(
     fun toggleMute() {
         when (phase) {
             VoicePhase.Listening, VoicePhase.Processing -> {
-                recognizer.value?.runCatching { cancel() }
+                releaseRecognizer()
                 phase = VoicePhase.Paused
             }
-            VoicePhase.Paused, VoicePhase.Idle, VoicePhase.NoSpeech, VoicePhase.Error ->
-                requestOrBegin()
-            else -> Unit
+            VoicePhase.Paused, VoicePhase.Idle, VoicePhase.NoSpeech, VoicePhase.Error,
+            VoicePhase.Result, VoicePhase.Denied, VoicePhase.Unavailable -> requestOrBegin()
         }
     }
 
@@ -339,12 +390,12 @@ fun VoiceScreen(
                     tint = GsTheme.colors.textPrimary
                 )
                 TextButton(
-                    modifier = Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape),
+                    modifier = Modifier.heightIn(min = 44.dp)
+                        .gsGlass(GsGlassRole.CompactControl, CircleShape),
                     onClick = {
                     // Position owns a different stereo capture. Release the
                     // recognizer and playback before navigating, never open two mics.
-                    recognizer.value?.runCatching { cancel(); destroy() }
-                    recognizer.value = null
+                    releaseRecognizer()
                     phase = VoicePhase.Paused
                     tts.stop()
                     speakerOn = false
@@ -355,8 +406,12 @@ fun VoiceScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
-
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth()
+                    .verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             GsVoiceRing(
                 phase = if (playbackActive) RingPhase.Speaking else when (phase) {
                     VoicePhase.Listening -> RingPhase.Listening
@@ -422,9 +477,9 @@ fun VoiceScreen(
 
             // Transcript — the real words (partial while speaking, final after).
             Surface(
-                color = GsTheme.colors.raisedSurface,
+                color = Color.Transparent,
                 shape = RoundedCornerShape(GsMotion.radiusCard),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().gsGlass(GsGlassRole.CardLight, RoundedCornerShape(GsMotion.radiusCard))
             ) {
                 Column(
                     modifier = Modifier.padding(GsMotion.spaceM),
@@ -437,11 +492,12 @@ fun VoiceScreen(
                         color = if (transcript.isBlank()) GsTheme.colors.textSecondary else GsTheme.colors.textPrimary
                     )
                     if (phase == VoicePhase.Result) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(
                                 GsMotion.spaceS, Alignment.CenterHorizontally
-                            )
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             GsChip(
                                 text = "Send to chat",
@@ -450,8 +506,9 @@ fun VoiceScreen(
                                     // The recognizer is done with the mic before
                                     // the hand-off — close the session cleanly.
                                     GsHaptics.longPress(haptics)
-                                    recognizer.value?.runCatching { destroy() }
-                                    recognizer.value = null
+                                    releaseRecognizer()
+                                    tts.stop()
+                                    playbackActive = false
                                     onSendToChat(finalTranscript)
                                 }
                             )
@@ -477,7 +534,7 @@ fun VoiceScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            }
 
             // Controls
             Row(
@@ -490,7 +547,7 @@ fun VoiceScreen(
                         GsIcons.Mic else GsIcons.MicOff,
                     container = GsTheme.colors.elevatedSurface,
                     tint = if (phase == VoicePhase.Listening) GsTheme.colors.textPrimary else GsTheme.colors.textSecondary,
-                    contentDescription = if (phase == VoicePhase.Listening) "Pause" else "Start listening"
+                    contentDescription = if (phase == VoicePhase.Listening || phase == VoicePhase.Processing) "Pause listening" else "Start listening"
                 ) {
                     toggleMute()
                 }
@@ -506,7 +563,8 @@ fun VoiceScreen(
                     icon = if (speakerOn) GsIcons.Volume2 else GsIcons.VolumeX,
                     container = GsTheme.colors.elevatedSurface,
                     tint = if (speakerOn) GsTheme.colors.textPrimary else GsTheme.colors.textSecondary,
-                    contentDescription = if (speakerOn) "Read-back on" else "Read-back off"
+                    contentDescription = if (speakerOn) "Turn read-back off" else "Turn read-back on",
+                    enabled = ttsReady
                 ) {
                     toggleSpeaker()
                 }
@@ -515,7 +573,7 @@ fun VoiceScreen(
             Spacer(modifier = Modifier.height(GsMotion.spaceM))
 
             Text(
-                text = "Speech stays on this device · ${java.util.Locale.getDefault().displayLanguage}",
+                text = "System speech recognition · ${java.util.Locale.getDefault().displayLanguage}",
                 style = MaterialTheme.typography.labelMedium,
                 color = GsTheme.colors.textSecondary,
                 textAlign = TextAlign.Center,
@@ -533,13 +591,15 @@ private fun VoiceCircle(
     container: Color,
     tint: Color,
     contentDescription: String,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = CircleShape,
         color = if (container == GsTheme.colors.elevatedSurface) Color.Transparent else container,
-        modifier = Modifier.size(64.dp)
+        modifier = Modifier.size(64.dp).then(if (enabled) Modifier.kineticPress() else Modifier)
             .then(
                 if (container == GsTheme.colors.elevatedSurface)
                     Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape)

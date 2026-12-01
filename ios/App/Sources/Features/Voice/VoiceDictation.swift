@@ -58,6 +58,8 @@ final class VoiceDictation: ObservableObject {
     private var lastLevelPublish = Date.distantPast
     private var starting = false
     private var handedOff = false
+    private var sessionGeneration = 0
+    private var tapInstalled = false
     /// Session interruption watch (phone call, Siri, alarm mid-hold) — any
     /// interruption closes the capture the same way the background stop does.
     private var interruptionObserver: NSObjectProtocol?
@@ -81,27 +83,41 @@ final class VoiceDictation: ObservableObject {
 
     /// Finger went down past the hold threshold.
     func begin() {
+        guard !holdActive, !starting, task == nil else { return }
+        sessionGeneration += 1
         holdActive = true
         handedOff = false
         bestText = ""
         transcript = ""
-        isListening = true
-        sessionState = .listening
+        lastResult = ""
+        isListening = false
+        sessionState = .processing
         smoothedLevel = 0
-        requestPermissionsAndStart()
+        lastLevelPublish = .distantPast
+        requestPermissionsAndStart(generation: sessionGeneration)
     }
 
     /// Finger lifted — stop capturing and hand the text over shortly after
     /// (a short grace period lets the final result land for the last words).
     func end() {
+        guard holdActive else { return }
         holdActive = false
+        if task == nil {
+            handedOff = true
+            teardownCapture()
+            sessionState = .idle
+            return
+        }
         sessionState = .processing
+        isListening = false
         level = 0
         request?.endAudio()
         audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
+        removeInputTap()
+        let generation = sessionGeneration
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
-            self?.finishHandoff()
+            guard let self, self.sessionGeneration == generation else { return }
+            self.finishHandoff()
         }
     }
 
@@ -119,7 +135,7 @@ final class VoiceDictation: ObservableObject {
     /// and dissolves the halo quietly — nothing stale listens, nothing stale
     /// hands off. Mirrors Android's ON_STOP dictation stop.
     func suspendForBackground() {
-        guard holdActive || isListening else { return }
+        guard holdActive || isListening || task != nil || starting else { return }
         holdActive = false
         handedOff = true // a later end()/final result must not hand off dead audio
         sessionState = .idle
@@ -128,22 +144,19 @@ final class VoiceDictation: ObservableObject {
 
     // MARK: Internals
 
-    private func requestPermissionsAndStart() {
-        guard holdActive else {
-            isListening = false
-            return
-        }
+    private func requestPermissionsAndStart(generation: Int) {
+        guard holdActive, sessionGeneration == generation else { return }
 
         // One prompt at a time; each resolution re-evaluates both states.
         if SFSpeechRecognizer.authorizationStatus() == .notDetermined {
             SFSpeechRecognizer.requestAuthorization { [weak self] _ in
-                DispatchQueue.main.async { self?.requestPermissionsAndStart() }
+                DispatchQueue.main.async { self?.requestPermissionsAndStart(generation: generation) }
             }
             return
         }
         if AVAudioSession.sharedInstance().recordPermission == .undetermined {
             AVAudioSession.sharedInstance().requestRecordPermission { [weak self] _ in
-                DispatchQueue.main.async { self?.requestPermissionsAndStart() }
+                DispatchQueue.main.async { self?.requestPermissionsAndStart(generation: generation) }
             }
             return
         }
@@ -151,6 +164,7 @@ final class VoiceDictation: ObservableObject {
         guard SFSpeechRecognizer.authorizationStatus() == .authorized,
               AVAudioSession.sharedInstance().recordPermission == .granted else {
             // Denied — the screen reports it honestly, no dialogs, no error copy.
+            holdActive = false
             isListening = false
             sessionState = .denied
             return
@@ -165,6 +179,7 @@ final class VoiceDictation: ObservableObject {
         let speechRecognizer = SFSpeechRecognizer()
         guard let speechRecognizer, speechRecognizer.isAvailable == true else {
             starting = false
+            holdActive = false
             isListening = false
             sessionState = .unavailable
             return
@@ -182,17 +197,24 @@ final class VoiceDictation: ObservableObject {
 
             let input = audioEngine.inputNode
             let format = input.outputFormat(forBus: 0)
-            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                guard let self, let request = self.request else { return }
-                request.append(buffer)
-                self.publishLevel(from: buffer)
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                teardownCapture()
+                sessionState = .unavailable
+                return
             }
+            let generation = sessionGeneration
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                guard let self else { return }
+                bufferRequest.append(buffer)
+                self.publishLevel(from: buffer, generation: generation)
+            }
+            tapInstalled = true
             audioEngine.prepare()
             try audioEngine.start()
 
             task = speechRecognizer.recognitionTask(with: bufferRequest) { [weak self] result, error in
                 DispatchQueue.main.async {
-                    guard let self else { return }
+                    guard let self, self.sessionGeneration == generation, !self.handedOff else { return }
                     if let result {
                         let text = result.bestTranscription.formattedString
                         if !text.isEmpty {
@@ -203,12 +225,15 @@ final class VoiceDictation: ObservableObject {
                     } else if error != nil {
                         // Hiccup mid-hold — keep whatever partials we already
                         // have and drop back honestly.
-                        self.isListening = false
-                        if !self.handedOff { self.sessionState = .error }
+                        self.handedOff = true
+                        self.teardownCapture()
+                        self.sessionState = .error
                     }
                 }
             }
             starting = false
+            isListening = true
+            sessionState = .listening
         } catch {
             teardownCapture()
             isListening = false
@@ -230,7 +255,7 @@ final class VoiceDictation: ObservableObject {
     /// a dB-like scale and normalized exactly like Android's onRmsChanged
     /// mapping ((rmsdB + 2) / 12 clamped to 0…1), with the same asymmetric
     /// smoothing — rise fast so onset reads, fall slow so the glow glides.
-    private func publishLevel(from buffer: AVAudioPCMBuffer) {
+    private func publishLevel(from buffer: AVAudioPCMBuffer, generation: Int) {
         guard let channelData = buffer.floatChannelData?[0] else { return }
         let frames = Int(buffer.frameLength)
         guard frames > 0 else { return }
@@ -247,15 +272,30 @@ final class VoiceDictation: ObservableObject {
         guard now.timeIntervalSince(lastLevelPublish) > 0.05 else { return }
         lastLevelPublish = now
         let value = smoothedLevel
-        DispatchQueue.main.async { self.level = value }
+        DispatchQueue.main.async {
+            guard self.sessionGeneration == generation, self.isListening else { return }
+            self.level = value
+        }
+    }
+
+    private func removeInputTap() {
+        if tapInstalled {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            tapInstalled = false
+        }
     }
 
     private func teardownCapture() {
-        task?.finish()
+        sessionGeneration += 1
+        holdActive = false
+        starting = false
+        let previous = task
         task = nil
+        request?.endAudio()
         request = nil
         audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
+        removeInputTap()
+        previous?.cancel()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         isListening = false
         transcript = ""

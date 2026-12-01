@@ -1,6 +1,5 @@
 package com.grapsee.gsai.ui.voice
 
-import android.animation.ValueAnimator
 import android.graphics.Canvas as NativeCanvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -18,7 +17,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.grapsee.gsai.data.SettingsStore
+import com.grapsee.gsai.ui.theme.rememberGsDecorativeMotionActive
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import kotlin.math.*
 
@@ -45,8 +44,7 @@ internal fun GsVoiceRing(
     label: String = "Voice ring"
 ) {
     val dark = LocalGsIsDark.current
-    val moving = !SettingsStore.reduceMotion && !SettingsStore.reduceAnimations &&
-        ValueAnimator.areAnimatorsEnabled()
+    val moving = rememberGsDecorativeMotionActive()
     val follower = remember { VoiceRingFollower() }
     val painter = remember { MonoRingPainter() }
     val clock = remember { mutableLongStateOf(0L) }
@@ -59,7 +57,9 @@ internal fun GsVoiceRing(
     Canvas(modifier.size(diameter.dp).semantics { contentDescription = label }) {
         val width = minOf(size.width, size.height)
         if (width <= 0f) return@Canvas
-        val raw = if (phase == RingPhase.Listening || phase == RingPhase.Speaking) level() else 0f
+        val raw = if (phase == RingPhase.Listening || phase == RingPhase.Speaking) {
+            level().takeIf { it.isFinite() } ?: 0f
+        } else 0f
         val input = follower.step(
             clock.longValue / 1e9,
             raw.toDouble().coerceIn(0.0, 1.0),
@@ -69,10 +69,13 @@ internal fun GsVoiceRing(
         )
         val canvas = drawContext.canvas.nativeCanvas
         val save = canvas.save()
-        canvas.translate((size.width-width)/2, (size.height-width)/2)
-        canvas.scale(density,density)
-        painter.draw(canvas, width / density, input, dark)
-        canvas.restoreToCount(save)
+        try {
+            canvas.translate((size.width-width)/2, (size.height-width)/2)
+            canvas.scale(density,density)
+            painter.draw(canvas, width / density, input, dark)
+        } finally {
+            canvas.restoreToCount(save)
+        }
     }
 }
 
