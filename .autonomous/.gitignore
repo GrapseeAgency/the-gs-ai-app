@@ -1,0 +1,8 @@
+STATE.json
+STOP
+controller.lock
+logs/*
+!logs/.gitkeep
+review-*.json
+__pycache__/
+inbox.json
