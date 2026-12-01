@@ -271,12 +271,16 @@ enum ExplorePalette {
 /// pearls, the same rule Home obeys and Android's ExplorePage enforces.
 struct ExploreBackdrop: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
-        if scheme == .dark {
+        if settings.highContrast || contrast == .increased {
+            Aero.background.ignoresSafeArea()
+        } else if scheme == .dark {
             ZStack {
                 LinearGradient(
-                    colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background],
+                    colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.05), Aero.background],
                     startPoint: .topLeading, endPoint: .center
                 )
                 PearlBackdrop()
@@ -288,6 +292,34 @@ struct ExploreBackdrop: View {
                 .scaledToFill()
                 .ignoresSafeArea()
         }
+    }
+}
+
+/// Keep bright reference artwork subordinate to the readable content surface.
+private struct ExploreHeroArtwork: View {
+    let name: String
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
+
+    var body: some View {
+        let highContrast = settings.highContrast || contrast == .increased
+        ZStack {
+            if !highContrast {
+                Image(name)
+                    .resizable()
+                    .scaledToFill()
+                    .opacity(scheme == .dark ? 0.30 : 1)
+                LinearGradient(stops: [
+                    .init(color: Aero.raisedSurface.opacity(0.96), location: 0),
+                    .init(color: Aero.raisedSurface.opacity(scheme == .dark ? 0.76 : 0.45), location: 0.65),
+                    .init(color: .clear, location: 1)
+                ], startPoint: .leading, endPoint: .trailing)
+            }
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -683,12 +715,11 @@ struct ExploreView: View {
                     NexlyGlyph(name: "arrow-right", size: 11, color: Aero.text)
                 }
                 .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(ExplorePalette.ctaPink))
-                    .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
-                        .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
+                .frame(minHeight: 44)
+                .gsCapsuleGlass(.compactControl)
+                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Explore all tools")
         }
         .padding(13)
@@ -700,22 +731,7 @@ struct ExploreView: View {
         // art). Reversed, the 90%-opaque glass painted over the bubbles and
         // the hero read as a washed-out rectangle the mock never shows.
         .background(alignment: .topTrailing) {
-            Image("GSExploreHero")
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .clipped()
-                .overlay(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.55), location: 0),
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.0), location: 0.5),
-                            .init(color: .clear, location: 1),
-                        ],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                )
-                .allowsHitTesting(false)
+            ExploreHeroArtwork(name: "GSExploreHero")
         }
         .modifier(ExploreGlass(corner: 24, elevation: 14))
     }
@@ -1166,12 +1182,11 @@ struct DiscoverView: View {
                     NexlyGlyph(name: "arrow-right", size: 11, color: Aero.text)
                 }
                 .padding(.horizontal, 13)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(ExplorePalette.ctaPearl))
-                    .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
-                        .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
+                .frame(minHeight: 44)
+                .gsCapsuleGlass(.compactControl)
+                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Start exploring")
         }
         .padding(13)
@@ -1181,22 +1196,7 @@ struct DiscoverView: View {
         .background(alignment: .topTrailing) {
             // The Discover mock's own bubble cluster — purple bloom over the
             // orange sphere, cropped from the committed reference.
-            Image("GSDiscoverHero")
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .clipped()
-                .overlay(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.55), location: 0),
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.0), location: 0.5),
-                            .init(color: .clear, location: 1),
-                        ],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                )
-                .allowsHitTesting(false)
+            ExploreHeroArtwork(name: "GSDiscoverHero")
         }
         .modifier(ExploreGlass(corner: 24, elevation: 14))
     }
@@ -1211,33 +1211,18 @@ struct DiscoverView: View {
                     } label: {
                         Text(cat.rawValue)
                             .font(Aero.bodyMedium())
-                            .foregroundStyle(active ? Color.white : Aero.textMuted)
+                            .foregroundStyle(active ? Aero.onAccent : Aero.text)
                             .padding(.horizontal, 13)
-                            .padding(.vertical, 6)
-                            .background(
-                                Group {
-                                    if active {
-                                        Capsule().fill(LinearGradient(colors: [Color(red: 1.0, green: 0.804, blue: 0.635), ExplorePalette.peach], startPoint: .top, endPoint: .bottom))
-                                            .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.45)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
-                                            .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 8, x: 0, y: 4)
-                                    } else {
-                                        // The mock's inactive chips are translucent
-                                        // glass the page shows through, not opaque
-                                        // white — the shared glassFill (dark-aware,
-                                        // Android's numbers) on the shape itself.
-                                        // (A bare Capsule() wrapped in ExploreGlass
-                                        // renders black: a shape-as-view's default
-                                        // fill sits ON TOP of its own background.)
-                                        Capsule()
-                                            .fill(ExplorePalette.glassFill(dark: scheme == .dark))
-                                            .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.60))
-                                            .shadow(color: Color(red: 0.886, green: 0.612, blue: 0.486).opacity(0.33), radius: 5, x: 0, y: 3)
-                                    }
-                                }
-                            )
+                            .frame(minHeight: 44)
+                            .background {
+                                if active { Capsule().fill(Aero.accent) }
+                                else { Color.clear.gsCapsuleGlass(.compactControl) }
+                            }
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                     .accessibilityLabel(cat.rawValue)
+                    .accessibilityAddTraits(active ? .isSelected : [])
                 }
             }
             .padding(.vertical, 2)

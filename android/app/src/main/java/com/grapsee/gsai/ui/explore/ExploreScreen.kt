@@ -13,6 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -386,7 +387,7 @@ private fun ExplorePage(
 ) {
     val isDark = LocalGsIsDark.current
     Box(Modifier.fillMaxSize()) {
-        if (isDark || SettingsStore.backgroundStyle == "Solid") {
+        if (isDark || SettingsStore.highContrast || SettingsStore.backgroundStyle == "Solid") {
             ReferenceBackdrop(Modifier.matchParentSize(), showBlossom = false, bokeh = false)
         } else {
             Image(
@@ -761,10 +762,11 @@ fun ExploreScreen(
 ) {
     val colors = GsTheme.colors
     val isDark = LocalGsIsDark.current
-    val inkStrong = if (isDark) colors.textPrimary else ExploreTones.InkStrong
-    val inkHeader = if (isDark) colors.textPrimary else ExploreTones.InkHeader
-    val inkBody = if (isDark) colors.textSecondary else ExploreTones.InkBody
-    val inkMuted = if (isDark) colors.textTertiary else ExploreTones.InkMuted
+    val highContrast = SettingsStore.highContrast
+    val inkStrong = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkStrong
+    val inkHeader = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkHeader
+    val inkBody = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkBody
+    val inkMuted = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkMuted
 
     // One place decides what a catalogue tap opens. Since 0.86.24 that is the
     // tool's own page — it explains the tool and offers three openings, and the
@@ -847,6 +849,7 @@ fun ExploreScreen(
                         ) {
                             Image(
                                 painter = painterResource(com.grapsee.gsai.R.drawable.gs_explore_hero),
+                                alpha = if (highContrast) 0f else if (isDark) 0.30f else 1f,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 alignment = Alignment.TopEnd,
@@ -858,8 +861,8 @@ fun ExploreScreen(
                                 .matchParentSize()
                                 .background(
                                     Brush.horizontalGradient(
-                                        0f to Color(0xFFFDF1EC).copy(alpha = 0.94f),
-                                        0.45f to Color(0xFFFDF1EC).copy(alpha = 0.22f),
+                                        0f to colors.raisedSurface.copy(alpha = 0.96f),
+                                        0.65f to colors.raisedSurface.copy(alpha = if (isDark) 0.76f else 0.45f),
                                         1f to Color.Transparent,
                                     ),
                                 ),
@@ -909,17 +912,9 @@ fun ExploreScreen(
                         Spacer(Modifier.height(11.dp))
                         Row(
                             Modifier
-                                .shadow(
-                                    elevation = 9.dp,
-                                    shape = RoundedCornerShape(16.dp),
-                                    ambientColor = Color(0x2EEDBEA4),
-                                    spotColor = Color(0x59EB9E72),
-                                )
-                                .background(
-                                    ExploreTones.CtaPink,
-                                    RoundedCornerShape(16.dp),
-                                )
-                                .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))
+                                .heightIn(min = 44.dp)
+                                .kineticPress()
+                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(16.dp))
                                 .clickable(role = Role.Button, onClickLabel = "Explore all tools") { onOpenDiscover() }
                                 .padding(horizontal = 13.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1294,10 +1289,11 @@ fun DiscoverScreen(
 ) {
     val colors = GsTheme.colors
     val isDark = LocalGsIsDark.current
-    val inkStrong = if (isDark) colors.textPrimary else ExploreTones.InkStrong
-    val inkHeader = if (isDark) colors.textPrimary else ExploreTones.InkHeader
-    val inkBody = if (isDark) colors.textSecondary else ExploreTones.InkBody
-    val inkMuted = if (isDark) colors.textTertiary else ExploreTones.InkMuted
+    val highContrast = SettingsStore.highContrast
+    val inkStrong = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkStrong
+    val inkHeader = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkHeader
+    val inkBody = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkBody
+    val inkMuted = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkMuted
 
     fun openTool(tool: ExploreTool) {
         onOpenTool(tool.id)
@@ -1361,6 +1357,7 @@ fun DiscoverScreen(
                     // reference. Full-card bleed, same de-seaming as Explore.
                     Image(
                         painter = painterResource(com.grapsee.gsai.R.drawable.gs_discover_hero),
+                        alpha = if (highContrast) 0f else if (isDark) 0.30f else 1f,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.TopEnd,
@@ -1371,8 +1368,8 @@ fun DiscoverScreen(
                             .matchParentSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    0f to Color(0xFFFDF1EC).copy(alpha = 0.55f),
-                                    0.5f to Color.Transparent,
+                                    0f to colors.raisedSurface.copy(alpha = 0.96f),
+                                    0.65f to colors.raisedSurface.copy(alpha = if (isDark) 0.76f else 0.45f),
                                     1f to Color.Transparent,
                                 ),
                             ),
@@ -1407,17 +1404,9 @@ fun DiscoverScreen(
                         Spacer(Modifier.height(11.dp))
                         Row(
                             Modifier
-                                .shadow(
-                                    elevation = 9.dp,
-                                    shape = RoundedCornerShape(16.dp),
-                                    ambientColor = Color(0x2EEDBEA4),
-                                    spotColor = Color(0x59EB9E72),
-                                )
-                                .background(
-                                    ExploreTones.CtaPearl,
-                                    RoundedCornerShape(16.dp),
-                                )
-                                .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))
+                                .heightIn(min = 44.dp)
+                                .kineticPress()
+                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(16.dp))
                                 .clickable(role = Role.Button, onClickLabel = "Start exploring") {
                                     category = ExploreCategory.All
                                 }
@@ -1454,43 +1443,20 @@ fun DiscoverScreen(
                         val active = cat == category
                         Box(
                             Modifier
-                                .then(
-                                    if (active) {
-                                        Modifier
-                                            .shadow(
-                                                elevation = 8.dp,
-                                                shape = RoundedCornerShape(15.dp),
-                                                ambientColor = Color(0x2EEDBEA4),
-                                                spotColor = Color(0x59EB9E72),
-                                            )
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    0f to Color(0xFFFFCDA2),
-                                                    1f to ExploreTones.Peach,
-                                                ),
-                                                RoundedCornerShape(15.dp),
-                                            )
-                                            .border(
-                                                1.2.dp,
-                                                Brush.verticalGradient(
-                                                    0f to Color.White.copy(alpha = 0.95f),
-                                                    1f to Color.White.copy(alpha = 0.45f),
-                                                ),
-                                                RoundedCornerShape(15.dp),
-                                            )
-                                    } else {
-                                        Modifier.exploreGlass(shape = RoundedCornerShape(15.dp), elevation = 5.dp)
-                                    },
-                                )
-                                .clickable(role = Role.Button, onClickLabel = cat.label) { category = cat }
-                                .padding(horizontal = 13.dp, vertical = 6.dp),
+                                .heightIn(min = 44.dp)
+                                .kineticPress()
+                                .then(if (active) Modifier.background(colors.accent, CircleShape)
+                                    else Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape))
+                                .selectable(selected = active, role = Role.Tab, onClick = { category = cat })
+                                .padding(horizontal = 13.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 cat.label,
                                 fontSize = 11.5.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                 fontFamily = GsFonts.Product,
-                                color = if (active) Color.White else inkMuted,
+                                color = if (active) colors.onAccent else inkStrong,
                             )
                         }
                     }
