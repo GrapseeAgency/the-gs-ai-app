@@ -450,8 +450,8 @@ private fun ExplorePageHeader(
         Spacer(Modifier.weight(1f))
         Box(
             Modifier
-                .size(36.dp)
-                .exploreGlass(shape = CircleShape, elevation = 8.dp)
+                .size(44.dp)
+                .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = if (searchOpen) "Close search" else "Open search",
@@ -462,7 +462,7 @@ private fun ExplorePageHeader(
                 GsIcons.Search,
                 contentDescription = null,
                 tint = inkStrong,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -497,11 +497,11 @@ private fun ExploreDock(
         Box(
             Modifier
                 .size(46.dp)
-                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Home") { onOpenHome() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(GsIcons.House, contentDescription = null, tint = inkStrong, modifier = Modifier.size(17.dp))
+            Icon(GsIcons.House, contentDescription = null, tint = inkStrong, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.weight(1f))
         // the mock's lit action: a peach capsule, compass seated in a white well
@@ -549,11 +549,11 @@ private fun ExploreDock(
         Box(
             Modifier
                 .size(46.dp)
-                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Settings") { onOpenSettings() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(GsIcons.Settings, contentDescription = null, tint = inkStrong, modifier = Modifier.size(17.dp))
+            Icon(GsIcons.Settings, contentDescription = null, tint = inkStrong, modifier = Modifier.size(20.dp))
         }
     }
 }

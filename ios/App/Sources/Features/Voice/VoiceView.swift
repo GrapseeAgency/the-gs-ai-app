@@ -60,12 +60,14 @@ struct VoiceView: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Aero.text)
-                    .frame(width: 36, height: 36)
-                    .gsGlass(.floatingControl, corner: 18)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("Close voice mode")
             Spacer()
             Text("Talk mode")
                 .font(Aero.caption())
@@ -81,7 +83,7 @@ struct VoiceView: View {
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 8)
-                    .gsCapsuleGlass(.floatingControl)
+                    .gsCapsuleGlass(.compactControl)
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Open Voice Position")
@@ -256,7 +258,7 @@ struct VoiceView: View {
                 glyph.background(Circle().fill(background))
                     .gsArgentComponentBorder(Circle(), fallback: Aero.outline)
             } else {
-                glyph.gsGlass(.floatingControl, corner: 32)
+                glyph.gsCapsuleGlass(.compactControl)
             }
         }
         .buttonStyle(KineticPressStyle())

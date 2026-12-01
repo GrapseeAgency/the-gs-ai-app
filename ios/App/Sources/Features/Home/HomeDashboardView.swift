@@ -873,8 +873,8 @@ private struct DockIcon: View {
             }
             .frame(width: Aero.scaledLength(46, relativeTo: .body),
                    height: Aero.scaledLength(46, relativeTo: .body))
-            .background(Circle().fill(Color.white.opacity(selected ? 0.62 : 0.44)))
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
+            .gsCapsuleGlass(selected ? .compactControl : .cardLight)
+            .contentShape(Circle())
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)

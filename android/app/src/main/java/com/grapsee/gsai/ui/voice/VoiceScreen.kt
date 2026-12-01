@@ -2,6 +2,7 @@ package com.grapsee.gsai.ui.voice
 
 import com.grapsee.gsai.ui.components.GsGlassRole
 
+import com.grapsee.gsai.ui.components.argentComponentBorder
 import com.grapsee.gsai.ui.components.gsGlass
 
 import android.Manifest
@@ -338,7 +339,7 @@ fun VoiceScreen(
                     tint = GsTheme.colors.textPrimary
                 )
                 TextButton(
-                    modifier = Modifier.gsGlass(GsGlassRole.FloatingControl, CircleShape),
+                    modifier = Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape),
                     onClick = {
                     // Position owns a different stereo capture. Release the
                     // recognizer and playback before navigating, never open two mics.
@@ -539,7 +540,11 @@ private fun VoiceCircle(
         shape = CircleShape,
         color = if (container == GsTheme.colors.elevatedSurface) Color.Transparent else container,
         modifier = Modifier.size(64.dp)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+            .then(
+                if (container == GsTheme.colors.elevatedSurface)
+                    Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape)
+                else Modifier.argentComponentBorder(CircleShape, GsTheme.colors.glassBorder)
+            )
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

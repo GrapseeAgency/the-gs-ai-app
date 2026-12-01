@@ -606,20 +606,16 @@ private fun FilterButton(active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .size(48.dp)
-            .clip(CircleShape)
-            .background(
-                if (active) colors.accentSoft else colors.glassSurface.copy(alpha = 0.55f),
-                CircleShape,
-            )
-            .then(if (active) Modifier.border(1.dp, colors.accent.copy(alpha = 0.40f), CircleShape) else Modifier.argentComponentBorder(CircleShape, colors.glassBorder))
+            .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = !active)
+            .then(if (active) Modifier.background(colors.accentSoft, CircleShape).border(1.dp, colors.accent.copy(alpha = 0.60f), CircleShape) else Modifier)
             .clickable(role = Role.Button, onClickLabel = "Search filters", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             GsIcons.SlidersHorizontal,
             contentDescription = "Search filters",
-            tint = if (active) colors.accent else colors.textSecondary,
-            modifier = Modifier.size(18.dp),
+            tint = if (active) colors.accentStrong else colors.textPrimary,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -851,8 +847,8 @@ private fun RecentChatRow(
         )
         Box(
             Modifier
-                .size(34.dp)
-                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                .size(44.dp)
+                .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -865,8 +861,8 @@ private fun RecentChatRow(
             Icon(
                 GsIcons.MoreVertical,
                 contentDescription = "Chat actions",
-                tint = GsTheme.colors.textTertiary,
-                modifier = Modifier.size(16.dp),
+                tint = GsTheme.colors.textPrimary,
+                modifier = Modifier.size(19.dp),
             )
         }
     }

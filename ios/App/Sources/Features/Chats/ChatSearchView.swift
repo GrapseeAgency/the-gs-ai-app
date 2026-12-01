@@ -427,9 +427,9 @@ struct ChatSearchView: View {
     /// The real ⋮ menu: the same four mutations the Chats list exposes, against
     /// this store. No invented actions.
     private func actionsMenu(_ conversation: StoredConversation) -> some View {
-        NexlyGlyph(name: "dots-vertical", size: 16, color: Aero.textTertiary)
-            .frame(width: 34, height: 34)
-            .gsGlass(.floatingControl, corner: 17)
+        NexlyGlyph(name: "dots-vertical", size: 19, color: Aero.text)
+            .frame(width: 44, height: 44)
+            .gsCapsuleGlass(.compactControl)
             .contentShape(Rectangle())
             .gsReflectiveTapMenu {
                 Button {

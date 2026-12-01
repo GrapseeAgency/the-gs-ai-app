@@ -628,10 +628,12 @@ struct ExploreView: View {
                     if !searchOpen { query = "" }
                 }
             } label: {
-                NexlyGlyph(name: "search", size: 16, color: Aero.text)
-                    .modifier(IconCircleStyle(bg: Color(red: 0.996, green: 0.953, blue: 0.933), diameter: 36))
+                NexlyGlyph(name: "search", size: 20, color: Aero.text)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel(searchOpen ? "Close search" : "Open search")
         }
         .padding(.horizontal, 16)
@@ -1100,11 +1102,12 @@ struct DiscoverView: View {
     private var header: some View {
         HStack(spacing: 10) {
             Button(action: onBack) {
-                NexlyGlyph(name: "chevron-left", size: 16, color: Aero.text)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(Color.white.opacity(0.55)))
+                NexlyGlyph(name: "chevron-left", size: 20, color: Aero.text)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Back")
             Image("GSCompanionOrb")
                 .resizable()
@@ -1127,10 +1130,12 @@ struct DiscoverView: View {
                     if !searchOpen { query = "" }
                 }
             } label: {
-                NexlyGlyph(name: "search", size: 16, color: Aero.text)
-                    .modifier(IconCircleStyle(bg: Color(red: 0.996, green: 0.953, blue: 0.933), diameter: 36))
+                NexlyGlyph(name: "search", size: 20, color: Aero.text)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel(searchOpen ? "Close search" : "Open search")
         }
         .padding(.horizontal, 16)

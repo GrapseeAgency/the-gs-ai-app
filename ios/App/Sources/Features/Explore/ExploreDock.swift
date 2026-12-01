@@ -67,11 +67,12 @@ struct ExploreDock: View {
 
     private func dockCircle(glyph: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            NexlyGlyph(name: glyph, size: 17, color: Aero.text)
+            NexlyGlyph(name: glyph, size: 20, color: Aero.text)
                 .frame(width: 46, height: 46)
-                .gsGlass(.floatingControl, corner: 23)
+                .gsCapsuleGlass(.compactControl)
+                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
     }
 }
