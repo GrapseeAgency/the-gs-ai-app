@@ -42,7 +42,7 @@ struct ExploreDock: View {
                     Circle()
                         .fill(.white.opacity(0.55))
                         .frame(width: 30, height: 30)
-                    NexlyGlyph(name: "compass", size: 15, color: Self.pillInk)
+                    NexlyGlyph(name: "compass", size: 19, color: Self.pillInk)
                 }
                 Text("Explore")
                     .font(Aero.bodyMedium().weight(.semibold))
@@ -61,7 +61,7 @@ struct ExploreDock: View {
             )
             .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.85))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel("Explore. Scrolls to top.")
     }
 

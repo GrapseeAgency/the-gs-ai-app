@@ -462,7 +462,7 @@ private fun ExplorePageHeader(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                GsIcons.Search,
+                if (searchOpen) GsIcons.X else GsIcons.Search,
                 contentDescription = null,
                 tint = inkStrong,
                 modifier = Modifier.size(20.dp),
@@ -702,7 +702,9 @@ private fun SectionHeader(
         Spacer(Modifier.weight(1f))
         if (onSeeAll != null) {
             Row(
-                Modifier.clickable(role = Role.Button, onClickLabel = label) { onSeeAll() },
+                Modifier.heightIn(min = 44.dp).kineticPress()
+                    .clickable(role = Role.Button, onClickLabel = label) { onSeeAll() }
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -712,7 +714,7 @@ private fun SectionHeader(
                     color = inkMuted,
                 )
                 Spacer(Modifier.width(4.dp))
-                Icon(GsIcons.ArrowRight, contentDescription = null, tint = inkMuted, modifier = Modifier.size(11.dp))
+                Icon(GsIcons.ArrowRight, contentDescription = null, tint = GsTheme.colors.textPrimary, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -1589,49 +1591,18 @@ fun DiscoverScreen(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Box(
-                Modifier
-                    .size(38.dp)
-                    .shadow(
-                        elevation = 10.dp,
-                        shape = CircleShape,
-                        ambientColor = Color(0x2EEDBEA4),
-                        spotColor = Color(0x66EB9E72),
-                    )
-                    .background(
-                        Brush.linearGradient(
-                            0f to Color(0xFFFFDDB8),
-                            1f to ExploreTones.Peach,
-                        ),
-                        CircleShape,
-                    )
-                    .border(
-                        1.4.dp,
-                        Brush.linearGradient(
-                            0f to Color.White.copy(alpha = 0.90f),
-                            1f to Color.White.copy(alpha = 0.40f),
-                        ),
-                        CircleShape,
-                    )
-                    .then(
-                        if (canSend) {
-                            Modifier.clickable(role = Role.Button, onClickLabel = "Send") {
-                                onOpenChat(draft.trim(), true)
-                                draft = ""
-                            }
-                        } else {
-                            Modifier
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    GsIcons.Navigation,
-                    contentDescription = if (canSend) "Send message" else null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+            GsIconButton(
+                icon = GsIcons.ArrowUp,
+                contentDescription = "Send message",
+                enabled = canSend,
+                onClick = {
+                    val text = draft.trim()
+                    if (text.isNotEmpty()) {
+                        draft = ""
+                        onOpenChat(text, true)
+                    }
+                },
+            )
         }
     }
 }

@@ -443,44 +443,18 @@ struct ExploreComposerBar: View {
         HStack(spacing: 8) {
             // The mock seats the sparkles in a small white well, tinted the
             // warm apricot the empty composer wears before anything is typed.
-            ZStack {
-                Circle()
-                    .fill(.white.opacity(0.60))
-                    .frame(width: 30, height: 30)
-                Circle()
-                    .strokeBorder(.white.opacity(0.85), lineWidth: 1)
-                    .frame(width: 30, height: 30)
-                NexlyGlyph(name: "sparkles", size: 15, color: ExplorePalette.apricotFg)
-            }
+            NexlyGlyph(name: "sparkles", size: 19, color: Aero.accentStrong)
+                .frame(width: 34, height: 34)
+                .gsCapsuleGlass(.inlineLabel)
+                .accessibilityHidden(true)
             TextField("Ask me anything…", text: $draft)
                 .font(Aero.bodyMedium())
                 .focused($focused)
                 .submitLabel(.send)
                 .onSubmit(send)
                 .accessibilityIdentifier("explore-composer-input")
-            Button(action: send) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(red: 1.0, green: 0.867, blue: 0.722), ExplorePalette.peach],
-                                startPoint: .topLeading, endPoint: .bottomTrailing
-                            )
-                        )
-                    NexlyGlyph(name: "send", size: 15, color: .white)
-                }
-                .frame(width: 38, height: 38)
-                .overlay(
-                    Circle().strokeBorder(
-                        LinearGradient(colors: [.white.opacity(0.90), .white.opacity(0.40)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 1.4
-                    )
-                )
-                .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.40), radius: 10, x: 0, y: 5)
-            }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
-            .accessibilityLabel("Send message")
+            AeroIconButton(systemImage: "arrow.up", accessibilityLabel: "Send message",
+                           action: send, enabled: canSend)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -493,9 +467,9 @@ struct ExploreComposerBar: View {
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        onSend(text)
         draft = ""
         focused = false
+        onSend(text)
     }
 }
 
@@ -641,7 +615,7 @@ struct ExploreView: View {
                     if !searchOpen { query = "" }
                 }
             } label: {
-                NexlyGlyph(name: "search", size: 20, color: Aero.text)
+                NexlyGlyph(name: searchOpen ? "x" : "search", size: 20, color: Aero.text)
                     .frame(width: 44, height: 44)
                     .gsCapsuleGlass(.compactControl)
                     .contentShape(Circle())
@@ -656,22 +630,22 @@ struct ExploreView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            NexlyGlyph(name: "search", size: 14, color: Aero.textMuted)
+            NexlyGlyph(name: "search", size: 19, color: Aero.textSecondary)
             TextField("Search tools and abilities", text: $query)
                 .font(Aero.bodyMedium())
+                .foregroundStyle(Aero.text)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .accessibilityIdentifier("explore-search-input")
             if !query.isEmpty {
-                Button { query = "" } label: {
-                    NexlyGlyph(name: "x", size: 13, color: Aero.textMuted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                AeroIconButton(systemImage: "xmark", accessibilityLabel: "Clear search",
+                               action: { query = "" })
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 4)
+        .frame(minHeight: 48)
         .modifier(ExploreGlass(corner: 22, elevation: 8))
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
@@ -1131,7 +1105,7 @@ struct DiscoverView: View {
                     if !searchOpen { query = "" }
                 }
             } label: {
-                NexlyGlyph(name: "search", size: 20, color: Aero.text)
+                NexlyGlyph(name: searchOpen ? "x" : "search", size: 20, color: Aero.text)
                     .frame(width: 44, height: 44)
                     .gsCapsuleGlass(.compactControl)
                     .contentShape(Circle())
@@ -1146,22 +1120,22 @@ struct DiscoverView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            NexlyGlyph(name: "search", size: 14, color: Aero.textMuted)
+            NexlyGlyph(name: "search", size: 19, color: Aero.textSecondary)
             TextField("Search tools and abilities", text: $query)
                 .font(Aero.bodyMedium())
+                .foregroundStyle(Aero.text)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .accessibilityIdentifier("explore-search-input")
             if !query.isEmpty {
-                Button { query = "" } label: {
-                    NexlyGlyph(name: "x", size: 13, color: Aero.textMuted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                AeroIconButton(systemImage: "xmark", accessibilityLabel: "Clear search",
+                               action: { query = "" })
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 4)
+        .frame(minHeight: 48)
         .modifier(ExploreGlass(corner: 22, elevation: 8))
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
