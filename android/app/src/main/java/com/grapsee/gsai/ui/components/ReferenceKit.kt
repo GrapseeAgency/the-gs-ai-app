@@ -384,24 +384,27 @@ fun RefChip(
 ) {
     val colors = GsTheme.colors
     val lit = selected && softSelected
+    val shape = RoundedCornerShape(999.dp)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(
-                when {
-                    lit -> colors.accentSoft
-                    selected -> colors.accent
-                    else -> colors.glassSurface.copy(alpha = 0.62f)
-                }
+            .heightIn(min = 44.dp)
+            .kineticPress()
+            .then(
+                if (selected && !softSelected) Modifier.background(colors.accent, shape)
+                else Modifier.gsGlass(GsGlassRole.CompactControl, shape, metalEdge = !lit)
+                    .then(if (lit) Modifier.background(colors.accentSoft, shape)
+                        .border(1.dp, colors.accentStrong.copy(alpha = 0.55f), shape)
+                        else Modifier)
             )
-            .then(if (lit || selected) Modifier.border(1.dp, if (lit) colors.accent.copy(alpha = 0.35f) else colors.accent, RoundedCornerShape(999.dp)) else Modifier.argentComponentBorder(RoundedCornerShape(999.dp), colors.glassBorder))
+            .clip(shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                role = Role.Checkbox,
+                role = Role.Button,
                 onClickLabel = text,
                 onClick = onClick
             )
+            .semantics { this.selected = selected }
             .padding(horizontal = if (compact) 9.dp else 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -418,7 +421,7 @@ fun RefChip(
             text = text,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
             color = when {
-                lit -> colors.accent
+                lit -> colors.accentStrong
                 selected -> colors.onAccent
                 else -> colors.textPrimary
             },
@@ -428,8 +431,8 @@ fun RefChip(
             Icon(
                 GsIcons.ChevronDown,
                 contentDescription = null,
-                tint = if (selected) colors.accent else colors.textTertiary,
-                modifier = Modifier.size(12.dp)
+                tint = if (selected) colors.accentStrong else colors.textPrimary,
+                modifier = Modifier.size(14.dp)
             )
         }
     }
@@ -1109,6 +1112,8 @@ fun RefTextField(
     focusRequester: FocusRequester? = null,
     /** A handle on the EDITABLE node; the outer column takes [modifier]. */
     fieldTestTag: String? = null,
+    /** Clear action is explicitly opt-in; never replace password visibility. */
+    clearable: Boolean = false,
 ) {
     val colors = GsTheme.colors
     var revealed by remember { mutableStateOf(false) }
@@ -1175,14 +1180,22 @@ fun RefTextField(
                         )
                     }
                 }
+            } else if (clearable && value.isNotEmpty()) {
+                {
+                    GsIconButton(GsIcons.X, "Clear text", { onValueChange("") }, enabled = enabled)
+                }
             } else null,
+            isError = error != null,
             visualTransformation = if (isPassword && !revealed) {
                 PasswordVisualTransformation()
             } else {
                 VisualTransformation.None
             },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
-            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+            keyboardActions = KeyboardActions(
+                onDone = { onDone?.invoke() },
+                onSearch = { onDone?.invoke() },
+            ),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,

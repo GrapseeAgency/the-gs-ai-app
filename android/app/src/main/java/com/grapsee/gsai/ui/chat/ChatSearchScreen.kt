@@ -82,6 +82,10 @@ import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
+import com.grapsee.gsai.ui.theme.kineticPress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -205,6 +209,7 @@ fun ChatSearchScreen(
     var facetsOpen by remember { mutableStateOf(false) }
     var hits by remember { mutableStateOf<List<ChatHit>>(emptyList()) }
     var searched by remember { mutableStateOf(false) }
+    var searchRevision by remember { mutableStateOf(0) }
     var actionTarget by remember { mutableStateOf<ConversationEntity?>(null) }
     val searchFocus = remember { FocusRequester() }
 
@@ -222,14 +227,16 @@ fun ChatSearchScreen(
     }
 
     val term = query.trim()
-    LaunchedEffect(term) {
-        if (term.length < 2) {
-            hits = emptyList()
-            searched = false
-            return@LaunchedEffect
-        }
+    // One owner for results. Submitting or changing a query cancels the
+    // previous search instead of launching a second competing writer.
+    LaunchedEffect(term, searchRevision) {
+        hits = emptyList()
+        searched = false
+        if (term.length < 2) return@LaunchedEffect
         delay(220)
-        hits = searchChats(term)
+        val result = searchChats(term)
+        coroutineContext.ensureActive()
+        hits = result
         searched = true
     }
 
@@ -238,10 +245,7 @@ fun ChatSearchScreen(
         // The Privacy sheet's Search History row lists exactly these — the log
         // is written at submit, not on every keystroke of the debounce.
         com.grapsee.gsai.data.SettingsStore.recordSearch(term)
-        scope.launch {
-            hits = searchChats(term)
-            searched = true
-        }
+        searchRevision++
     }
 
     // Totals come from one aggregate query, NOT from the preview list's size.
@@ -300,6 +304,7 @@ fun ChatSearchScreen(
                 imeAction = ImeAction.Search,
                 onDone = { commitSearch() },
                 focusRequester = searchFocus,
+                clearable = true,
             )
             Spacer(Modifier.width(8.dp))
             FilterButton(active = archivedOnly || filesOnly) { facetsOpen = true }
@@ -418,7 +423,13 @@ fun ChatSearchScreen(
                 NewConversationCard(onClick = onNewChat)
                 Spacer(Modifier.height(10.dp))
             }
-            searched && visibleHits.isEmpty() -> RefEmptyState(
+            !searched -> Text(
+                "Searching…",
+                style = MaterialTheme.typography.bodySmall,
+                color = GsTheme.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 16.dp),
+            )
+            visibleHits.isEmpty() -> RefEmptyState(
                 art = RefArt.Search,
                 title = "No matches",
                 message = buildString {
@@ -476,7 +487,7 @@ fun ChatSearchScreen(
             },
             onArchive = {
                 actionTarget = null
-                scope.launch { runCatching { ServiceLocator.chat.setArchived(target.id, true) } }
+                scope.launch { runCatching { ServiceLocator.chat.setArchived(target.id, !target.archived) } }
             },
             onDelete = {
                 actionTarget = null
@@ -564,12 +575,15 @@ private suspend fun searchChats(term: String): List<ChatHit> {
                 snippet = snippet(message.content, term),
                 moment = relativeMoment(message.createdAt),
                 archived = convo.archived,
-                hasFiles = hasFiles(message.attachments),
+                hasFiles = dao.hasFiles(convo.id),
                 topic = withContext(Dispatchers.Default) { topicOf(convo.title) },
             )
         }
         (titleHits + messageHits).distinctBy { it.conversationId }.take(24)
-    }.getOrElse { emptyList() }
+    }.getOrElse {
+        if (it is CancellationException) throw it
+        emptyList()
+    }
 }
 
 private fun relativeMoment(iso: String): String = runCatching {
@@ -586,7 +600,7 @@ private fun relativeMoment(iso: String): String = runCatching {
 
 private fun snippet(content: String, term: String): String {
     val clean = content.replace('\n', ' ').trim()
-    val index = clean.lowercase().indexOf(term.lowercase())
+    val index = clean.indexOf(term, ignoreCase = true)
     if (index < 0) return clean.take(80)
     val start = maxOf(0, index - 24)
     val end = minOf(clean.length, index + term.length + 48)
@@ -606,6 +620,7 @@ private fun FilterButton(active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .size(48.dp)
+            .kineticPress()
             .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = !active)
             .then(if (active) Modifier.background(colors.accentSoft, CircleShape).border(1.dp, colors.accent.copy(alpha = 0.60f), CircleShape) else Modifier)
             .clickable(role = Role.Button, onClickLabel = "Search filters", onClick = onClick),
@@ -625,13 +640,15 @@ private fun FilterButton(active: Boolean, onClick: () -> Unit) {
 private fun ViewAllLink(onClick: () -> Unit) {
     val colors = GsTheme.colors
     Row(
-        Modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            role = Role.Button,
-            onClickLabel = "View all chats",
-            onClick = onClick,
-        ),
+        Modifier.heightIn(min = 44.dp)
+            .kineticPress()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClickLabel = "View all chats",
+                onClick = onClick,
+            ).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -686,15 +703,15 @@ private fun NewConversationCard(onClick: () -> Unit) {
             }
             Box(
                 Modifier
-                    .size(30.dp)
-                    .background(colors.accent.copy(alpha = 0.16f), CircleShape),
+                    .size(34.dp)
+                    .gsGlass(GsGlassRole.CompactControl, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     GsIcons.ArrowRight,
                     contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(15.dp),
+                    tint = colors.accentStrong,
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }

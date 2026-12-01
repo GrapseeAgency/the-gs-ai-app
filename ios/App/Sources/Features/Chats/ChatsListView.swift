@@ -177,15 +177,20 @@ struct ChatsListView: View {
             Button {
                 router.path.append(.chatSearch)
             } label: {
-                GsIconView(GsIcons.search, size: 18, color: Aero.text)
+                GsIconView(GsIcons.search, size: 20, color: Aero.text)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Search chats")
-            .padding(.trailing, 6)
             Button {
                 router.path.append(.chat(nil))
             } label: {
-                GsIconView(GsIcons.circlePlus, size: 24, color: Aero.accent)
+                GsIconView(GsIcons.plus, size: 22, color: Aero.accentStrong)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("New chat")

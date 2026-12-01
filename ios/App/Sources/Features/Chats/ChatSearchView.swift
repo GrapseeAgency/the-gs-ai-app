@@ -45,6 +45,7 @@ struct ChatSearchView: View {
     @State private var searched = false
     @State private var filesByConversation: Set<String> = []
     @State private var renameTarget: StoredConversation?
+    @State private var deleteTarget: StoredConversation?
     @State private var renameDraft = ""
     @State private var exportURL: URL?
     @State private var showExport = false
@@ -122,7 +123,13 @@ struct ChatSearchView: View {
                 recentSection
                 quickActions
                 newConversationCard
-            } else if searched && visibleHits.isEmpty {
+            } else if !searched {
+                Text("Searching…")
+                    .font(Aero.caption())
+                    .foregroundStyle(Aero.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 16)
+            } else if visibleHits.isEmpty {
                 emptyResults
             } else {
                 resultsSection
@@ -143,13 +150,16 @@ struct ChatSearchView: View {
                 searched = false
                 return
             }
+            hits = []
+            searched = false
+            let requestedTerm = term
             do {
                 try await Task.sleep(nanoseconds: 220_000_000)
             } catch { return }
             guard !Task.isCancelled else { return }
-            let page = await store.searchAsync(term)
-            guard !Task.isCancelled else { return }
-            hits = buildHits(page, term: term)
+            let page = await store.searchAsync(requestedTerm)
+            guard !Task.isCancelled, requestedTerm == term else { return }
+            hits = buildHits(page, term: requestedTerm)
             searched = true
         }
         .sheet(isPresented: $showFacets) {
@@ -173,13 +183,41 @@ struct ChatSearchView: View {
                 onConfirm: { name in
                     if let target = renameTarget {
                         store.rename(id: target.id, to: name)
+                        sync(target.id, title: name)
                         GSHaptics.success()
                     }
                 },
                 onDismiss: { renameTarget = nil }
             )
         }
+        .gsDialog(isPresented: deleteTarget != nil) {
+            GsDialog(
+                title: "Delete chat?",
+                message: "The conversation and its messages will be removed.",
+                confirmLabel: "Delete",
+                onConfirm: {
+                    guard let target = deleteTarget else { return }
+                    store.delete(id: target.id)
+                    hits.removeAll { $0.conversationId == target.id }
+                    syncDelete(target.id)
+                },
+                onDismiss: { deleteTarget = nil },
+                destructive: true, glyph: "trash", tone: .rose
+            )
+        }
         .gsReflectiveMenuHost()
+    }
+
+    private func sync(_ id: String, pinned: Bool? = nil, archived: Bool? = nil, title: String? = nil) {
+        guard !id.hasPrefix("demo-"), !id.hasPrefix("local-") else { return }
+        Task {
+            try? await APIClient.shared.updateConversation(id: id, pinned: pinned, archived: archived, title: title)
+        }
+    }
+
+    private func syncDelete(_ id: String) {
+        guard !id.hasPrefix("demo-"), !id.hasPrefix("local-") else { return }
+        Task { try? await APIClient.shared.deleteConversation(id: id) }
     }
 
     // MARK: Search field + chips
@@ -188,8 +226,9 @@ struct ChatSearchView: View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Aero.textTertiary)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Aero.textSecondary)
+                    .accessibilityHidden(true)
                 TextField("Search your conversations…", text: $query)
                     .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
                     .foregroundStyle(Aero.text)
@@ -203,35 +242,42 @@ struct ChatSearchView: View {
                         query = ""
                         searchFocused = false
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Aero.textTertiary)
+                        Image(systemName: "xmark")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(Aero.text)
+                            .frame(width: 32, height: 32)
+                            .gsCapsuleGlass(.compactControl)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                     .accessibilityLabel("Clear search")
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(height: 46)
-            .background(Capsule().fill(.white.opacity(0.55)))
-            .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.70))
+            .padding(.leading, 14)
+            .padding(.trailing, 4)
+            .frame(minHeight: 48)
+            .gsCapsuleGlass(.compactControl)
 
             Button { showFacets = true } label: {
                 NexlyGlyph(
                     name: "adjustments",
-                    size: 17,
-                    color: archivedOnly || filesOnly ? Aero.accent : Aero.textSecondary
+                    size: 20,
+                    color: archivedOnly || filesOnly ? Aero.accentStrong : Aero.text
                 )
-                .frame(width: 46, height: 46)
-                .background(
-                    Circle().fill(
-                        archivedOnly || filesOnly
-                            ? Aero.accentSoft
-                            : Color.white.opacity(0.55)))
-                .gsArgentComponentBorder(Circle(), fallback: archivedOnly || filesOnly ? Aero.accent.opacity(0.40) : Color.white.opacity(0.70), preserveBorder: archivedOnly || filesOnly)
+                .frame(width: 48, height: 48)
+                .gsCapsuleGlass(.compactControl, metalEdge: !(archivedOnly || filesOnly))
+                .overlay {
+                    if archivedOnly || filesOnly {
+                        Circle().strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Search filters")
+            .accessibilityAddTraits(archivedOnly || filesOnly ? .isSelected : [])
         }
         .padding(.top, 2)
     }
@@ -268,17 +314,23 @@ struct ChatSearchView: View {
                 Text(label)
                     .font(.custom(Aero.productName(.medium), size: 11.5, relativeTo: .caption))
                 if trailingChevron {
-                    NexlyGlyph(name: "chevron-down", size: 10, color: Aero.textSecondary)
+                    NexlyGlyph(name: "chevron-down", size: 14, color: Aero.text)
                 }
             }
-            .foregroundStyle(selected ? ExplorePalette.apricotFg : Aero.textSecondary)
+            .foregroundStyle(selected ? Aero.accentStrong : Aero.text)
             .padding(.horizontal, 13)
             .padding(.vertical, 7)
-            .background(
-                Capsule().fill(selected ? Aero.accentSoft : Color.white.opacity(0.50)))
-            .gsArgentComponentBorder(Capsule(), fallback: selected ? Aero.accent.opacity(0.35) : Color.white.opacity(0.65), preserveBorder: selected)
+            .frame(minHeight: 44)
+            .gsCapsuleGlass(.compactControl, metalEdge: !selected)
+            .overlay {
+                if selected {
+                    Capsule().strokeBorder(Aero.accentStrong.opacity(0.55), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
+            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
@@ -434,6 +486,7 @@ struct ChatSearchView: View {
             .gsReflectiveTapMenu {
                 Button {
                     store.setPinned(id: conversation.id, !conversation.pinned)
+                    sync(conversation.id, pinned: !conversation.pinned)
                 } label: {
                     GsMenuLabel(conversation.pinned ? "Unpin" : "Pin to top", icon: GsIcons.pin)
                 }
@@ -445,11 +498,12 @@ struct ChatSearchView: View {
                 }
                 Button {
                     store.setArchived(id: conversation.id, !conversation.archived)
+                    sync(conversation.id, archived: !conversation.archived)
                 } label: {
                     GsMenuLabel(conversation.archived ? "Restore" : "Archive", icon: GsIcons.archive)
                 }
                 Button(role: .destructive) {
-                    store.delete(id: conversation.id)
+                    deleteTarget = conversation
                 } label: {
                     GsMenuLabel("Delete", icon: GsIcons.trash2)
                 }
@@ -534,9 +588,9 @@ struct ChatSearchView: View {
                         .foregroundStyle(Aero.textTertiary)
                 }
                 Spacer(minLength: 8)
-                NexlyGlyph(name: "arrow-right", size: 15, color: Aero.accent)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(Aero.accent.opacity(0.16)))
+                NexlyGlyph(name: "arrow-right", size: 19, color: Aero.accentStrong)
+                    .frame(width: 34, height: 34)
+                    .gsCapsuleGlass(.compactControl)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
