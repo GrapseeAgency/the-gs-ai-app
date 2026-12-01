@@ -87,6 +87,12 @@ object ModelRouter {
         return preferred
     }
 
+    /** The two native settings pages historically named the same tier
+     * "low" and "light". Preserve stored values while keeping both
+     * controls visually selected for either spelling. */
+    fun matchesEffort(stored: String, tile: String): Boolean =
+        stored == tile || (stored in setOf("low", "light") && tile in setOf("low", "light"))
+
     /** The three-mode wire value for an effort tier. `minimal` and `low` are
      *  both `flash` because the wire cannot tell them apart; the tile still
      *  remembers which one was tapped. */

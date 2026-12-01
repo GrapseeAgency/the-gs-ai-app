@@ -371,7 +371,7 @@ struct ModelSelectionView: View {
     }
 
     private func effortButton(_ option: Effort) -> some View {
-        let active = option.id == settings.reasoningEffort
+        let active = ModelRouter.matchesEffort(settings.reasoningEffort, option.id)
         return Button { settings.applyReasoningEffort(option.id) } label: {
             Text(option.label)
                 .font(.custom(Aero.productName(active ? .semibold : .regular), size: 12, relativeTo: .caption))

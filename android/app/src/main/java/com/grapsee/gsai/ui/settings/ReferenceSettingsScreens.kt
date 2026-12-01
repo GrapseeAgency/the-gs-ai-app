@@ -567,7 +567,7 @@ fun AiIntelligenceScreen(
                         timing = effort.timing,
                         icon = effort.icon,
                         tone = effort.tone,
-                        isSelected = SettingsStore.reasoningEffort == effort.id,
+                        isSelected = com.grapsee.gsai.data.ModelRouter.matchesEffort(SettingsStore.reasoningEffort, effort.id),
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         onClick = { SettingsStore.updateReasoningEffort(effort.id) },
                     )

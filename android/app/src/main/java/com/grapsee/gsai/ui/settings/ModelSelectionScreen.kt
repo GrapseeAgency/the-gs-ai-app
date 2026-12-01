@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.data.GsModel
+import com.grapsee.gsai.data.ModelRouter
 import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.components.GsGlassRole
 import com.grapsee.gsai.ui.components.GsMetallicAutoControl
@@ -481,7 +482,7 @@ private fun EffortSegments(selected: String, onSelect: (String) -> Unit) {
             EFFORT_OPTIONS.chunked(columns).forEach { options ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     options.forEach { option ->
-                        val active = option.id == selected
+                        val active = ModelRouter.matchesEffort(selected, option.id)
                         Box(
                             Modifier.weight(1f)
                                 .testTag("effort-${option.id}")

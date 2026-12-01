@@ -265,7 +265,7 @@ struct AiIntelligenceView: View {
     }
 
     private func effortTile(_ effort: ReasoningEffort) -> some View {
-        let selected = settings.reasoningEffort == effort.id
+        let selected = ModelRouter.matchesEffort(settings.reasoningEffort, effort.id)
         return Button {
             settings.applyReasoningEffort(effort.id)
             GSHaptics.select()

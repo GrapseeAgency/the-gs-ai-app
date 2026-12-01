@@ -29,6 +29,32 @@ final class ModelRouterTests: XCTestCase {
         XCTAssertEqual(ModelRouter.modeForMessage(effort: "standard", autoSelect: false), "auto")
     }
 
+    func testLowAndLightSelectTheSameTile() {
+        XCTAssertTrue(ModelRouter.matchesEffort("low", "light"))
+        XCTAssertTrue(ModelRouter.matchesEffort("light", "low"))
+        XCTAssertFalse(ModelRouter.matchesEffort("minimal", "low"))
+        XCTAssertEqual(ModelRouter.mode(for: "light"), "flash")
+    }
+
+    func testManualEffortOverridesAutoButModelChoicePreservesIt() {
+        let settings = SettingsStore.shared
+        let previousAuto = settings.autoSelectModel
+        let previousEffort = settings.reasoningEffort
+        let previousModel = settings.preferredModel
+        defer {
+            settings.applyPreferredModel(previousModel)
+            settings.applyReasoningEffort(previousEffort, fromTile: false)
+            settings.autoSelectModel = previousAuto
+        }
+        settings.autoSelectModel = true
+        settings.applyPreferredModel("lite")
+        XCTAssertTrue(settings.autoSelectModel)
+        settings.applyReasoningEffort("low")
+        XCTAssertFalse(settings.autoSelectModel)
+        XCTAssertEqual(ModelRouter.modeForMessage(effort: settings.reasoningEffort,
+                                                  autoSelect: settings.autoSelectModel), "flash")
+    }
+
     func testAnUnknownStoredIdFallsBackToPro() {
         XCTAssertEqual(GsModel.byId(nil), .pro)
         XCTAssertEqual(GsModel.byId("gpt-9"), .pro)

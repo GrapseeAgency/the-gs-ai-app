@@ -150,8 +150,12 @@ final class SettingsStore: ObservableObject {
     /// Writes the tile and, when Remember is enabled, updates the default mode
     /// for a brand-new chat. Automatic reasoning is resolved at send time from
     /// the current setting; the GS server remains the provider-model router.
-    func applyReasoningEffort(_ effort: String) {
+    func applyReasoningEffort(_ effort: String, fromTile: Bool = true) {
         reasoningEffort = effort
+        // An explicit effort tap must affect the next reply. Automatic
+        // reasoning remains opt-in via its own switch; model-card selection
+        // and reset are not explicit effort taps.
+        if fromTile && autoSelectModel { autoSelectModel = false }
         if rememberChoices {
             defaults.set(
                 ModelRouter.modeForMessage(effort: effort, autoSelect: autoSelectModel),
@@ -167,7 +171,7 @@ final class SettingsStore: ObservableObject {
     func applyPreferredModel(_ id: String) {
         let model = GsModel.byId(id)
         preferredModel = model.rawValue
-        applyReasoningEffort(model.defaultEffort)
+        applyReasoningEffort(model.defaultEffort, fromTile: false)
     }
 
     /// Back to the mock's recommended pair: Pro, Standard effort, remembering.
@@ -175,7 +179,7 @@ final class SettingsStore: ObservableObject {
         preferredModel = "pro"
         rememberChoices = true
         autoSelectModel = true
-        applyReasoningEffort("standard")
+        applyReasoningEffort("standard", fromTile: false)
     }
 
     // Accessibility

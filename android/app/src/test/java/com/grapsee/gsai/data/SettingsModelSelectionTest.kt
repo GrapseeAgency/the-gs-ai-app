@@ -51,6 +51,34 @@ class SettingsModelSelectionTest {
     }
 
     @Test
+    fun `low and light select the same tile and route to flash`() {
+        assertTrue(ModelRouter.matchesEffort("low", "light"))
+        assertTrue(ModelRouter.matchesEffort("light", "low"))
+        assertFalse(ModelRouter.matchesEffort("minimal", "low"))
+        assertEquals("flash", SettingsStore.wireModeForEffort("low"))
+        assertEquals("flash", SettingsStore.wireModeForEffort("light"))
+    }
+
+    @Test
+    fun `manual effort overrides auto while model selection preserves it`() {
+        val previousAuto = SettingsStore.autoSelectModel
+        val previousEffort = SettingsStore.reasoningEffort
+        val previousModel = SettingsStore.preferredModel
+        try {
+            SettingsStore.updateAutoSelectModel(true)
+            SettingsStore.updatePreferredModel("lite")
+            assertTrue(SettingsStore.autoSelectModel)
+            SettingsStore.updateReasoningEffort("low")
+            assertFalse(SettingsStore.autoSelectModel)
+            assertEquals("flash", ModelRouter.modeForMessage(SettingsStore.reasoningEffort, SettingsStore.autoSelectModel))
+        } finally {
+            SettingsStore.updatePreferredModel(previousModel)
+            SettingsStore.updateReasoningEffort(previousEffort, fromTile = false)
+            SettingsStore.updateAutoSelectModel(previousAuto)
+        }
+    }
+
+    @Test
     fun `updating the effort updates both the tile and the wire mode`() {
         SettingsStore.updateReasoningEffort("high")
         assertEquals("high", SettingsStore.reasoningEffort)

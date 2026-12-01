@@ -339,11 +339,7 @@ object SettingsStore {
      *  The timings printed on the tiles ("~ 1–2 seconds" … "~ 10–30 seconds")
      *  are the owner's copy from the reference art, NOT measurements of this
      *  build. They are a label on the choice, not a promise. */
-    fun wireModeForEffort(effort: String): String = when (effort) {
-        "minimal", "light" -> "flash"
-        "high" -> "thinking"
-        else -> "auto"
-    }
+    fun wireModeForEffort(effort: String): String = ModelRouter.modeFor(effort)
 
     /** Inverse of [wireModeForEffort], used when a stored mode is all we have.
      *  `flash` maps to `light` because that is the tier's own name; `minimal`
