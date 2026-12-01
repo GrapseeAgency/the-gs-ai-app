@@ -38,6 +38,16 @@ struct GsGlassSwitch: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var environmentEnabled
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
+
+    private var canToggle: Bool { enabled && environmentEnabled }
+    private var motion: Animation? {
+        (reduceMotion || settings.reduceMotion || settings.animationReduced)
+            ? nil : .spring(response: 0.28, dampingFraction: 0.62)
+    }
+    private var highContrast: Bool { settings.highContrast || contrast == .increased }
 
     private let trackWidth: CGFloat = 48
     private let trackHeight: CGFloat = 28
@@ -52,7 +62,7 @@ struct GsGlassSwitch: View {
     /// where the card is bright. A near-white fill (what this replaced) made the
     /// track a white pill that vanished into the cream card.
     private var offInk: Color {
-        Aero.text.opacity(scheme == .dark ? 0.15 : 0.085)
+        Aero.text.opacity(highContrast ? 0.22 : (scheme == .dark ? 0.15 : 0.085))
     }
 
     private var offFill: LinearGradient {
@@ -68,7 +78,8 @@ struct GsGlassSwitch: View {
     }
 
     private var rimColor: Color {
-        isOn
+        if highContrast { return isOn ? Aero.onAccent : Aero.text }
+        return isOn
             ? Color.white.opacity(0.44)
             // The rim does the work when the fill cannot: a hairline of the
             // page's own warm border, doubled in light so the well still has an
@@ -119,21 +130,22 @@ struct GsGlassSwitch: View {
         .frame(width: trackWidth, height: trackHeight)
         // The halo. A coloured shadow is the cheapest honest glow: it is light
         // leaving the control, not a second rectangle.
-        .shadow(color: isOn ? Aero.accent.opacity(0.45) : .clear, radius: 9, y: 3)
-        .contentShape(Capsule())
+        .shadow(color: isOn && canToggle && !highContrast ? Aero.accent.opacity(0.35) : .clear, radius: 5, y: 2)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
         .onTapGesture {
-            guard enabled else { return }
-            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.62)) {
+            guard canToggle else { return }
+            withAnimation(motion) {
                 isOn.toggle()
             }
             GSHaptics.select()
         }
-        .opacity(enabled ? 1 : 0.45)
-        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.62), value: isOn)
+        .opacity(canToggle ? 1 : 0.45)
+        .animation(motion, value: isOn)
         .accessibilityRepresentation {
             // `.switch` explicitly: this view is the representation OF a toggle,
             // so it must never inherit a custom toggle style and recurse.
-            Toggle("", isOn: $isOn).labelsHidden().toggleStyle(.switch).disabled(!enabled)
+            Toggle("", isOn: $isOn).labelsHidden().toggleStyle(.switch).disabled(!canToggle)
         }
     }
 }
@@ -153,9 +165,7 @@ struct GsGlassToggleStyle: ToggleStyle {
                 get: { configuration.isOn },
                 set: { newValue in
                     guard newValue != configuration.isOn else { return }
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.62)) {
-                        configuration.isOn = newValue
-                    }
+                    configuration.isOn = newValue
                 }))
         }
     }
@@ -179,8 +189,19 @@ struct GsTextSizeLadder: View {
     var onCommit: (() -> Void)? = nil
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
 
-    private var rungs: Int { steps + 2 }
+    private var rungs: Int { min(max(steps, 0), 30) + 2 }
+    private var span: Double { range.upperBound - range.lowerBound }
+    private var interactive: Bool { enabled && span.isFinite && span > 0 }
+    private var highContrast: Bool { settings.highContrast || contrast == .increased }
+    private var motion: Animation? {
+        (reduceMotion || settings.reduceMotion || settings.animationReduced)
+            ? nil : .spring(response: 0.26, dampingFraction: 0.8)
+    }
 
     private func valueAt(_ index: Int) -> Double {
         let t = Double(index) / Double(rungs - 1)
@@ -188,7 +209,7 @@ struct GsTextSizeLadder: View {
     }
 
     private var activeIndex: Int {
-        let span = range.upperBound - range.lowerBound
+        guard span.isFinite, span > 0, value.isFinite else { return 0 }
         let progress = min(max((value - range.lowerBound) / span, 0), 1)
         return min(rungs - 1, max(0, Int((progress * Double(rungs - 1)).rounded())))
     }
@@ -198,10 +219,11 @@ struct GsTextSizeLadder: View {
     }
 
     private func pick(at x: CGFloat, width: CGFloat) {
+        guard interactive else { return }
         let inner = max(width - 24, 1)
         let clamped = min(max(x - 12, 0), inner)
         let index = min(rungs - 1, max(0, Int((clamped / inner) * CGFloat(rungs))))
-        value = valueAt(index)
+        if value != valueAt(index) { value = valueAt(index) }
     }
 
     var body: some View {
@@ -213,7 +235,7 @@ struct GsTextSizeLadder: View {
                 Spacer()
                 // The readout is a glass chip, not a coloured label: it belongs
                 // to the same material as the control it reports on.
-                Text("\(Int((value * 100).rounded()))%")
+                Text("\(Int(((value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : range.lowerBound) * 100).rounded()))%")
                     .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
                     .foregroundStyle(Aero.accentStrong)
                     .padding(.horizontal, 10)
@@ -238,10 +260,27 @@ struct GsTextSizeLadder: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { pick(at: $0.location.x, width: geo.size.width) }
-                        .onEnded { _ in onCommit?() }
+                        .onEnded { _ in if interactive { onCommit?() } }
                 )
             }
             .frame(height: 66)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityValue("\(Int((valueAt(activeIndex) * 100).rounded()))%")
+            .accessibilityAdjustableAction { direction in
+                guard interactive else { return }
+                let next: Int
+                switch direction {
+                case .increment: next = min(activeIndex + 1, rungs - 1)
+                case .decrement: next = max(activeIndex - 1, 0)
+                @unknown default: return
+                }
+                guard next != activeIndex else { return }
+                value = valueAt(next)
+                onCommit?()
+            }
+            .disabled(!interactive)
+            .opacity(enabled ? 1 : 0.45)
             .padding(.horizontal, 14)
             .padding(.top, 12)
 
@@ -290,8 +329,8 @@ struct GsTextSizeLadder: View {
                         lineWidth: isActive ? 1 : 0.5))
             .frame(height: height(index))
             .shadow(
-                color: isActive ? Aero.accent.opacity(0.45) : .clear,
-                radius: isActive ? 8 : 0, y: isActive ? 3 : 0)
-            .animation(.spring(response: 0.26, dampingFraction: 0.8), value: activeIndex)
+                color: isActive && interactive && !highContrast ? Aero.accent.opacity(0.35) : .clear,
+                radius: isActive ? 4 : 0, y: isActive ? 2 : 0)
+            .animation(motion, value: activeIndex)
     }
 }

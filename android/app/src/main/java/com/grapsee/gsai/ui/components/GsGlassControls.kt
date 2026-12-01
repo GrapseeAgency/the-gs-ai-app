@@ -3,6 +3,7 @@ package com.grapsee.gsai.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.GsTheme
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
@@ -106,6 +111,8 @@ fun GsGlassSwitch(
     val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
 
+    val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion
+    val highContrast = SettingsStore.highContrast
     val trackWidth = 48.dp
     val trackHeight = 28.dp
     val knobSize = 22.dp
@@ -113,11 +120,12 @@ fun GsGlassSwitch(
 
     val travel by animateDpAsState(
         targetValue = if (checked) trackWidth - knobSize - inset else inset,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = 640f),
+        animationSpec = if (reduced) snap() else spring(dampingRatio = 0.62f, stiffness = 640f),
         label = "gs-switch-travel",
     )
     val coreAlpha by animateColorAsState(
         targetValue = colors.accent.copy(alpha = if (checked) 0.9f else 0f),
+        animationSpec = if (reduced) snap() else spring(),
         label = "gs-switch-core",
     )
 
@@ -126,21 +134,31 @@ fun GsGlassSwitch(
     // card, leaving an empty outline and a knob with no ground under it. A well
     // is the card's own ink pressed down, so that is what this is: the text
     // token at low alpha, deeper in light where the page is bright.
-    val offInk = colors.textPrimary.copy(alpha = if (dark) 0.15f else 0.085f)
+    val offInk = colors.textPrimary.copy(alpha = if (highContrast) 0.22f else if (dark) 0.15f else 0.085f)
     val offFill = Brush.verticalGradient(
         listOf(offInk.copy(alpha = offInk.alpha * 0.72f), offInk)
     )
     val onFill = Brush.verticalGradient(listOf(colors.accentStrong, colors.accent))
 
+    // A decorative switch embedded in a toggleable row keeps its visual
+    // dimensions. A standalone switch owns a full target and real semantics.
     Box(
         modifier = modifier
+            .then(if (onCheckedChange != null) Modifier.size(trackWidth, 48.dp)
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch,
+                    onValueChange = onCheckedChange) else Modifier.size(trackWidth, trackHeight))
+            .alpha(if (enabled) 1f else 0.45f),
+        contentAlignment = Alignment.Center,
+    ) {
+    Box(
+        modifier = Modifier
             .size(trackWidth, trackHeight)
             .then(
-                if (checked) {
+                if (checked && enabled && !highContrast) {
                     // The halo. A coloured shadow is the cheapest honest glow:
                     // it is light leaving the control, not a second rectangle.
                     Modifier.shadow(
-                        elevation = 9.dp,
+                        elevation = 5.dp,
                         shape = PillShape,
                         ambientColor = colors.accent.copy(alpha = 0.55f),
                         spotColor = colors.accent.copy(alpha = 0.65f),
@@ -153,7 +171,9 @@ fun GsGlassSwitch(
             .background(if (checked) onFill else offFill)
             .border(
                 width = 1.dp,
-                color = if (checked) {
+                color = if (highContrast) {
+                    if (checked) colors.onAccent else colors.textPrimary
+                } else if (checked) {
                     Color.White.copy(alpha = 0.44f)
                 } else {
                     // The rim does the work when the fill cannot: a hairline of
@@ -162,20 +182,7 @@ fun GsGlassSwitch(
                     colors.border.copy(alpha = if (dark) 0.60f else 0.95f)
                 },
                 shape = PillShape,
-            )
-            .then(
-                if (onCheckedChange != null) {
-                    Modifier.toggleable(
-                        value = checked,
-                        enabled = enabled,
-                        role = Role.Switch,
-                        onValueChange = onCheckedChange,
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .alpha(if (enabled) 1f else 0.45f),
+            ),
     ) {
         // The specular band along the top edge — the same light the cards get.
         Box(
@@ -232,6 +239,7 @@ fun GsGlassSwitch(
             )
         }
     }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -265,10 +273,16 @@ fun GsTextSizeControl(
 ) {
     val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
-    val rungs = steps + 2
+    val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion
+    val rungCount = steps.coerceIn(0, 30) + 2
     val span = valueRange.endInclusive - valueRange.start
-    val progress = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    val interactive = enabled && span.isFinite() && span > 0f
+    val safeValue = if (value.isFinite() && span > 0f) value.coerceIn(valueRange) else valueRange.start
+    val progress = if (span > 0f) ((safeValue - valueRange.start) / span).coerceIn(0f, 1f) else 0f
+    val rungs = rungCount
     val activeIndex = (progress * (rungs - 1)).roundToInt().coerceIn(0, rungs - 1)
+    val currentChange by rememberUpdatedState(onValueChange)
+    val currentCommit by rememberUpdatedState(onValueChangeFinished)
 
     fun valueAt(index: Int): Float =
         valueRange.start + span * (index.toFloat() / (rungs - 1))
@@ -293,7 +307,7 @@ fun GsTextSizeControl(
                     .padding(horizontal = 10.dp, vertical = 3.dp),
             ) {
                 Text(
-                    text = "${(value * 100).roundToInt()}%",
+                    text = "${(safeValue * 100).roundToInt()}%",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GsFonts.Product,
@@ -311,32 +325,46 @@ fun GsTextSizeControl(
                 .gsGlass(GsGlassRole.Sunken, RoundedCornerShape(18.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .onSizeChanged { trackWidth = it.width.toFloat().coerceAtLeast(1f) }
-                .pointerInput(rungs, enabled) {
-                    if (!enabled) return@pointerInput
+                .pointerInput(rungs, interactive, valueRange) {
+                    if (!interactive) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val picked = ((down.position.x / trackWidth) * rungs)
+                        var lastIndex = ((down.position.x / trackWidth) * rungs)
                             .toInt().coerceIn(0, rungs - 1)
-                        onValueChange(valueAt(picked))
+                        currentChange(valueAt(lastIndex))
+                        down.consume()
                         drag(down.id) { change ->
                             val index = ((change.position.x / trackWidth) * rungs)
                                 .toInt().coerceIn(0, rungs - 1)
-                            if (index != picked) onValueChange(valueAt(index))
+                            // Compare against the last rung, not the initial one:
+                            // dragging away and back must restore the first value.
+                            if (index != lastIndex) {
+                                lastIndex = index
+                                currentChange(valueAt(index))
+                            }
                             change.consume()
                         }
-                        onValueChangeFinished()
+                        currentCommit()
                     }
                 }
                 .semantics {
-                    progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, steps)
-                    setProgress { target ->
-                        val snapped = ((target - valueRange.start) / span * (rungs - 1))
-                            .roundToInt().coerceIn(0, rungs - 1)
-                        onValueChange(valueAt(snapped))
-                        onValueChangeFinished()
-                        true
+                    contentDescription = title
+                    progressBarRangeInfo = ProgressBarRangeInfo(safeValue, valueRange, rungs - 2)
+                    if (!interactive) {
+                        disabled()
+                    } else {
+                        setProgress { target ->
+                            if (!target.isFinite()) false else {
+                                val snapped = ((target - valueRange.start) / span * (rungs - 1))
+                                    .roundToInt().coerceIn(0, rungs - 1)
+                                currentChange(valueAt(snapped))
+                                currentCommit()
+                                true
+                            }
+                        }
                     }
-                },
+                }
+                .alpha(if (enabled) 1f else 0.45f),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(46.dp),
@@ -361,6 +389,7 @@ fun GsTextSizeControl(
                             // grey tile beside it looks like a hole in the glass.
                             else -> colors.border.copy(alpha = if (dark) 0.30f else 0.45f)
                         },
+                        animationSpec = if (reduced) snap() else spring(),
                         label = "gs-rung-wash",
                     )
                     Box(
@@ -368,9 +397,9 @@ fun GsTextSizeControl(
                             .weight(1f)
                             .height(height)
                             .then(
-                                if (isActive) {
+                                if (isActive && enabled && !SettingsStore.highContrast) {
                                     Modifier.shadow(
-                                        elevation = 8.dp,
+                                        elevation = 4.dp,
                                         shape = RungShape,
                                         ambientColor = colors.accent.copy(alpha = 0.45f),
                                         spotColor = colors.accent.copy(alpha = 0.55f),
