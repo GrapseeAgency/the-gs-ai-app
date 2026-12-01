@@ -14,3 +14,11 @@
 - Next productive work: inspect remaining native auth/onboarding controls and adaptive layouts; then Explore hero/background contrast, native settings and GenUI content. Prioritize concrete source defects. Inspect the current main head before editing; do not reimplement completed changes. Use focused commits, compare-and-swap reference updates, and no force pushes. Do not modify web, workflows, authentication settings, or spending policy.
 - Native source edits have not been built or visually validated. No claim of full completion is authorized. Do not describe an agent-fixture test as a live AI execution session.
 - The previously implemented external controller is not running on a durable host. Any later independent scheduled session must use its own authorized repository access, recover this checkpoint, and stop if unavailable. Never expose credentials or substitute artificial work for actual implementation.
+
+## Follow-on native implementation — 2026-12-02
+
+- Latest native source head: e933faaf64ea4a3b3eb8683ff0be83956dd37ba8.
+- Completed: eda82c7 authentication and onboarding control sizing, checkbox semantics, reduced motion, keyboard layout and adaptive iOS preferences; 597c450 real editable iOS Travel Agent brief, unified Android trip submission, library glass filter chips and item badges; e933faa Explore/Discover theme-aware hero art and selected filter semantics.
+- Next: inspect remaining native GenUI cards, message content and settings for concrete defects, then repair interaction, icon consistency and background contrast. Retain actual workflows, native materials, existing imagery, and semantic states. Avoid broad cosmetic rewrites or unsupported capability claims.
+- User prioritizes real design and implementation, not test-only work. No builds or runtime tests executed in this round. Do not label remaining scope verified or complete. Web and CI untouched.
+- Overnight continuation sessions were scheduled separately; recover current main and this checkpoint before each subsequent change. Do not create duplicate schedulers. Respect the authorized end time, and stop when no actionable work remains.
