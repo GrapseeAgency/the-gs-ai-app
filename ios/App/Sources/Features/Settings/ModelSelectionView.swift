@@ -23,9 +23,6 @@ struct ModelSelectionView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tab = "all"
-    /// Global y of the scroll content's top edge, probed every layout pass
-    /// (see `bottomFillHeight`).
-    @State private var contentTopY: CGFloat = 0
 
     private struct Tab { let id, label, glyph: String }
     private let tabs: [Tab] = [
@@ -41,73 +38,38 @@ struct ModelSelectionView: View {
     }
 
     var body: some View {
-        GeometryReader { page in
-            GsSettingsPage(
-                title: "Model Selection",
-                subtitle: "Save a model preference and set reasoning effort.",
-                onBack: onBack,
-                backGlyph: "arrow-left"
-            ) {
-                VStack(spacing: 0) {
-                    tabBar
-                    availableHeader
-                    VStack(spacing: 7) {
-                        ForEach(shown) { model in
-                            modelCard(model)
-                        }
+        GsSettingsPage(
+            title: "Model Selection",
+            subtitle: "Save a model preference and set reasoning effort.",
+            onBack: onBack,
+            backGlyph: "arrow-left",
+            fillViewport: true
+        ) {
+            VStack(spacing: 0) {
+                tabBar
+                availableHeader
+                VStack(spacing: 7) {
+                    ForEach(shown) { model in
+                        modelCard(model)
                     }
-                    Text("The model choice is saved as a preference; the GS server currently selects the model for each request.")
-                        .font(.custom(Aero.productName(.regular), size: 8.5))
-                        .foregroundStyle(Aero.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 5)
-                    reasoningBlock
-                    Spacer(minLength: 0)
-                    continueButton
                 }
-                .frame(minHeight: bottomFillHeight(page), alignment: .top)
-                .background(
-                    GeometryReader { geo in
-                        Color.clear.preference(
-                            key: ContentTopKey.self,
-                            value: geo.frame(in: .global).minY)
-                    }
-                )
+                Text("The model choice is saved as a preference; the GS server currently selects the model for each request.")
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                    .foregroundStyle(Aero.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 5)
+                reasoningBlock
+                Spacer(minLength: 0)
+                continueButton
             }
-            .toolbar(.hidden, for: .navigationBar)
-        }
-        .onPreferenceChange(ContentTopKey.self) { contentTopY = $0 }
-    }
-
-    // MARK: Bottom anchor
-
-    /// The reference ends with Continue just above the home indicator, but the
-    /// shared shell (`GsSettingsPage`) scrolls its content, so on a tall screen
-    /// the spare height collects as a blank band under the button. The content
-    /// VStack therefore fills at least the scroll viewport minus the shell's
-    /// own tail (the 28pt `Spacer(minLength:)` + 2pt top inset, both in
-    /// GsSettingsKit.swift), and the spacer above Continue absorbs the rest.
-    /// When the content is naturally taller — shorter screens, larger type —
-    /// the minimum is inactive and the page scrolls exactly as before. The
-    /// probe reading is only consumed while the content fits, which is also
-    /// the only state where the scroll offset is zero and the reading is exact.
-    private func bottomFillHeight(_ page: GeometryProxy) -> CGFloat {
-        guard contentTopY > 0 else { return 0 }
-        let viewport = page.frame(in: .global).maxY - (contentTopY - 2)
-        return max(0, viewport - 30)
-    }
-
-    private struct ContentTopKey: PreferenceKey {
-        static var defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = nextValue()
         }
     }
 
     // MARK: Tabs
 
     private var tabBar: some View {
-        HStack(spacing: 4) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4),
+                                  count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
             ForEach(tabs, id: \.id) { item in
                 let active = item.id == tab
                 Button { tab = item.id } label: {
@@ -132,7 +94,7 @@ struct ModelSelectionView: View {
                             .strokeBorder(active ? Aero.refAccent.opacity(0.18) : .clear, lineWidth: 1)
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
                 .accessibilityLabel(item.label)
                 .accessibilityAddTraits(active ? [.isSelected] : [])
                 .accessibilityIdentifier("model-tab-\(item.id)")

@@ -143,62 +143,51 @@ private val MODEL_TABS = listOf(
 @Composable
 private fun ModelTabs(selected: String, onSelect: (String) -> Unit) {
     val colors = GsTheme.colors
-    val dark = LocalGsIsDark.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(18.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        MODEL_TABS.forEach { item ->
-            val active = item.id == selected
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("model-tab-${item.id}")
-                    .heightIn(min = 60.dp)
-                    .kineticPress()
-                    .background(
-                        if (active) colors.accentSoft else Color.Transparent,
-                        RoundedCornerShape(15.dp),
-                    )
-                    .then(
-                        if (active) {
-                            Modifier.border(1.dp, colors.accent.copy(alpha = 0.18f), RoundedCornerShape(15.dp))
-                        } else {
-                            Modifier
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth < 280.dp || LocalDensity.current.fontScale > 1.25f) 2 else 4
+        Column(
+            Modifier.fillMaxWidth()
+                .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(18.dp))
+                .padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            MODEL_TABS.chunked(columns).forEach { tabs ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    tabs.forEach { item ->
+                        val active = item.id == selected
+                        val shape = RoundedCornerShape(15.dp)
+                        Column(
+                            modifier = Modifier.weight(1f)
+                                .testTag("model-tab-${item.id}")
+                                .heightIn(min = 60.dp)
+                                .kineticPress()
+                                .then(if (active) Modifier.background(colors.accentSoft, shape)
+                                    .border(1.dp, colors.accentStrong.copy(alpha = 0.55f), shape)
+                                    else Modifier)
+                                .selectable(selected = active, role = Role.Tab, onClick = { onSelect(item.id) })
+                                .padding(horizontal = 4.dp, vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(34.dp).gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = !active),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    item.icon, contentDescription = null,
+                                    tint = if (active) colors.accentStrong else colors.textPrimary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            androidx.compose.material3.Text(
+                                item.label, fontSize = 11.sp, fontFamily = GsFonts.Product,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = colors.textPrimary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
-                    )
-                    .selectable(
-                        selected = active,
-                        role = Role.Tab,
-                        onClick = { onSelect(item.id) },
-                    )
-                    .padding(vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = !active),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    androidx.compose.material3.Icon(
-                        item.icon,
-                        contentDescription = null,
-                        tint = if (active) colors.accentStrong else colors.textPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    }
                 }
-                Spacer(Modifier.height(2.dp))
-                androidx.compose.material3.Text(
-                    item.label,
-                    fontSize = 10.5.sp,
-                    fontFamily = GsFonts.Product,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (active) colors.textPrimary else colors.textSecondary,
-                )
             }
         }
     }

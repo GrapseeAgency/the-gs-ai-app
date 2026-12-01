@@ -2,6 +2,12 @@ package com.grapsee.gsai.ui.home
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -129,6 +135,36 @@ class NewChatAndModelPickerTest {
 
         compose.onNodeWithTag("effort-high").performClick()
         assertEquals(listOf("high"), efforts)
+    }
+
+    @Test
+    fun narrowPickerKeepsLargeControlsAndLegacyEffortSelected() {
+        val previousMotion = SettingsStore.reduceAnimations
+        val previousScale = SettingsStore.fontScale
+        val chosen = mutableListOf<String>()
+        try {
+            SettingsStore.updateReduceAnimations(true)
+            SettingsStore.updateFontScale(1.4f)
+            compose.setContent {
+                TheGsAiTheme(darkTheme = true) {
+                    Box(Modifier.width(280.dp)) {
+                        ModelSelectionScreen(
+                            onBack = {}, onContinue = {}, preferred = "lite",
+                            effort = "light", autoSelect = false, onEffort = { chosen += it },
+                        )
+                    }
+                }
+            }
+            val low = compose.onNodeWithTag("effort-low")
+            low.performScrollTo().assertIsSelected().assertHeightIsAtLeast(44.dp)
+            val high = compose.onNodeWithTag("effort-high")
+            high.performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(44.dp).performClick()
+            assertEquals(listOf("high"), chosen)
+            compose.onNodeWithTag("model-tab-code").performScrollTo().assertHeightIsAtLeast(44.dp)
+        } finally {
+            SettingsStore.updateFontScale(previousScale)
+            SettingsStore.updateReduceAnimations(previousMotion)
+        }
     }
 
     // ---- Pre-chat page ----------------------------------------------------

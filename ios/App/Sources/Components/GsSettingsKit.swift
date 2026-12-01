@@ -438,6 +438,7 @@ struct GsSettingsPage<Content: View>: View {
     var subtitle: String?
     var onBack: (() -> Void)?
     var backGlyph: String = "chevron-left"
+    var fillViewport: Bool = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -445,17 +446,33 @@ struct GsSettingsPage<Content: View>: View {
             GsSettingsBackdrop().allowsHitTesting(false)
             VStack(spacing: 0) {
                 GsSettingsHeader(title: title, subtitle: subtitle, onBack: onBack, backGlyph: backGlyph)
-                ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        content()
-                        Spacer(minLength: 28)
+                if fillViewport {
+                    // Measure the viewport, not the moving scroll content.
+                    // The minimum must never grow in response to scrolling.
+                    GeometryReader { viewport in
+                        scrollContent(minHeight: max(0, viewport.size.height - 30))
                     }
-                    .padding(.horizontal, 22)
-                    .padding(.top, 2)
+                } else {
+                    scrollContent()
                 }
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func scrollContent(minHeight: CGFloat? = nil) -> some View {
+        ScrollView(showsIndicators: false) {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if let minHeight {
+                    content().frame(minHeight: minHeight, alignment: .topLeading)
+                } else {
+                    content()
+                }
+                Spacer(minLength: 28)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 2)
+        }
     }
 }
 
