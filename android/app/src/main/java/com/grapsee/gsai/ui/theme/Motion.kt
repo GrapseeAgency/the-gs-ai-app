@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -133,7 +134,8 @@ internal fun rememberGsDecorativeMotionActive(): Boolean {
 fun Modifier.kineticPress(
     pressedScale: Float = GsMotion.PRESS_SCALE
 ): Modifier = composed {
-    if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion) {
+    if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion ||
+        !ValueAnimator.areAnimatorsEnabled()) {
         this
     } else {
         var pressed by remember { mutableStateOf(false) }
@@ -151,8 +153,11 @@ fun Modifier.kineticPress(
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
-                    waitForUpOrCancellation()
-                    pressed = false
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        pressed = false
+                    }
                 }
             }
     }
@@ -170,11 +175,12 @@ fun Modifier.kineticPress(
     pressedScale: Float = GsMotion.PRESS_SCALE
 ): Modifier = composed {
     val pressed by interaction.collectIsPressedAsState()
-    val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion
+    val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion ||
+        !ValueAnimator.areAnimatorsEnabled()
     val target = if (reduced) 1f else if (pressed) pressedScale else 1f
     val scale by animateFloatAsState(
         targetValue = target,
-        animationSpec = GsMotion.standard(),
+        animationSpec = if (reduced) snap() else GsMotion.standard(),
         label = "kineticPress"
     )
     // perf-smooth-4 (cause 10, whole app): this used Modifier.scale(scale) — the

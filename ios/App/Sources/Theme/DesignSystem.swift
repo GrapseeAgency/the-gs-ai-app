@@ -569,10 +569,17 @@ enum GSFormatters {
 // MARK: - Press feedback (kinetic scale)
 
 struct KineticPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var settings = SettingsStore.shared
+
     func makeBody(configuration: Configuration) -> some View {
+        let motion = enabled && scenePhase == .active && !reduceMotion && !settings.animationReduced
+        let pressed = motion && configuration.isPressed
         configuration.label
-            .scaleEffect(configuration.isPressed ? Aero.pressScale : 1)
-            .animation(Aero.spring, value: configuration.isPressed)
+            .scaleEffect(pressed ? Aero.pressScale : 1)
+            .animation(motion ? Aero.spring : nil, value: pressed)
     }
 }
 

@@ -1,6 +1,9 @@
 package com.grapsee.gsai.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -56,12 +59,13 @@ fun GsButton(
         GsButtonVariant.Destructive ->
             Triple(colors.error, colors.onError, null)
     }
-    val press = if (GsMotion.reduced || !enabled) Modifier else Modifier.kineticPress()
+    val interaction = remember { MutableInteractionSource() }
+    val press = if (enabled) Modifier.kineticPress(interaction) else Modifier
     val useGlass = variant == GsButtonVariant.Secondary && enabled
     Surface(
         modifier = modifier
             .then(press)
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else if (com.grapsee.gsai.data.SettingsStore.highContrast) 0.75f else 0.45f)
             .heightIn(min = 44.dp)
             .let { if (useGlass) it.gsGlass(GsGlassRole.CompactControl, GsRadius.mdShape()) else it }
             .semantics { contentDescription = label },
@@ -71,6 +75,7 @@ fun GsButton(
         border = if (enabled) null else borderStroke,
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interaction,
     ) {
         Row(
             modifier = Modifier.heightIn(min = 44.dp).padding(
@@ -78,6 +83,7 @@ fun GsButton(
                 vertical = if (compact) GsSpacing.xs + 2.dp else GsSpacing.s + 4.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
             if (leadingIcon != null) {
                 Icon(
@@ -118,6 +124,7 @@ fun GsIconButton(
             Triple(colors.error, colors.onError, null)
     }
     val tint = iconTint ?: content
+    val interaction = remember { MutableInteractionSource() }
     // The actual icon surface must carry glass, not an opaque raised fill
     // with a reflective border pasted on top. Keep solid semantic variants
     // and the explicit high-contrast fallback.
@@ -125,8 +132,8 @@ fun GsIconButton(
     Surface(
         modifier = modifier
             .size(44.dp)
-            .then(if (GsMotion.reduced || !enabled) Modifier else Modifier.kineticPress())
-            .alpha(if (enabled) 1f else 0.45f)
+            .then(if (enabled) Modifier.kineticPress(interaction) else Modifier)
+            .alpha(if (enabled) 1f else if (com.grapsee.gsai.data.SettingsStore.highContrast) 0.75f else 0.45f)
             .let {
                 when {
                     useGlass -> it.gsGlass(GsGlassRole.CompactControl, CircleShape)
@@ -139,6 +146,7 @@ fun GsIconButton(
         border = if (enabled) null else borderStroke,
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interaction,
     ) {
         androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))

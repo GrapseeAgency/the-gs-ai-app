@@ -77,8 +77,7 @@ struct AeroChip: View {
     var body: some View {
         if let action {
             Button(action: action) {
-                label.frame(minHeight: 44)
-                    .contentShape(Capsule())
+                label.contentShape(Capsule())
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
@@ -93,6 +92,7 @@ struct AeroChip: View {
             .font(Aero.label())
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
+            .frame(minHeight: action == nil ? 0 : 44)
             .background {
                 if selected { Capsule().fill(Aero.accent) }
                 else { Color.clear.gsCapsuleGlass(action == nil ? .inlineLabel : .compactControl) }
@@ -128,9 +128,11 @@ struct AeroListRow<Leading: View, Trailing: View>: View {
         HStack(spacing: Aero.Spacing.s + 4) {
             leading()
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Aero.title()).foregroundStyle(Aero.text).lineLimit(1)
+                Text(title).font(Aero.title()).foregroundStyle(Aero.text)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
-                    Text(subtitle).font(Aero.caption()).foregroundStyle(Aero.textMuted).lineLimit(1)
+                    Text(subtitle).font(Aero.caption()).foregroundStyle(Aero.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()
@@ -617,9 +619,11 @@ struct AeroIconButton: View {
     var enabled: Bool = true
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isEnabled) private var environmentEnabled
 
+    private var controlEnabled: Bool { enabled && environmentEnabled }
     private var usesGlass: Bool {
-        variant == .secondary && enabled
+        variant == .secondary && controlEnabled
     }
 
     private var backgroundFill: Color {
@@ -655,7 +659,7 @@ struct AeroIconButton: View {
                 }
                 .contentShape(Circle())
                 .foregroundStyle(foreground)
-                .opacity(enabled ? 1 : 0.45)
+                .opacity(controlEnabled ? 1 : (settings.highContrast || contrast == .increased ? 0.75 : 0.45))
         }
         .buttonStyle(KineticPressStyle())
         .disabled(!enabled)

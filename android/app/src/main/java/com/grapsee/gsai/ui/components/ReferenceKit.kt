@@ -1135,7 +1135,10 @@ fun RefTextField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .onFocusChanged { focused = it.isFocused }
+                .onFocusChanged {
+                    focused = it.isFocused
+                    if (!focused) revealed = false
+                }
                 .argentComponentRim(shape, enabled = useMetal, fallback = border)
                 .then(
                     if (focusRequester != null) Modifier.focusRequester(focusRequester)
@@ -1171,22 +1174,22 @@ fun RefTextField(
             },
             trailingIcon = if (isPassword) {
                 {
-                    IconButton(onClick = { revealed = !revealed }) {
-                        Icon(
-                            imageVector = if (revealed) GsIcons.EyeOff else GsIcons.Eye,
-                            contentDescription = if (revealed) "Hide password" else "Show password",
-                            tint = colors.textTertiary,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
+                    GsIconButton(
+                        icon = if (revealed) GsIcons.EyeOff else GsIcons.Eye,
+                        contentDescription = if (revealed) "Hide password" else "Show password",
+                        onClick = { revealed = !revealed },
+                        enabled = enabled,
+                        modifier = Modifier.padding(end = 4.dp),
+                    )
                 }
             } else if (clearable && value.isNotEmpty()) {
                 {
-                    GsIconButton(GsIcons.X, "Clear text", { onValueChange("") }, enabled = enabled)
+                    GsIconButton(GsIcons.X, "Clear text", { onValueChange("") },
+                        enabled = enabled, modifier = Modifier.padding(end = 4.dp))
                 }
             } else null,
             isError = error != null,
-            visualTransformation = if (isPassword && !revealed) {
+            visualTransformation = if (isPassword && (!revealed || !enabled)) {
                 PasswordVisualTransformation()
             } else {
                 VisualTransformation.None
