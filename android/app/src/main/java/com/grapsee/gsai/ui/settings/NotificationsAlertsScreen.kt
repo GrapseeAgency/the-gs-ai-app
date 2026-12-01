@@ -57,6 +57,9 @@ import com.grapsee.gsai.ui.components.RefWellTile
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.GsTheme
+import com.grapsee.gsai.ui.theme.kineticPress
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 
 /**
  * Notifications & Alerts — docs/reference/pending/notifications-alerts.png.
@@ -469,8 +472,7 @@ private fun ClockStepper(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-            .background(colors.textPrimary.copy(alpha = if (enabled) 0.05f else 0.03f))
+            .gsGlass(GsGlassRole.CardLight, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -481,7 +483,7 @@ private fun ClockStepper(
             fontFamily = GsFonts.Product,
             color = if (enabled) colors.textSecondary else colors.textTertiary,
         )
-        StepChip("−", enabled) { onStep(-30) }
+        StepChip("−", "$label: earlier", enabled) { onStep(-30) }
         Text(
             formatClock(minute),
             modifier = Modifier.padding(horizontal = 10.dp),
@@ -490,30 +492,33 @@ private fun ClockStepper(
             fontFamily = GsFonts.Product,
             color = if (enabled) colors.textPrimary else colors.textTertiary,
         )
-        StepChip("+", enabled) { onStep(30) }
+        StepChip("+", "$label: later", enabled) { onStep(30) }
     }
 }
 
 @Composable
-private fun StepChip(glyph: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepChip(glyph: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     val colors = GsTheme.colors
     Box(
         modifier = Modifier
-            .size(28.dp)
-            .then(if (enabled) Modifier.gsGlass(GsGlassRole.FloatingControl, CircleShape)
-                else Modifier.clip(CircleShape).background(colors.textPrimary.copy(alpha = 0.03f)))
+            .size(44.dp)
+            .then(if (enabled) Modifier.kineticPress() else Modifier)
             .clickable(
                 enabled = enabled,
                 role = androidx.compose.ui.semantics.Role.Button,
+                onClickLabel = label,
                 onClick = onClick
-            ),
+            )
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            glyph,
-            fontSize = 15.sp,
-            fontFamily = GsFonts.Product,
-            color = if (enabled) colors.textPrimary else colors.textTertiary,
-        )
+        Box(
+            Modifier.size(34.dp).then(if (enabled) Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape)
+                else Modifier.clip(CircleShape).background(colors.textPrimary.copy(alpha = 0.03f))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(glyph, fontSize = 19.sp, fontFamily = GsFonts.Product,
+                color = if (enabled) colors.textPrimary else colors.textTertiary)
+        }
     }
 }

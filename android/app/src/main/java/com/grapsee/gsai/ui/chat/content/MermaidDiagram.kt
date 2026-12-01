@@ -1,6 +1,7 @@
 package com.grapsee.gsai.ui.chat.content
 
 import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.GsIconButton
 
 import com.grapsee.gsai.ui.components.gsGlass
 
@@ -538,20 +539,12 @@ private fun MermaidCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                IconButton(
-                    onClick = {
-                        onCopyCode(source)
-                        copied = true
-                    },
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(
-                        if (copied) GsIcons.Check else GsIcons.Copy,
-                        contentDescription = if (copied) "Copied" else "Copy diagram source",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
+                GsIconButton(
+                    icon = if (copied) GsIcons.Check else GsIcons.Copy,
+                    contentDescription = if (copied) "Copied" else "Copy diagram source",
+                    onClick = { onCopyCode(source); copied = true },
+                    iconTint = if (copied) GsTheme.colors.accentStrong else GsTheme.colors.textPrimary,
+                )
             }
             // Tap opens the viewer — the conversation's vertical scroll stays
             // dominant; no continuous gesture lives on the inline card.

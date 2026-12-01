@@ -3,6 +3,7 @@ package com.grapsee.gsai.ui.chat
 import com.grapsee.gsai.ui.components.gsGlass
 
 import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.GsIconButton
 
 import androidx.compose.foundation.shape.CircleShape
 
@@ -179,24 +180,9 @@ private fun ArchivedRow(
                 color = GsTheme.colors.textSecondary
             )
         }
-        IconButton(onClick = onRestore, modifier = Modifier.size(36.dp)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)) {
-            Icon(
-                GsIcons.ArchiveRestore,
-                contentDescription = "Unarchive",
-                tint = GsTheme.colors.accentStrong,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        IconButton(onClick = onMore, modifier = Modifier.size(36.dp)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)) {
-            Icon(
-                GsIcons.EllipsisVertical,
-                contentDescription = "More actions",
-                tint = GsTheme.colors.textTertiary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        GsIconButton(GsIcons.ArchiveRestore, "Unarchive", onRestore,
+            iconTint = GsTheme.colors.accentStrong)
+        GsIconButton(GsIcons.EllipsisVertical, "More actions", onMore)
     }
 }
 

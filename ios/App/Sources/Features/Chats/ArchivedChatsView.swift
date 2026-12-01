@@ -10,6 +10,7 @@ struct ArchivedChatsView: View {
     @State private var reloadToken = 0
     @State private var renameTarget: StoredConversation?
     @State private var renameDraft = ""
+    @State private var deleteTarget: StoredConversation?
 
     /// Card-row insets (Task 86-e) — same shape as ChatsListView's.
     private var rowInsets: EdgeInsets {
@@ -74,6 +75,19 @@ struct ArchivedChatsView: View {
             )
         }
         .gsReflectiveMenuHost()
+        .alert("Delete archived chat?", isPresented: Binding(
+            get: { deleteTarget != nil },
+            set: { if !$0 { deleteTarget = nil } }
+        ), presenting: deleteTarget) { target in
+            Button("Cancel", role: .cancel) { deleteTarget = nil }
+            Button("Delete", role: .destructive) {
+                store.delete(id: target.id)
+                syncDelete(target.id)
+                deleteTarget = nil
+            }
+        } message: { target in
+            Text("Delete “\(gsConversationTitle(target.title))” and its messages?")
+        }
     }
 
     /// One archived card as a native List row (Task 86-e): leading swipe
@@ -85,21 +99,22 @@ struct ArchivedChatsView: View {
             subtitle: "Archived · \(Self.relativeTime(from: conversation.updatedAt))",
             leading: {
                 Image(systemName: "archivebox")
-                    .font(.system(size: 14))
+                    .font(.system(size: 19))
                     .foregroundStyle(Aero.text)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(Aero.containerHigh))
+                    .frame(width: 40, height: 40)
+                    .gsCapsuleGlass(.cardLight)
             },
             trailing: {
                 HStack(spacing: 10) {
                     Button {
                         restore(conversation)
                     } label: {
-                        Image(systemName: "arrow.up.circle")
-                            .font(.system(size: 18))
-                            .foregroundStyle(Aero.accent)
-                            .frame(width: 36, height: 36)
-                            .gsGlass(.floatingControl, corner: 18)
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(Aero.accentStrong)
+                            .frame(width: 44, height: 44)
+                            .gsCapsuleGlass(.compactControl)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(KineticPressStyle())
                     .accessibilityLabel("Unarchive chat")
@@ -107,10 +122,11 @@ struct ArchivedChatsView: View {
                         deleteRow(conversation)
                     } label: {
                         Image(systemName: "trash")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Aero.textMuted)
-                            .frame(width: 36, height: 36)
-                            .gsGlass(.floatingControl, corner: 18)
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(Aero.danger)
+                            .frame(width: 44, height: 44)
+                            .gsCapsuleGlass(.compactControl)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(KineticPressStyle())
                     .accessibilityLabel("Delete chat")
@@ -125,7 +141,7 @@ struct ArchivedChatsView: View {
             }
             .tint(Aero.accent)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 deleteRow(conversation)
             } label: {
@@ -156,8 +172,7 @@ struct ArchivedChatsView: View {
     /// Shared by the inline trash button, the context menu and the swipe —
     /// one mutation path (the row's own buttons carry no haptic, unchanged).
     private func deleteRow(_ conversation: StoredConversation) {
-        store.delete(id: conversation.id)
-        syncDelete(conversation.id)
+        deleteTarget = conversation
     }
 
     private func restore(_ conversation: StoredConversation) {

@@ -83,12 +83,14 @@ struct VoicePositionView: View {
         HStack(spacing: Aero.Spacing.s) {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(Aero.text)
-                    .frame(width: 36, height: 36)
-                    .gsGlass(.floatingControl, corner: 18)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("Close Voice Position")
             Spacer()
             Text("Voice Position")
                 .font(Aero.caption())
@@ -103,8 +105,8 @@ struct VoicePositionView: View {
                     .font(Aero.label())
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .gsCapsuleGlass(.floatingControl)
+                    .frame(minHeight: 44)
+                    .gsCapsuleGlass(.compactControl)
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Open speech mode")
@@ -419,14 +421,15 @@ struct VoicePositionView: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: ready ? "checkmark.circle.fill" : "dot.circle")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 18, weight: .medium))
                 Text(side.rawValue.capitalized)
                     .font(Aero.caption())
             }
             .foregroundStyle(ready ? Aero.accent : Aero.text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .gsGlass(.floatingControl, corner: 12)
+            .frame(minHeight: 44)
+            .gsGlass(.compactControl, corner: 12)
         }
         .buttonStyle(KineticPressStyle())
         .disabled(!meter.isRunning || !meter.isStereo || calibratingSide != nil)

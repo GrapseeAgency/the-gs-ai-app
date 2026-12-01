@@ -178,7 +178,7 @@ fun VoicePositionScreen(
                 )
                 TextButton(
                     onClick = onOpenSpeech,
-                    modifier = Modifier.gsGlass(GsGlassRole.FloatingControl, CircleShape),
+                    modifier = Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape),
                 ) {
                     Text("Talk", color = colors.textPrimary)
                 }
@@ -466,7 +466,7 @@ private fun CalibrationCard(
                 TextButton(
                     onClick = onReset,
                     enabled = state.hasAnyCalibration && state.calibrating == null,
-                    modifier = Modifier.gsGlass(GsGlassRole.FloatingControl, CircleShape),
+                    modifier = Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape),
                 ) { Text("Reset") }
             }
             Text(

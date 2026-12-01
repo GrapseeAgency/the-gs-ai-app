@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -282,13 +284,20 @@ fun CodeBlockCard(
                         editorEncoded = false; sandboxMode = false; runResult = null; runCount = 0
                     }.padding(horizontal = 6.dp))
                 }
-                IconButton(onClick = { onCopyCode(currentCode); copied = true }, modifier = Modifier.size(26.dp)) {
-                    Icon(
-                        if (copied) GsIcons.Check else GsIcons.Copy,
-                        contentDescription = if (copied) "Copied" else "Copy code",
-                        tint = if (copied) Color(0xFF86EFAC) else Color(0xFFB5AFD9),
-                        modifier = Modifier.size(14.dp)
-                    )
+                IconButton(onClick = { onCopyCode(currentCode); copied = true }, modifier = Modifier.size(44.dp)) {
+                    Box(
+                        Modifier.size(34.dp)
+                            .background(Brush.verticalGradient(listOf(Color(0x405C517D), Color(0x245C517D))), CircleShape)
+                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x99E1D8FF), Color(0x33E1D8FF))), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (copied) GsIcons.Check else GsIcons.Copy,
+                            contentDescription = if (copied) "Copied" else "Copy code",
+                            tint = if (copied) Color(0xFF86EFAC) else Color(0xFFE6E1FF),
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
 

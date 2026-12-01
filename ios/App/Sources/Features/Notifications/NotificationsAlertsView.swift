@@ -274,23 +274,27 @@ private struct QuietHoursSheet: View {
                 .foregroundStyle(Aero.textSecondary)
             Spacer()
             Button(action: onMinus) {
-                NexlyGlyph(name: "minus", size: 13, color: Aero.text)
-                    .frame(width: 30, height: 30)
-                    .gsGlass(.floatingControl, corner: 15)
+                NexlyGlyph(name: "minus", size: 18, color: Aero.text)
+                    .frame(width: 34, height: 34)
+                    .gsCapsuleGlass(.compactControl)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Earlier")
+            .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("\(label): earlier")
             Text(NotificationsAlertsView.clockLabel(value))
                 .font(.custom(Aero.productName(.medium), size: 14, relativeTo: .body))
                 .foregroundStyle(Aero.text)
                 .frame(minWidth: 88)
             Button(action: onPlus) {
-                NexlyGlyph(name: "plus", size: 13, color: Aero.text)
-                    .frame(width: 30, height: 30)
-                    .gsGlass(.floatingControl, corner: 15)
+                NexlyGlyph(name: "plus", size: 18, color: Aero.text)
+                    .frame(width: 34, height: 34)
+                    .gsCapsuleGlass(.compactControl)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Later")
+            .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("\(label): later")
         }
     }
 
