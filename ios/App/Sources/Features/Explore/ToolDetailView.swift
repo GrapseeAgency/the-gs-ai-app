@@ -24,6 +24,8 @@ struct ToolDetailView: View {
     @EnvironmentObject private var router: Router
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
 
     private var tool: ExploreTool? { ToolCatalog.tool(toolID) }
     private var detail: ToolDetail? { ToolCatalog.detail(toolID) }
@@ -44,7 +46,7 @@ struct ToolDetailView: View {
         // On the dark canvas the tool's ink is a deep colour on near-black, so
         // the glyph and the step numbers disappear. The tone's own wash is the
         // light member of the pair, which is what the dark surface needs.
-        let toneInk = scheme == .dark ? tool.bg : tool.fg
+        let toneInk = settings.highContrast || contrast == .increased ? Aero.text : scheme == .dark ? tool.bg : Aero.text
         return GsSheetPage(
             title: tool.title,
             subtitle: tool.category.label,
@@ -52,20 +54,11 @@ struct ToolDetailView: View {
         ) {
             // ---- The tool's own card -------------------------------------
             ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [tool.bg.opacity(scheme == .dark ? 0.18 : 0.30), .clear],
+                LinearGradient(colors: [tool.bg.opacity(settings.highContrast || contrast == .increased ? 0 : scheme == .dark ? 0.10 : 0.30), .clear],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 17)
-                                .fill(scheme == .dark
-                                      ? Color.white.opacity(0.10)
-                                      : (tool.filledTile ? tool.bg : Color.white.opacity(0.76)))
-                            RoundedRectangle(cornerRadius: 17)
-                                .strokeBorder(Color.white.opacity(scheme == .dark ? 0.14 : 0.88), lineWidth: 1)
-                            NexlyGlyph(name: tool.glyph, size: 23, color: toneInk)
-                        }
-                        .frame(width: 52, height: 52)
+                        ExploreToolWell(tool: tool, diameter: 52, corner: 17)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(tool.category.label.uppercased())
@@ -136,13 +129,13 @@ struct ToolDetailView: View {
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
-                            NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textTertiary)
+                            NexlyGlyph(name: "arrow-right", size: 17, color: Aero.textSecondary)
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                     .accessibilityLabel(example)
                 }
                 Rectangle().fill(Aero.divider).frame(height: 0.7).padding(.leading, 14)
@@ -154,13 +147,13 @@ struct ToolDetailView: View {
                             .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
                             .foregroundStyle(Aero.accentStrong)
                         Spacer(minLength: 0)
-                        NexlyGlyph(name: "arrow-right", size: 12, color: Aero.accentStrong)
+                        NexlyGlyph(name: "arrow-right", size: 17, color: Aero.accentStrong)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Use my own words")
             }
             .gsSheetCard(corner: 20)
@@ -177,7 +170,7 @@ struct ToolDetailView: View {
                             router.path.append(.tool(pair.id))
                         } label: {
                             HStack(spacing: 11) {
-                                GsWellTile(glyph: pair.glyph, tone: tone(for: pair), size: 28)
+                                ExploreToolWell(tool: pair, diameter: 32, corner: 10)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(pair.title)
                                         .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
@@ -189,13 +182,13 @@ struct ToolDetailView: View {
                                         .multilineTextAlignment(.leading)
                                 }
                                 Spacer(minLength: 6)
-                                NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textTertiary)
+                                NexlyGlyph(name: "arrow-right", size: 17, color: Aero.textSecondary)
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 11)
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(KineticPressStyle())
                         .accessibilityLabel("\(pair.title): \(pair.subtitle)")
                     }
                 }

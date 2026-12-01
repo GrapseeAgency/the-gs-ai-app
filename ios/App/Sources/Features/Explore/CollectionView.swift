@@ -14,6 +14,9 @@ struct CollectionView: View {
 
     @EnvironmentObject private var router: Router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
 
     private var collection: ExploreCatalog.Collection? {
         ExploreCatalog.collections.first { $0.id == collectionID }
@@ -42,18 +45,13 @@ struct CollectionView: View {
                 LinearGradient(
                     // A quarter-strength wash, not a colour block: the page is cream,
                     // and a saturated green slab beside it reads as a different app.
-                    colors: [(lead?.bg ?? .white).opacity(0.26), .clear],
+                    colors: [(lead?.bg ?? .white).opacity(settings.highContrast || contrast == .increased ? 0 : scheme == .dark ? 0.10 : 0.26), .clear],
                     startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 11) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 14)
-                                .fill(Color.white.opacity(0.72))
-                            RoundedRectangle(cornerRadius: 14)
-                                .strokeBorder(Color.white.opacity(0.85), lineWidth: 1)
-                            NexlyGlyph(name: "sparkles", size: 19, color: lead?.fg ?? Aero.accentStrong)
-                        }
-                        .frame(width: 42, height: 42)
+                        NexlyGlyph(name: "sparkles", size: 22, color: Aero.accentStrong)
+                            .frame(width: 42, height: 42)
+                            .gsGlass(.compactControl, corner: 14)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(collection.title)
                                 .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .headline))
@@ -124,18 +122,12 @@ struct CollectionView: View {
             router.path.append(.tool(tool.id))
         } label: {
             HStack(spacing: 11) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(tool.filledTile ? tool.bg : Color.white.opacity(0.66))
-                    NexlyGlyph(name: tool.glyph, size: 16, color: tool.fg)
-                }
-                .frame(width: 36, height: 36)
-                .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 12), fallback: Color.white.opacity(0.80))
+                ExploreToolWell(tool: tool, diameter: 38, corner: 12)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tool.title)
                         .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(tool.subtitle)
                         .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
@@ -143,14 +135,14 @@ struct CollectionView: View {
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 6)
-                NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textTertiary)
+                NexlyGlyph(name: "arrow-right", size: 17, color: Aero.textSecondary)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity)
             .gsGlass(.cardLight, corner: 20)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel("\(tool.title): \(tool.subtitle)")
     }
 

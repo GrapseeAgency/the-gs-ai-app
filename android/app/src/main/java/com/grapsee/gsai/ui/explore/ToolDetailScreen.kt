@@ -32,6 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.ui.chat.content.NexlyGlyph
 import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.data.SettingsStore
+import com.grapsee.gsai.ui.theme.kineticPress
+import androidx.compose.foundation.layout.heightIn
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefFootnote
 import com.grapsee.gsai.ui.components.RefGroupHeader
@@ -107,7 +111,7 @@ fun ToolDetailScreen(
     // On the dark canvas the tool's ink is a deep colour on near-black, so the
     // glyph and the step numbers disappear. The tone's own wash is the light
     // member of the pair, which is what the dark surface needs.
-    val toneInk = if (dark) tool.tone.bg else tool.tone.fg
+    val toneInk = if (SettingsStore.highContrast) colors.textPrimary else if (dark) tool.tone.bg else colors.textPrimary
 
     RefSettingsPage(
         title = tool.title,
@@ -123,7 +127,7 @@ fun ToolDetailScreen(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    tool.tone.bg.copy(alpha = if (dark) 0.18f else 0.30f),
+                                    tool.tone.bg.copy(alpha = if (SettingsStore.highContrast) 0f else if (dark) 0.10f else 0.30f),
                                     Color.Transparent,
                                 )
                             )
@@ -131,26 +135,7 @@ fun ToolDetailScreen(
                 )
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(17.dp))
-                                .background(
-                                    when {
-                                        dark -> Color.White.copy(alpha = 0.10f)
-                                        tool.filledTile -> tool.tone.bg
-                                        else -> Color.White.copy(alpha = 0.76f)
-                                    }
-                                )
-                                .border(
-                                    1.dp,
-                                    Color.White.copy(alpha = if (dark) 0.16f else 0.88f),
-                                    RoundedCornerShape(17.dp),
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            NexlyGlyph(name = tool.icon, size = 24.dp, color = toneInk)
-                        }
+                        ExploreIconCircle(tool, circle = 52.dp, glyph = 26.dp, shape = RoundedCornerShape(17.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -232,6 +217,8 @@ fun ToolDetailScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .kineticPress()
                         .clickable(role = Role.Button, onClickLabel = example) { onStart(example) }
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .testTag("tool-example-$index"),
@@ -252,7 +239,7 @@ fun ToolDetailScreen(
                         GsIcons.ArrowRight,
                         contentDescription = null,
                         tint = colors.textTertiary,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
             }
@@ -260,6 +247,8 @@ fun ToolDetailScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .kineticPress()
                     .clickable(role = Role.Button, onClickLabel = "Use my own words") {
                         onStart(tool.prompt)
                     }
@@ -279,7 +268,7 @@ fun ToolDetailScreen(
                     GsIcons.ArrowRight,
                     contentDescription = null,
                     tint = colors.accentStrong,
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
         }
@@ -322,18 +311,5 @@ fun ToolDetailScreen(
  *  would say "related" and nothing else. */
 @Composable
 private fun PairWell(tool: ExploreTool) {
-    val dark = LocalGsIsDark.current
-    Box(
-        Modifier
-            .size(28.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(tool.tone.bg.copy(alpha = if (dark) 0.20f else 0.90f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        NexlyGlyph(
-            name = tool.icon,
-            size = 15.dp,
-            color = if (dark) tool.tone.bg else tool.tone.fg,
-        )
-    }
+    ExploreIconCircle(tool, circle = 32.dp, glyph = 17.dp, shape = RoundedCornerShape(10.dp))
 }

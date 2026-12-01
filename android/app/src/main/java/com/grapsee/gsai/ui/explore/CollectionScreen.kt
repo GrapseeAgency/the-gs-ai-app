@@ -41,6 +41,8 @@ import com.grapsee.gsai.ui.components.RefSettingsPage
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.GsTheme
+import com.grapsee.gsai.ui.theme.kineticPress
+import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
 
 /**
@@ -116,7 +118,7 @@ fun CollectionScreen(
                                 listOf(
                                     // A quarter-strength wash, not a colour block: the page is cream, and a
                                     // saturated green slab beside it reads as a different app.
-                                    (lead?.tone?.bg ?: Color.White).copy(alpha = if (dark) 0.16f else 0.26f),
+                                    (lead?.tone?.bg ?: Color.White).copy(alpha = if (SettingsStore.highContrast) 0f else if (dark) 0.10f else 0.26f),
                                     Color.Transparent
                                 )
                             )
@@ -127,19 +129,13 @@ fun CollectionScreen(
                         Box(
                             Modifier
                                 .size(42.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White.copy(alpha = if (dark) 0.12f else 0.72f))
-                                .border(
-                                    1.dp,
-                                    Color.White.copy(alpha = if (dark) 0.16f else 0.85f),
-                                    RoundedCornerShape(14.dp)
-                                ),
+                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             NexlyGlyph(
                                 name = "sparkles",
                                 size = 20.dp,
-                                color = lead?.tone?.fg ?: colors.accentStrong
+                                color = colors.accentStrong
                             )
                         }
                         Spacer(Modifier.width(11.dp))
@@ -213,30 +209,14 @@ private fun CollectionToolCard(tool: ExploreTool, onOpen: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .kineticPress()
             .gsGlass(GsGlassRole.CardLight, shape)
             .clickable(role = Role.Button, onClickLabel = tool.title, onClick = onOpen)
             .padding(horizontal = 12.dp, vertical = 11.dp)
             .testTag("collection-tool-${tool.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (tool.filledTile) tool.tone.bg else Color.White.copy(alpha = if (dark) 0.12f else 0.66f))
-                .argentComponentBorder(
-                    RoundedCornerShape(12.dp),
-                    Color.White.copy(alpha = if (dark) 0.14f else 0.80f)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            NexlyGlyph(
-                name = tool.icon,
-                size = 17.dp,
-                color = if (tool.filledTile) tool.tone.fg else (tool.tone.fg)
-            )
-        }
+        ExploreIconCircle(tool, circle = 38.dp, glyph = 20.dp, shape = RoundedCornerShape(12.dp))
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -263,7 +243,7 @@ private fun CollectionToolCard(tool: ExploreTool, onOpen: () -> Unit) {
             GsIcons.ArrowRight,
             contentDescription = null,
             tint = colors.textTertiary,
-            modifier = Modifier.size(13.dp)
+            modifier = Modifier.size(17.dp)
         )
     }
 }
