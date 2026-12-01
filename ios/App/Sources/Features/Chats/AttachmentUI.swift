@@ -131,9 +131,9 @@ struct AttachmentThumb: View {
     var body: some View {
         Group {
             if kind != .audio, let localURL {
-                StagedThumb(url: localURL, kind: kind)
+                StagedThumb(url: localURL, kind: kind).id(localURL)
             } else {
-                AttachmentKindIcon(kind: kind)
+                AttachmentKindIcon(kind: kind, pointSize: min(max(size * 0.24, 24), 42))
             }
         }
         .frame(width: size, height: size)
@@ -211,6 +211,7 @@ struct AttachmentChip: View {
 
     private var visual: Bool { draft.kind != .audio }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -219,7 +220,12 @@ struct AttachmentChip: View {
                     AttachmentThumb(kind: draft.kind, localURL: draft.localURL, size: 160)
                         .overlay {
                             if draft.kind == .video {
-                                Image(systemName: "play.circle.fill").font(.system(size: 32)).foregroundStyle(.white)
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 40, height: 40)
+                                    .background(Circle().fill(.black.opacity(0.68)))
+                                    .accessibilityHidden(true)
                             }
                         }
                 }
@@ -260,10 +266,9 @@ struct AttachmentChip: View {
         }
         .frame(width: visual ? 160 : 224, alignment: .leading)
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 20).fill(Aero.elevatedSurface.opacity(0.72)))
-        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: Aero.outline)
+        .gsGlass(.cardLight, corner: 20)
         .quickLookPreview($previewURL)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: draft.phase)
+        .animation(reduceMotion || settings.animationReduced ? nil : .easeOut(duration: 0.18), value: draft.phase)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilitySummary)
     }

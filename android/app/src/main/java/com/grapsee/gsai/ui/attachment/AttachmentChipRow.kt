@@ -59,6 +59,8 @@ import com.grapsee.gsai.data.attachment.AttachmentPhase
 import com.grapsee.gsai.data.attachment.AttachmentRules
 import java.io.File
 import com.grapsee.gsai.ui.icons.GsIcons
+import com.grapsee.gsai.ui.components.GsIconButton
+import com.grapsee.gsai.data.SettingsStore
 
 /**
  * PHASE 5 composer/transcript chips (docs/ATTACHMENTS.md §6/§7).
@@ -144,21 +146,30 @@ private fun AttachmentChip(
     }
     val visual = draft.kind != AttachmentKind.Audio
     val edge = if (editable) 160 else 224
+    val canPreview = localFile != null || previewFailed
+    val cardShape = RoundedCornerShape(20.dp)
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = .72f),
+        shape = cardShape,
+        color = Color.Transparent,
         border = null,
-        modifier = Modifier.padding(end = 10.dp).width(if (visual) (edge + 16).dp else 256.dp).animateContentSize().argentComponentBorder(RoundedCornerShape(20.dp), MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+        modifier = Modifier.padding(end = 10.dp)
+            .width(if (visual) (edge + 16).dp else 256.dp)
+            .then(if (SettingsStore.reduceMotion || SettingsStore.reduceAnimations) Modifier else Modifier.animateContentSize())
+            .gsGlass(GsGlassRole.CardLight, cardShape)
     ) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (visual) {
                 Box(Modifier.fillMaxWidth()) {
-                    Box(Modifier.clickable(onClickLabel = "Preview ${draft.displayName}", onClick = ::openPreview)) {
+                    Box(Modifier.clickable(enabled = canPreview, onClickLabel = "Preview ${draft.displayName}", onClick = ::openPreview)) {
                         ChipThumbnail(draft, localFile, edge)
                     }
                     if (draft.kind == AttachmentKind.Video) {
-                        Icon(GsIcons.CirclePlay, contentDescription = "Video", tint = Color.White,
-                            modifier = Modifier.align(Alignment.Center).size(36.dp))
+                        Box(Modifier.align(Alignment.Center).size(40.dp)
+                            .background(Color.Black.copy(alpha = 0.68f), CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Icon(GsIcons.CirclePlay, contentDescription = null, tint = Color.White,
+                                modifier = Modifier.size(27.dp))
+                        }
                     }
                     if (editable) {
                         Box(modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
@@ -211,7 +222,8 @@ private fun ChipThumbnail(draft: AttachmentDraft, localFile: File?, edge: Int) {
     Box(
         modifier = Modifier
             .size(edge.dp)
-            .gsGlass(GsGlassRole.CardLight, boxShape),
+            .gsGlass(GsGlassRole.CardLight, boxShape)
+            .clip(boxShape),
         contentAlignment = Alignment.Center
     ) {
         if (draft.phase == AttachmentPhase.Failed) {
@@ -240,7 +252,7 @@ private fun ChipThumbnail(draft: AttachmentDraft, localFile: File?, edge: Int) {
                         imageVector = kindIcon(draft.kind),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size((edge * 0.24f).coerceIn(24f, 42f).dp)
                     )
                     val extension = draft.displayName.substringAfterLast('.', "")
                     if (extension.isNotEmpty()) {
@@ -272,17 +284,7 @@ private fun ChipButton(
     tint: Color,
     onClick: () -> Unit
 ) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(44.dp).gsGlass(GsGlassRole.CompactControl, CircleShape),
-    ) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = tint,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+    GsIconButton(icon = icon, contentDescription = label, onClick = onClick, iconTint = tint)
 }
 
 private fun kindIcon(kind: AttachmentKind): ImageVector = when (kind) {

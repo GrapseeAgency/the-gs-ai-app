@@ -30,6 +30,7 @@ struct AttachmentSheetView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var router: Router
 
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -150,12 +151,13 @@ struct AttachmentSheetView: View {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(muted ? Aero.textTertiary : Aero.text)
-                .frame(width: 38, height: 38)
-                .gsCapsuleGlass(.cardLight)
+                .frame(width: 40, height: 40)
+                .gsCapsuleGlass(.compactControl, metalEdge: !muted)
+                .accessibilityHidden(true)
             Text(title)
                 .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
                 .foregroundStyle(muted ? Aero.textTertiary : Aero.text)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
@@ -171,7 +173,7 @@ struct AttachmentSheetView: View {
         ) {
             row(symbol: "photo", title: "Photos & videos")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .disabled(atCapacity || loadingGallery)
         .accessibilityLabel(atCapacity ? "Photos and videos, six attachments per message" : "Add photos or videos")
     }
@@ -182,8 +184,8 @@ struct AttachmentSheetView: View {
         } label: {
             row(symbol: "camera.fill", title: "Camera")
         }
-        .buttonStyle(.plain)
-        .disabled(atCapacity)
+        .buttonStyle(KineticPressStyle())
+        .disabled(atCapacity || loadingGallery)
         .accessibilityLabel(atCapacity ? "Camera, six attachments per message" : "Take a photo")
     }
 
@@ -193,8 +195,8 @@ struct AttachmentSheetView: View {
         } label: {
             row(symbol: "folder", title: "Files")
         }
-        .buttonStyle(.plain)
-        .disabled(atCapacity)
+        .buttonStyle(KineticPressStyle())
+        .disabled(atCapacity || loadingGallery)
         .accessibilityLabel(atCapacity ? "Files, six attachments per message" : "Add a document")
     }
 
@@ -227,37 +229,37 @@ struct AttachmentSheetView: View {
     /// file — but it is a row of small chips, not a carousel of cards. The menu
     /// is a menu all the way down.
     private var modeChips: some View {
-        HStack(spacing: 6) {
-            ForEach(
-                [
-                    (value: "flash", label: "Flash"),
-                    (value: "thinking", label: "Thinking"),
-                    (value: "auto", label: "Auto"),
-                ],
-                id: \.value
-            ) { mode in
-                let on = selectedMode == mode.value
-                Button {
-                    onModeSelected(mode.value)
-                } label: {
-                    Text(mode.label)
-                        .font(.custom(
-                            Aero.productName(on ? .semibold : .medium),
-                            size: 11.5, relativeTo: .caption2))
-                        .foregroundStyle(on ? Aero.accentStrong : Aero.textSecondary)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 30)
-                        .background(
-                            Capsule().fill(
-                                on ? Aero.accent.opacity(0.14) : Aero.text.opacity(0.04)))
-                        .gsArgentComponentBorder(Capsule(),
-                            fallback: on ? Aero.accent.opacity(0.42) : Aero.outline.opacity(0.7),
-                            preserveBorder: on)
+        let modes = [
+            (value: "flash", label: "Flash"),
+            (value: "thinking", label: "Thinking"),
+            (value: "auto", label: "Auto"),
+        ]
+        return VStack(alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6),
+                                      count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: 6) {
+                ForEach(modes, id: \.value) { mode in
+                    let on = selectedMode == mode.value
+                    Button { onModeSelected(mode.value) } label: {
+                        Text(mode.label)
+                            .font(.custom(Aero.productName(on ? .semibold : .medium), size: 12, relativeTo: .caption))
+                            .foregroundStyle(on ? Aero.onAccent : Aero.text)
+                            .padding(.horizontal, 4)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background {
+                                if on { Capsule().fill(Aero.accent) }
+                                else { Color.clear.gsCapsuleGlass(.compactControl) }
+                            }
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(KineticPressStyle())
+                    .accessibilityLabel("\(mode.label) mode")
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(mode.label) mode")
             }
+            Text(modeHint)
+                .font(Aero.caption())
+                .foregroundStyle(Aero.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
