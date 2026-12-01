@@ -1,6 +1,13 @@
 package com.grapsee.gsai.ui.chat
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -32,6 +39,35 @@ class ComposerToolbarTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         ctx.getSharedPreferences("gs_settings", Context.MODE_PRIVATE).edit().clear().commit()
         SettingsStore.init(ctx)
+    }
+
+    @Test fun narrowStreamingToolbarKeepsQueueAndStopReachable() {
+        val clicks = mutableListOf<String>()
+        compose.setContent {
+            TheGsAiTheme(darkTheme = false) {
+                Box(Modifier.width(280.dp)) {
+                    ComposerRow(
+                        draftText = { "next turn" }, onDraftChange = {},
+                        onSend = {}, onAttach = { clicks.add("attach") },
+                        isStreaming = true, onStop = { clicks.add("stop") },
+                        queuedText = { "" }, onQueue = { clicks.add("queue") }, onUnqueue = {},
+                        selectedMode = "thinking", onModeSelected = {},
+                    )
+                }
+            }
+        }
+        val attach = compose.onNodeWithContentDescription("Nexly tools and attachments")
+        val queue = compose.onNodeWithContentDescription("Send when the reply finishes")
+        val stop = compose.onNodeWithContentDescription("Stop generating")
+        for (control in listOf(attach, queue, stop)) {
+            control.assertIsDisplayed().assertWidthIsAtLeast(44.dp).assertHeightIsAtLeast(44.dp)
+        }
+        assertTrue(attach.fetchSemanticsNode().boundsInRoot.bottom <= queue.fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(queue.fetchSemanticsNode().boundsInRoot.right <= stop.fetchSemanticsNode().boundsInRoot.left)
+        attach.performClick()
+        queue.performClick()
+        stop.performClick()
+        assertEquals(listOf("attach", "queue", "stop"), clicks)
     }
 
     @Test fun fieldIsAboveToolbarAndMenusPerformRealActions() {

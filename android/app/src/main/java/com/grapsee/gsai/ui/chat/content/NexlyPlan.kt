@@ -746,6 +746,13 @@ fun NexlyGlassGlyphTile(
     modifier: Modifier = Modifier
 ) {
     val c = tone(toneName ?: NexlyIcons.toneFor(name))
+    val dark = LocalGsIsDark.current
+    val highContrast = SettingsStore.highContrast
+    val colors = GsTheme.colors
+    val top = if (highContrast) colors.raisedSurface else if (dark) c.ink.copy(alpha = 0.30f) else c.top.copy(alpha = 0.92f)
+    val bottom = if (highContrast) colors.raisedSurface else if (dark) c.bottom.copy(alpha = 0.14f) else c.bottom.copy(alpha = 0.88f)
+    val ink = if (highContrast) colors.textPrimary else if (dark) c.top else c.ink
+    val rim = if (highContrast) colors.textPrimary else Color.White
     Box(
         modifier = modifier
             .size(size)
@@ -765,8 +772,11 @@ fun NexlyGlassGlyphTile(
                 spotColor = c.halo.copy(alpha = 0.26f)
             )
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(c.top, c.bottom)))
-            .border(1.dp, Color.White.copy(alpha = 0.92f), CircleShape),
+            .background(Brush.linearGradient(listOf(top, bottom)))
+            .border(1.dp, Brush.verticalGradient(listOf(
+                rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.36f else 0.95f),
+                rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.12f else 0.45f)
+            )), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -774,9 +784,9 @@ fun NexlyGlassGlyphTile(
                 .align(Alignment.TopStart)
                 .padding(start = size * 0.20f, top = size * 0.14f)
                 .size(size * 0.26f)
-                .background(Color.White.copy(alpha = 0.38f), CircleShape)
+                .background(Color.White.copy(alpha = if (highContrast) 0f else if (dark) 0.10f else 0.38f), CircleShape)
         )
-        NexlyGlyph(name = name, size = glyphSize, color = c.ink)
+        NexlyGlyph(name = name, size = glyphSize, color = ink)
     }
 }
 
@@ -799,7 +809,7 @@ fun NexlyUserAvatar(size: Dp = 34.dp) {
             .border(1.dp, Color.White.copy(alpha = 0.78f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        NexlyGlyph("user", size = size * 0.48f, color = Color.White.copy(alpha = 0.94f))
+        NexlyGlyph("user", size = size * 0.52f, color = colors.accentStrong)
     }
 }
 

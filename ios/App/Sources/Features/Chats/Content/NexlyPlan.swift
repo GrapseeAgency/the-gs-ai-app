@@ -745,14 +745,24 @@ struct NexlyGlassGlyphTile: View {
     var size: CGFloat = 28
     var glyphSize: CGFloat = 14
     var active: Bool = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
         let palette = tone ?? NexlyIcons.tone(for: name)
+        let dark = scheme == .dark
+        let opaque = settings.highContrast || contrast == .increased || reduceTransparency
+        let top = opaque ? Aero.raisedSurface : (dark ? palette.ink.opacity(0.30) : palette.top.opacity(0.92))
+        let bottom = opaque ? Aero.raisedSurface : palette.bottom.opacity(dark ? 0.14 : 0.88)
+        let ink = opaque ? Aero.text : (dark ? palette.top : palette.ink)
+        let rim = opaque ? Aero.text : Color.white
         ZStack {
             Circle()
                 .fill(
                     LinearGradient(
-                        colors: [palette.top, palette.bottom],
+                        colors: [top, bottom],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -760,19 +770,22 @@ struct NexlyGlassGlyphTile: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color.white.opacity(0.60), Color.white.opacity(0)],
+                        colors: [Color.white.opacity(opaque ? 0 : (dark ? 0.10 : 0.60)), Color.clear],
                         center: .topLeading,
                         startRadius: 0,
                         endRadius: size * 0.72
                     )
                 )
             Circle()
-                .strokeBorder(Color.white.opacity(0.92), lineWidth: 1)
+                .strokeBorder(LinearGradient(colors: [
+                    rim.opacity(opaque ? 0.85 : (dark ? 0.36 : 0.95)),
+                    rim.opacity(opaque ? 0.85 : (dark ? 0.12 : 0.45))
+                ], startPoint: .top, endPoint: .bottom), lineWidth: 1)
             Circle()
-                .fill(Color.white.opacity(0.38))
+                .fill(Color.white.opacity(opaque ? 0 : (dark ? 0.10 : 0.38)))
                 .frame(width: size * 0.22, height: size * 0.16)
                 .offset(x: -size * 0.18, y: -size * 0.25)
-            NexlyGlyph(name: name, size: glyphSize, color: palette.ink)
+            NexlyGlyph(name: name, size: glyphSize, color: ink)
         }
         .overlay(
             Circle()
@@ -814,7 +827,7 @@ struct NexlyUserAvatar: View {
                     )
                 )
             Circle().strokeBorder(Color.white.opacity(0.78), lineWidth: 1)
-            NexlyGlyph(name: "user", size: size * 0.46, color: Color.white.opacity(0.94))
+            NexlyGlyph(name: "user", size: size * 0.52, color: Aero.accentStrong)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

@@ -283,22 +283,30 @@ struct GsWellTile: View {
     let glyph: String
     let tone: GsWellTone
     var size: CGFloat = 30
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ObservedObject private var settings = SettingsStore.shared
+
+    private var dark: Bool { scheme == .dark }
+    private var opaque: Bool { settings.highContrast || contrast == .increased || reduceTransparency }
 
     var body: some View {
+        let top = opaque ? Aero.raisedSurface : (dark ? tone.ink.opacity(0.30) : Color.white.opacity(0.70))
+        let bottom = opaque ? Aero.raisedSurface : tone.wash.opacity(dark ? 0.12 : 0.88)
+        let ink = opaque ? Aero.text : (dark ? tone.wash : tone.ink)
+        let rim = opaque ? Aero.text : Color.white
         ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [.white.opacity(0.55), tone.wash],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                )
-            Circle()
-                .strokeBorder(.white.opacity(0.85), lineWidth: 1)
-            NexlyGlyph(name: glyph, size: size * 0.46, color: tone.ink)
+            Circle().fill(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom))
+            Circle().strokeBorder(LinearGradient(colors: [
+                rim.opacity(opaque ? 0.85 : (dark ? 0.36 : 0.95)),
+                rim.opacity(opaque ? 0.85 : (dark ? 0.12 : 0.45))
+            ], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            NexlyGlyph(name: glyph, size: size * 0.52, color: ink)
         }
         .frame(width: size, height: size)
-        .shadow(color: tone.ink.opacity(0.16), radius: 3, x: 0, y: 2)
+        .shadow(color: tone.ink.opacity(0.16), radius: 3, x: 0, y: 1)
+        .accessibilityHidden(true)
     }
 }
 

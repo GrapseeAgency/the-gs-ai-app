@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -86,6 +87,40 @@ enum class GsWellTone(val wash: Color, val ink: Color) {
     Lilac(Color(0xFFEDE9FE), Color(0xFF5A50D6)),
     Blue(Color(0xFFDDEBFC), Color(0xFF1663C4)),
     Mint(Color(0xFFDDF3E6), Color(0xFF177A50)),
+}
+
+/** Passive icon wells share a tonal, translucent finish. In dark mode the
+ * old opaque pastel fill made each small icon look like a white sticker. */
+@Composable
+internal fun gsTonalWellInk(tone: GsWellTone): Color = when {
+    SettingsStore.highContrast -> GsTheme.colors.textPrimary
+    LocalGsIsDark.current -> tone.wash
+    else -> tone.ink
+}
+
+@Composable
+internal fun Modifier.gsTonalWell(tone: GsWellTone, shape: Shape): Modifier {
+    val dark = LocalGsIsDark.current
+    val highContrast = SettingsStore.highContrast
+    val colors = GsTheme.colors
+    val top = when {
+        highContrast -> colors.raisedSurface
+        dark -> tone.ink.copy(alpha = 0.30f)
+        else -> Color.White.copy(alpha = 0.70f)
+    }
+    val bottom = when {
+        highContrast -> colors.raisedSurface
+        dark -> tone.wash.copy(alpha = 0.12f)
+        else -> tone.wash.copy(alpha = 0.88f)
+    }
+    val rim = if (highContrast) colors.textPrimary else Color.White
+    return shadow(3.dp, shape, ambientColor = tone.ink.copy(alpha = 0.10f),
+        spotColor = tone.ink.copy(alpha = 0.16f))
+        .background(Brush.verticalGradient(listOf(top, bottom)), shape)
+        .border(1.dp, Brush.verticalGradient(listOf(
+            rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.36f else 0.95f),
+            rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.12f else 0.45f),
+        )), shape)
 }
 
 /** Section title with the mock's right-aligned whisper caption, and an
@@ -180,29 +215,14 @@ fun RefWellTile(
     Box(
         modifier = modifier
             .size(size)
-            .shadow(
-                elevation = 5.dp,
-                shape = CircleShape,
-                ambientColor = tone.ink.copy(alpha = 0.12f),
-                spotColor = tone.ink.copy(alpha = 0.20f),
-            )
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.55f),
-                        tone.wash,
-                    )
-                ),
-                CircleShape,
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+            .gsTonalWell(tone, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             contentDescription = null,
-            tint = tone.ink,
-            modifier = Modifier.size(size * 0.46f),
+            tint = gsTonalWellInk(tone),
+            modifier = Modifier.size(size * 0.52f),
         )
     }
 }

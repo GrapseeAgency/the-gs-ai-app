@@ -498,31 +498,21 @@ fun RefGlyphWell(
     Box(
         modifier = modifier
             .size(size)
-            .shadow(
-                elevation = 4.dp,
-                shape = shape,
-                ambientColor = tone.ink.copy(alpha = 0.10f),
-                spotColor = tone.ink.copy(alpha = 0.16f),
-            )
-            .background(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), tone.wash)),
-                shape,
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.85f), shape),
+            .gsTonalWell(tone, shape),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = tone.ink,
-                modifier = Modifier.size(size * 0.46f),
+                tint = gsTonalWellInk(tone),
+                modifier = Modifier.size(size * 0.52f),
             )
         } else {
             com.grapsee.gsai.ui.chat.content.NexlyGlyph(
                 name = glyph,
-                size = size * 0.50f,
-                color = tone.ink,
+                size = size * 0.52f,
+                color = gsTonalWellInk(tone),
             )
         }
     }
