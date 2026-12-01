@@ -39,6 +39,14 @@ struct AeroDrawer: View {
 
     @State private var recents: [DrawerRecent] = []
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
+
+    private var opaquePanel: Bool { settings.highContrast || contrast == .increased || reduceTransparency }
+    private var labelInk: Color { opaquePanel ? Aero.text : (scheme == .dark ? Aero.textSecondary : DrawerMetrics.labelInk) }
+    private var timestampInk: Color { opaquePanel ? Aero.text : (scheme == .dark ? Aero.textSecondary : DrawerMetrics.timestampInk) }
 
     @ObservedObject private var store = ConversationStore.shared
     /// The drawer header shows the REAL stored identity — it re-renders the
@@ -91,7 +99,7 @@ struct AeroDrawer: View {
             // Opaque ground: the panel must never show Home's bento cards
             // through it, which is the structure DR3's HF ceiling forbids.
             Aero.navSurface
-            DrawerPanelSurface(dark: scheme == .dark)
+            if !opaquePanel { DrawerPanelSurface(dark: scheme == .dark) }
         }
     }
 
@@ -146,14 +154,14 @@ struct AeroDrawer: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(panelSurface)
         .overlay(alignment: .leading) {
-            leadingRim
+            if !opaquePanel { leadingRim }
         }
         .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: DrawerMetrics.cornerRadius))
         .gsArgentComponentRim(UnevenRoundedRectangle(bottomTrailingRadius: DrawerMetrics.cornerRadius),
                               overlayPanel: true)
         .offset(x: entryOffset + closeOffset)
         .gesture(closeDragGesture)
-        .transition(.move(edge: .leading).combined(with: .opacity))
+        .transition(reduceMotion || settings.animationReduced ? .identity : .move(edge: .leading).combined(with: .opacity))
         .onAppear {
             // A stale tracked offset must never survive a fresh presentation.
             closeOffset = 0
@@ -204,7 +212,7 @@ struct AeroDrawer: View {
             if recents.isEmpty {
                 Text("No conversations yet.")
                     .font(Aero.specFont(DrawerMetrics.timestamp))
-                    .foregroundColor(DrawerMetrics.timestampInk)
+                    .foregroundColor(timestampInk)
                     .padding(.leading, DrawerMetrics.contentInset)
                     .padding(.vertical, 8)
             } else {
@@ -234,7 +242,7 @@ struct AeroDrawer: View {
                     .foregroundColor(Aero.text)
                 Text("AI Companion")
                     .font(Aero.specFont(DrawerMetrics.subtitle))
-                    .foregroundColor(DrawerMetrics.labelInk)
+                    .foregroundColor(labelInk)
             }
             Spacer(minLength: 0)
             Button {
@@ -265,21 +273,19 @@ struct AeroDrawer: View {
             onRoute(.chatSearch)
         } label: {
             HStack(spacing: 10) {
-                GsIconView(GsIcons.search, size: DrawerMetrics.searchGlyph, color: DrawerMetrics.labelInk)
+                GsIconView(GsIcons.search, size: DrawerMetrics.searchGlyph, color: labelInk)
                 Text("Search chats")
                     .font(Aero.specFont(DrawerMetrics.searchText))
-                    .foregroundColor(DrawerMetrics.labelInk)
+                    .foregroundColor(labelInk)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: DrawerMetrics.searchHeight)
-            .background(Capsule().fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.55)))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(scheme == .dark ? 0.14 : 0.65),
-                                            lineWidth: 1))
+            .frame(minHeight: max(44, DrawerMetrics.searchHeight))
+            .gsCapsuleGlass(.compactControl)
             .padding(.horizontal, DrawerMetrics.contentInset)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel("Search chats")
         .padding(.top, 18)
     }
@@ -311,7 +317,7 @@ struct AeroDrawer: View {
             .background(
                 RoundedRectangle(cornerRadius: DrawerMetrics.heroRadius)
                     .fill(LinearGradient(
-                        colors: scheme == .dark
+                        colors: opaquePanel ? [Aero.raisedSurface, Aero.raisedSurface] : scheme == .dark
                             ? [DrawerMetrics.heroLeft.opacity(0.30),
                                DrawerMetrics.heroRight.opacity(0.12)]
                             : [DrawerMetrics.heroLeft, DrawerMetrics.heroRight],
@@ -324,7 +330,7 @@ struct AeroDrawer: View {
             // tapped the centre of Explore and only closed the drawer).
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel("New chat")
         .padding(.top, DrawerMetrics.pillToHero)
     }
@@ -333,7 +339,7 @@ struct AeroDrawer: View {
         Text(text)
             .font(DrawerMetrics.sectionLabelStyle())
             .tracking(DrawerMetrics.sectionLabel * DrawerMetrics.sectionTracking)
-            .foregroundColor(DrawerMetrics.labelInk)
+            .foregroundColor(labelInk)
             .padding(.leading, DrawerMetrics.contentInset)
             .padding(.top, 16)
             .padding(.bottom, 8)
@@ -371,7 +377,7 @@ struct AeroDrawer: View {
             .padding(.horizontal, 0)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(destination.label)
         .accessibilityAddTraits(activeRoute == destination.route ? .isSelected : [])
     }
@@ -390,7 +396,7 @@ struct AeroDrawer: View {
                         .lineLimit(1)
                     Text(recent.timestamp)
                         .font(Aero.specFont(DrawerMetrics.timestamp))
-                        .foregroundColor(DrawerMetrics.timestampInk)
+                        .foregroundColor(timestampInk)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -399,8 +405,12 @@ struct AeroDrawer: View {
             .padding(.leading, DrawerMetrics.contentInset)
             .padding(.trailing, DrawerMetrics.chevronInset)
             .frame(minHeight: DrawerMetrics.recentPitch)
+            .background(RoundedRectangle(cornerRadius: 14)
+                .fill(activeRoute == .chat(recent.id) ? Aero.accent.opacity(0.12) : Color.clear))
             .contentShape(Rectangle())
         }
+        .buttonStyle(KineticPressStyle())
+        .accessibilityAddTraits(activeRoute == .chat(recent.id) ? .isSelected : [])
         .accessibilityLabel("\(recent.title), \(recent.timestamp)")
         // The rebuild dropped the old drawer's per-row actions, which left Android
         // able to pin/rename/archive/delete from the drawer and iOS unable to —
@@ -429,6 +439,7 @@ struct AeroDrawer: View {
             Button {
                 GSHaptics.success()
                 store.setArchived(id: recent.id, true)
+                recents.removeAll { $0.id == recent.id }
                 sync(recent.id, archived: true)
             } label: {
                 GsMenuLabel("Archive", icon: GsIcons.archive)
@@ -454,7 +465,7 @@ struct AeroDrawer: View {
     }
 
     private var chevron: some View {
-        GsIconView(GsIcons.chevronRight, size: DrawerMetrics.chevron, color: DrawerMetrics.labelInk)
+        GsIconView(GsIcons.chevronRight, size: DrawerMetrics.chevron, color: labelInk)
     }
 
     /// Reads the store once per presentation and keeps the result in `@State`.
@@ -515,7 +526,7 @@ struct AeroDrawer: View {
                             .lineLimit(1)
                         Text(fixtureIdentity.workspace)
                             .font(Aero.specFont(DrawerMetrics.footerSub))
-                            .foregroundColor(DrawerMetrics.timestampInk)
+                            .foregroundColor(timestampInk)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)

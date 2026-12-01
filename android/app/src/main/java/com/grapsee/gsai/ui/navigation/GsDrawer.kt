@@ -85,6 +85,9 @@ import com.grapsee.gsai.ui.navigation.drawer.drawerIcon
 import com.grapsee.gsai.ui.navigation.drawer.relativeTimeIso
 import com.grapsee.gsai.ui.theme.GsHaptics
 import com.grapsee.gsai.ui.theme.GsTheme
+import com.grapsee.gsai.ui.theme.kineticPress
+import com.grapsee.gsai.ui.navigation.drawer.drawerLabelInk
+import com.grapsee.gsai.ui.navigation.drawer.drawerTimestampInk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -246,7 +249,7 @@ fun GsDrawerContent(
                             Text(
                                 text = "No conversations yet.",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = DrawerMetrics.timestampInk,
+                                color = drawerTimestampInk(),
                                 modifier = Modifier.padding(
                                     start = DrawerMetrics.contentInset,
                                     top = 6.dp,
@@ -255,7 +258,7 @@ fun GsDrawerContent(
                             )
                         }
                     } else {
-                        items(recents) { recent ->
+                        items(recents, key = { it.id }) { recent ->
                             DrawerRecentRow(
                                 recent = recent,
                                 selected = selectedRoute == GsRoutes.chat(recent.id),
@@ -367,7 +370,7 @@ private fun DrawerHeader(onClose: () -> Unit) {
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = DrawerMetrics.subtitle
                 ),
-                color = DrawerMetrics.labelInk,
+                color = drawerLabelInk(),
                 maxLines = 1,
             )
         }
@@ -375,6 +378,7 @@ private fun DrawerHeader(onClose: () -> Unit) {
             modifier = Modifier
                 .size(DrawerMetrics.closeHit)
                 .testTag("drawer-close")
+                .kineticPress()
                 .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
