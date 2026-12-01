@@ -25,18 +25,17 @@ final class SpeechPlaybackState: ObservableObject {
 /// Audio session contract (Task 85-e): playback under `.playback` +
 /// `.spokenAudio` with `.duckOthers`, so the silent switch never mutes
 /// read-aloud and background audio ducks instead of stopping. The session is
-/// deactivated (notifying others) once every outstanding utterance finishes —
-/// counted in the delegate, since each utterance delivers exactly one
-/// didFinish/didCancel. Interruptions (calls, Siri, alarms) stop speaking.
+/// deactivated on explicit stop or completion of the current utterance.
+/// Stale delegate callbacks are ignored. Interruptions stop speaking.
 final class SpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
 
     @Published var speakingMessageID: String?
 
     private let playbackID = UUID()
     private let synthesizer = AVSpeechSynthesizer()
-    /// Utterances handed to the synthesizer that have not yet delivered their
-    /// terminal delegate callback. Mutated on the main queue only.
-    private var outstandingUtterances = 0
+    /// Identity of the current request. A terminal callback from a stopped
+    /// utterance must not deactivate a newly acquired microphone session.
+    private var activeUtterance: AVSpeechUtterance?
     private var interruptionObserver: NSObjectProtocol?
 
     override init() {
@@ -68,58 +67,65 @@ final class SpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
             return
         }
         stop()
-        activateSession()
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              activateSession() else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: nil) // system default voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-        outstandingUtterances += 1
-        synthesizer.speak(utterance)
+        activeUtterance = utterance
         speakingMessageID = messageID
         SpeechPlaybackState.shared.setSpeaking(true, playerID: playbackID)
+        synthesizer.speak(utterance)
     }
 
     func stop() {
+        let ownedSession = activeUtterance != nil
+        activeUtterance = nil
         synthesizer.stopSpeaking(at: .immediate)
         speakingMessageID = nil
         SpeechPlaybackState.shared.setSpeaking(false, playerID: playbackID)
+        if ownedSession { deactivateSession() }
     }
 
     // MARK: Audio session
 
     /// Read-aloud is deliberate speech: .playback ignores the silent switch,
     /// .spokenAudio + .duckOthers pauses/ducks background audio politely.
-    private func activateSession() {
+    private func activateSession() -> Bool {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? session.setActive(true)
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+            try session.setActive(true)
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// Hand the audio focus back once the last utterance ends — the system
     /// notification lets paused apps (music, podcasts) resume.
     private func deactivateSession() {
+        guard !SpeechPlaybackState.shared.isSpeaking else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     // MARK: AVSpeechSynthesizerDelegate (callbacks arrive off-main)
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        utteranceEnded()
+        utteranceEnded(utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        utteranceEnded()
+        utteranceEnded(utterance)
     }
 
-    /// One terminal callback per utterance — balance the outstanding count on
-    /// the main queue and drop the session when nothing is speaking.
-    private func utteranceEnded() {
-        DispatchQueue.main.async {
-            self.outstandingUtterances = max(0, self.outstandingUtterances - 1)
-            if self.outstandingUtterances == 0 && !self.synthesizer.isSpeaking {
-                self.speakingMessageID = nil
-                SpeechPlaybackState.shared.setSpeaking(false, playerID: self.playbackID)
-                self.deactivateSession()
-            }
+    private func utteranceEnded(_ utterance: AVSpeechUtterance) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.activeUtterance === utterance else { return }
+            self.activeUtterance = nil
+            self.speakingMessageID = nil
+            SpeechPlaybackState.shared.setSpeaking(false, playerID: self.playbackID)
+            self.deactivateSession()
         }
     }
 }

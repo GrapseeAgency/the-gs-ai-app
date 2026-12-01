@@ -58,6 +58,7 @@ class TtsFocus(
     private val playbackLock = Any()
     private var activeUtteranceId: String? = null
     private var utteranceGeneration = 0L
+    private var closed = false
 
     val engine: TextToSpeech =
         TextToSpeech(context) { status -> onReady(status == TextToSpeech.SUCCESS) }
@@ -69,10 +70,14 @@ class TtsFocus(
         when (focusChange) {
             AudioManager.AUDIOFOCUS_LOSS,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                val wasSpeaking = runCatching { engine.isSpeaking }.getOrDefault(false)
-                runCatching { engine.stop() }
-                abandonFocus()
-                if (wasSpeaking) onStoppedByFocusLoss()
+                val hadPlayback = synchronized(playbackLock) {
+                    val active = activeUtteranceId != null
+                    activeUtteranceId = null
+                    runCatching { engine.stop() }
+                    releaseFocusLocked()
+                    active
+                }
+                if (hadPlayback) onStoppedByFocusLoss()
             }
             else -> Unit
         }
@@ -95,6 +100,7 @@ class TtsFocus(
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
             override fun onDone(utteranceId: String?) { finishUtterance(utteranceId) }
+            override fun onStop(utteranceId: String?, interrupted: Boolean) { finishUtterance(utteranceId) }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) { finishUtterance(utteranceId) }
         })
@@ -114,6 +120,10 @@ class TtsFocus(
     }
 
     fun hasActiveUtterance(): Boolean = synchronized(playbackLock) { activeUtteranceId != null }
+
+    fun isActiveUtterance(utteranceId: String?): Boolean = synchronized(playbackLock) {
+        utteranceId != null && utteranceId == activeUtteranceId
+    }
 
     /** Release the ear — called on stop/shutdown/focus loss. */
     fun abandonFocus() = synchronized(playbackLock) {
@@ -135,7 +145,7 @@ class TtsFocus(
      * "Test voice" button on the Speech engine page.
      */
     fun speak(text: String, utteranceId: String): Int = synchronized(playbackLock) {
-        if (!requestFocus()) return@synchronized TextToSpeech.ERROR
+        if (closed || text.isBlank() || !requestFocus()) return@synchronized TextToSpeech.ERROR
         runCatching {
             engine.setSpeechRate(SettingsStore.ttsRate)
             engine.setPitch(SettingsStore.ttsPitch)
@@ -144,13 +154,15 @@ class TtsFocus(
         utteranceGeneration += 1
         val engineUtteranceId = "$utteranceId#$utteranceGeneration"
         activeUtteranceId = engineUtteranceId
-        val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, engineUtteranceId)
+        val result = runCatching {
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, engineUtteranceId)
+        }.getOrDefault(TextToSpeech.ERROR)
         if (result == TextToSpeech.SUCCESS) {
             if (activeUtteranceId == engineUtteranceId) VoicePlaybackState.started(playbackId)
         } else if (activeUtteranceId == engineUtteranceId) {
             val stillSpeaking = runCatching { engine.isSpeaking }.getOrDefault(false)
             activeUtteranceId = previousUtteranceId.takeIf { stillSpeaking }
-            if (activeUtteranceId == null) VoicePlaybackState.stopped(playbackId)
+            if (activeUtteranceId == null) releaseFocusLocked()
         }
         result
     }
@@ -165,6 +177,8 @@ class TtsFocus(
 
     fun shutdown() {
         synchronized(playbackLock) {
+            if (closed) return
+            closed = true
             runCatching { engine.stop() }
             activeUtteranceId = null
             releaseFocusLocked()

@@ -214,6 +214,7 @@ struct VoiceView: View {
                         }
                         AeroChip(text: "Try again", selected: false) {
                             GSHaptics.tap()
+                            speech.stop()
                             dictation.startSession()
                         }
                     }

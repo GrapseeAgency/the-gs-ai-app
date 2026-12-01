@@ -155,7 +155,7 @@ fun VoiceScreen(
         tts.engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    if (tts.hasActiveUtterance()) playbackActive = true
+                    if (tts.isActiveUtterance(utteranceId)) playbackActive = true
                 }
             }
             override fun onDone(utteranceId: String?) {
@@ -167,6 +167,9 @@ fun VoiceScreen(
                         }
                     }
                 }
+            }
+            override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                onDone(utteranceId)
             }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
@@ -193,7 +196,10 @@ fun VoiceScreen(
         // Invalidate the session BEFORE cancel/destroy: platform callbacks
         // may arrive after either call, including a result from the old mic.
         recognizer.value = null
-        previous?.runCatching { cancel(); destroy() }
+        previous?.let {
+            runCatching { it.cancel() }
+            runCatching { it.destroy() }
+        }
         rmsSeen.value = false
         rmsLevel.value = 0f
     }
@@ -215,6 +221,7 @@ fun VoiceScreen(
     }
 
     fun beginListening() {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             phase = VoicePhase.Unavailable
             return
@@ -222,6 +229,7 @@ fun VoiceScreen(
         releaseRecognizer()
         tts.stop()
         playbackActive = false
+        speakerOn = false
         val newRecognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }
             .getOrElse {
                 phase = VoicePhase.Unavailable
@@ -273,9 +281,8 @@ fun VoiceScreen(
                     finalTranscript = text
                     transcript = text
                     phase = VoicePhase.Result
-                    if (speakerOn && ttsReady) {
-                        runCatching { tts.speak(text, "voice-result") }
-                    }
+                    // Read-back is a separate explicit action, not an
+                    // automatic consequence of opening the microphone.
                 }
             }
             override fun onPartialResults(partialResults: Bundle?) {
@@ -341,12 +348,12 @@ fun VoiceScreen(
     }
 
     fun toggleSpeaker() {
-        speakerOn = !speakerOn
-        if (speakerOn && phase == VoicePhase.Result && ttsReady) {
-            runCatching { tts.speak(finalTranscript, "voice-result") }
-        } else if (!speakerOn) {
+        if (speakerOn) {
+            speakerOn = false
             playbackActive = false
             tts.stop()
+        } else if (phase == VoicePhase.Result && ttsReady && finalTranscript.isNotBlank()) {
+            speakerOn = tts.speak(finalTranscript, "voice-result") == android.speech.tts.TextToSpeech.SUCCESS
         }
     }
 
@@ -563,8 +570,8 @@ fun VoiceScreen(
                     icon = if (speakerOn) GsIcons.Volume2 else GsIcons.VolumeX,
                     container = GsTheme.colors.elevatedSurface,
                     tint = if (speakerOn) GsTheme.colors.textPrimary else GsTheme.colors.textSecondary,
-                    contentDescription = if (speakerOn) "Turn read-back off" else "Turn read-back on",
-                    enabled = ttsReady
+                    contentDescription = if (speakerOn) "Stop reading aloud" else "Read result aloud",
+                    enabled = ttsReady && phase == VoicePhase.Result && finalTranscript.isNotBlank()
                 ) {
                     toggleSpeaker()
                 }
