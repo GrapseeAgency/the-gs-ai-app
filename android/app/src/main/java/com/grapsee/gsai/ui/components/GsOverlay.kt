@@ -1,6 +1,12 @@
 package com.grapsee.gsai.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.widthIn
+import com.grapsee.gsai.data.SettingsStore
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -88,6 +94,7 @@ fun GsFloatingOverlay(
     maxHeightFraction: Float = 0.78f,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val reduced = SettingsStore.reduceMotion || SettingsStore.reduceAnimations
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -95,31 +102,32 @@ fun GsFloatingOverlay(
             decorFitsSystemWindows = false
         )
     ) {
-        var shown by remember { mutableStateOf(false) }
+        var shown by remember { mutableStateOf(reduced) }
         LaunchedEffect(Unit) { shown = true }
         val progress by animateFloatAsState(
             targetValue = if (shown) 1f else 0f,
-            animationSpec = GsMotion.snappy(),
+            animationSpec = if (reduced) snap() else GsMotion.snappy(),
             label = "overlayProgress"
         )
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.26f * progress))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClickLabel = "Dismiss",
-                    onClick = onDismiss
-                )
+                .drawBehind { drawRect(Color.Black.copy(alpha = 0.26f * progress)) }
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             contentAlignment = Alignment.BottomCenter
         ) {
-            val cap = maxHeight * maxHeightFraction
+            // A sibling scrim keeps dismissal semantics out of the panel's
+            // accessibility tree. The panel consumes only unused taps.
+            Box(Modifier.matchParentSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null, onClickLabel = "Dismiss", onClick = onDismiss
+            ))
+            val cap = (maxHeight * maxHeightFraction.coerceIn(0.2f, 1f)).coerceAtLeast(1.dp)
             GsOverlayPanel(
                 modifier = modifier
                     .padding(horizontal = 14.dp)
                     .padding(bottom = 14.dp)
+                    .widthIn(max = 600.dp)
                     .heightIn(max = cap)
                     .graphicsLayer {
                         alpha = progress
@@ -130,6 +138,11 @@ fun GsFloatingOverlay(
         }
     }
 }
+
+/** Intercept blank-space taps without publishing a fake accessibility
+ * action. Descendant buttons and scroll gestures still own their events. */
+internal fun Modifier.gsConsumePanelTaps(): Modifier =
+    pointerInput(Unit) { detectTapGestures(onTap = {}) }
 
 /**
  * The panel itself, without the dialog and the scrim — so it can be rendered
@@ -147,11 +160,7 @@ fun GsOverlayPanel(
             .gsOverlayGlass(RoundedCornerShape(26.dp))
             // Swallow taps on the panel itself, so a tap that lands on padding
             // does not fall through to the scrim and dismiss.
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {}
-            )
+            .gsConsumePanelTaps()
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Box(
@@ -225,6 +234,7 @@ fun GsAnchoredPopover(
     verticalInset: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val reduced = SettingsStore.reduceMotion || SettingsStore.reduceAnimations
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -232,11 +242,11 @@ fun GsAnchoredPopover(
             decorFitsSystemWindows = false
         )
     ) {
-        var shown by remember { mutableStateOf(false) }
+        var shown by remember { mutableStateOf(reduced) }
         LaunchedEffect(Unit) { shown = true }
         val progress by animateFloatAsState(
             targetValue = if (shown) 1f else 0f,
-            animationSpec = GsMotion.snappy(),
+            animationSpec = if (reduced) snap() else GsMotion.snappy(),
             label = "popoverProgress"
         )
         // Transform origin on the anchor corner: the panel grows OUT of the
@@ -254,16 +264,16 @@ fun GsAnchoredPopover(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.12f * progress))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClickLabel = "Dismiss",
-                    onClick = onDismiss
-                )
+                .drawBehind { drawRect(Color.Black.copy(alpha = 0.12f * progress)) }
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             contentAlignment = alignment
         ) {
+            // A sibling scrim keeps dismissal semantics out of the panel's
+            // accessibility tree. The panel consumes only unused taps.
+            Box(Modifier.matchParentSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null, onClickLabel = "Dismiss", onClick = onDismiss
+            ))
             val shape = RoundedCornerShape(22.dp)
             // Reserve actual menu space in landscape, multi-window and
             // keyboard-constrained layouts instead of spending it on the
@@ -286,11 +296,7 @@ fun GsAnchoredPopover(
                     .gsOverlayGlass(shape)
                     // Swallow taps on the panel itself so a tap on its padding
                     // does not fall through to the scrim.
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
+                    .gsConsumePanelTaps()
                     .padding(vertical = 6.dp)
                     .verticalScroll(rememberScrollState()),
                 content = content

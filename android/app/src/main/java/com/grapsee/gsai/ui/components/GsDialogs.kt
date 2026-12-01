@@ -1,6 +1,11 @@
 package com.grapsee.gsai.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import com.grapsee.gsai.data.SettingsStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,8 +100,8 @@ private fun GsModalFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
+    val reduced = SettingsStore.reduceMotion || SettingsStore.reduceAnimations
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -105,32 +110,35 @@ private fun GsModalFrame(
             decorFitsSystemWindows = false
         )
     ) {
-        var shown by remember { mutableStateOf(false) }
+        var shown by remember { mutableStateOf(reduced) }
         LaunchedEffect(Unit) { shown = true }
         val progress by animateFloatAsState(
             targetValue = if (shown) 1f else 0f,
-            animationSpec = GsMotion.snappy(),
+            animationSpec = if (reduced) snap() else GsMotion.snappy(),
             label = "gs-dialog-progress"
         )
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = (if (dark) 0.52f else 0.26f) * progress))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClickLabel = "Dismiss",
-                    onClick = onDismiss
-                )
+                .drawBehind { drawRect(Color.Black.copy(alpha = (if (dark) 0.52f else 0.26f) * progress)) }
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             // Low on the page, not dead centre: a modal that covers the middle
             // hides the row that caused it.
             contentAlignment = Alignment.BottomCenter
         ) {
+            Box(Modifier.matchParentSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null, onClickLabel = "Dismiss", onClick = onDismiss
+            ))
+            val bottom = minOf(26.dp, ((maxHeight - 88.dp) / 2).coerceAtLeast(0.dp))
+            val side = minOf(18.dp, ((maxWidth - 44.dp) / 2).coerceAtLeast(0.dp))
+            val cap = (maxHeight - bottom * 2).coerceAtLeast(1.dp)
             Box(
                 modifier = modifier
-                    .padding(horizontal = 18.dp, vertical = 26.dp)
+                    .padding(horizontal = side, vertical = bottom)
+                    .widthIn(max = 600.dp)
                     .fillMaxWidth()
+                    .heightIn(max = cap)
                     .graphicsLayer {
                         alpha = progress
                         scaleX = 0.92f + 0.08f * progress
@@ -138,13 +146,11 @@ private fun GsModalFrame(
                         transformOrigin = TransformOrigin(0.5f, 1f)
                     }
                     .gsOverlayGlass(DialogShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
+                    .gsConsumePanelTaps()
             ) {
-                content()
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    content()
+                }
             }
         }
     }

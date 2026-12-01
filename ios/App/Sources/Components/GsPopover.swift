@@ -26,6 +26,8 @@ struct GsAnchoredPopover<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
 
     /// The corner the growth starts at, so the panel emerges from the button
     /// instead of fading in on top of the page.
@@ -66,7 +68,8 @@ struct GsAnchoredPopover<Content: View>: View {
                 .accessibilityAction(.escape) { onDismiss() }
                 .padding(.horizontal, sideInset)
                 .padding(.vertical, clearance)
-                .transition(.scale(scale: 0.94, anchor: unitAnchor).combined(with: .opacity))
+                .transition(reduceMotion || settings.animationReduced
+                    ? .identity : .scale(scale: 0.94, anchor: unitAnchor).combined(with: .opacity))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -90,7 +93,7 @@ struct GsPopoverRow: View {
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Color {
-        destructive ? Aero.danger : (enabled ? Aero.text : Aero.textTertiary)
+        !enabled ? Aero.textTertiary : (destructive ? Aero.danger : Aero.text)
     }
 
     var body: some View {
@@ -112,7 +115,8 @@ struct GsPopoverRow: View {
                 Text(label)
                     .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
                     .foregroundStyle(ink)
-                    .lineLimit(1)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
                         .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption2))
@@ -170,6 +174,7 @@ private extension EnvironmentValues {
 private struct GsReflectiveMenuHost: ViewModifier {
     @State private var active: GsMenuPresentation?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
 
     private func close() { active = nil }
 
@@ -187,7 +192,7 @@ private struct GsReflectiveMenuHost: ViewModifier {
                     .transition(.opacity)
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: active != nil)
+            .animation(reduceMotion || settings.animationReduced ? nil : .easeOut(duration: 0.16), value: active != nil)
     }
 
     private func panel(_ menu: GsMenuPresentation, geometry: GeometryProxy) -> some View {
@@ -248,10 +253,12 @@ private struct GsReflectiveMenuButtonStyle: PrimitiveButtonStyle {
             configuration.trigger()
         } label: {
             configuration.label
-                .font(.system(size: 14.5, weight: .medium))
+                .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
                 .foregroundStyle(configuration.role == .destructive ? Aero.danger : Aero.text)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
+                .padding(.vertical, 8)
                 .frame(minHeight: 46)
                 .contentShape(Rectangle())
         }

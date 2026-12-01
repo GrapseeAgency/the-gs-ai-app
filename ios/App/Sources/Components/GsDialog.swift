@@ -31,7 +31,10 @@ struct GsDialogFrame<Content: View>: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
     @State private var shown = false
+
+    private var motionDisabled: Bool { reduceMotion || settings.animationReduced }
 
     var body: some View {
         GeometryReader { geometry in
@@ -57,7 +60,7 @@ struct GsDialogFrame<Content: View>: View {
                 .accessibilityIdentifier("gs.reflective-dialog")
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { onDismiss() }
-                .scaleEffect(shown || reduceMotion ? 1 : 0.92, anchor: .bottom)
+                .scaleEffect(shown || motionDisabled ? 1 : 0.92, anchor: .bottom)
                 .opacity(shown ? 1 : 0)
                 .padding(.horizontal, inset)
                 .padding(.bottom, bottom)
@@ -65,7 +68,7 @@ struct GsDialogFrame<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onAppear {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82)) { shown = true }
+            withAnimation(motionDisabled ? nil : .spring(response: 0.28, dampingFraction: 0.82)) { shown = true }
         }
     }
 }
