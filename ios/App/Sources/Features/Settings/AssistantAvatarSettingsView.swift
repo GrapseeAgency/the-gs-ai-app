@@ -44,12 +44,8 @@ struct AssistantAvatarSettingsView: View {
             GSHaptics.select()
         } label: {
             VStack(spacing: 8) {
-                BotAvatar(
-                    type: style.botAvatarType,
-                    state: .default,
-                    size: 72,
-                    interactive: false
-                )
+                GsNativeBotAvatar(style: style, size: 72, animate: isSelected)
+                    .accessibilityHidden(true)
                 Text(style.title)
                     .font(Aero.label())
                     .foregroundStyle(Aero.text)

@@ -76,7 +76,7 @@ fun AssistantAvatarSettingsScreen(onBack: () -> Unit) {
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                GsBotAvatar(style = style, size = 58.dp)
+                                GsBotAvatar(style = style, size = 58.dp, animate = selected)
                                 Text(
                                     text = style.label,
                                     style = MaterialTheme.typography.titleSmall,

@@ -1491,11 +1491,11 @@ struct MessageBubble: View, Equatable {
 
     private var assistantBubble: some View {
         HStack(alignment: .top, spacing: 8) {
-            BotAvatar(
-                type: assistantAvatarStyle.botAvatarType,
+            GsNativeBotAvatar(
+                style: assistantAvatarStyle,
                 state: message.isStreaming ? .working : .default,
                 size: 32,
-                interactive: false
+                animate: message.isStreaming
             )
 
             VStack(alignment: .leading, spacing: 6) {

@@ -358,12 +358,12 @@ struct SettingsView: View {
                 title: "Bot avatar",
                 subtitle: AssistantAvatarStyle.fromStoredValue(settings.assistantAvatar).title,
                 leading: {
-                    BotAvatar(
-                        type: AssistantAvatarStyle.fromStoredValue(settings.assistantAvatar).botAvatarType,
-                        state: .default,
+                    GsNativeBotAvatar(
+                        style: AssistantAvatarStyle.fromStoredValue(settings.assistantAvatar),
                         size: 34,
-                        interactive: false
+                        animate: false
                     )
+                    .accessibilityHidden(true)
                 },
                 trailing: { chevron },
                 action: { onRoute?(.assistantAvatar) }
