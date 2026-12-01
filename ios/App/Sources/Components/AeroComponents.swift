@@ -71,23 +71,33 @@ struct AeroCard<Content: View>: View {
 struct AeroChip: View {
     let text: String
     var selected: Bool = false
-    var action: () -> Void = {}
+    var action: (() -> Void)? = nil
 
+    @ViewBuilder
     var body: some View {
-        Button(action: action) {
-            Text(text)
-                .font(Aero.label())
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(
-                    Capsule().fill(selected ? AnyShapeStyle(Aero.accent) : AnyShapeStyle(Aero.raisedSurface))
-                )
-                .foregroundStyle(selected ? Aero.onAccent : Aero.text)
+        if let action {
+            Button(action: action) {
+                label.frame(minHeight: 44)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(KineticPressStyle())
+            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        } else {
+            // Status chips are not buttons and must not offer a dead tap.
+            label
         }
-        .buttonStyle(KineticPressStyle())
-        // Filter/toggle chips are buttons that carry selection state —
-        // VoiceOver announces "selected" instead of silently dropping it.
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var label: some View {
+        Text(text)
+            .font(Aero.label())
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background {
+                if selected { Capsule().fill(Aero.accent) }
+                else { Color.clear.gsCapsuleGlass(action == nil ? .cardLight : .compactControl) }
+            }
+            .foregroundStyle(selected ? Aero.onAccent : Aero.text)
     }
 }
 
@@ -128,7 +138,9 @@ struct AeroListRow<Leading: View, Trailing: View>: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: Aero.Radius.md).fill(Aero.raisedSurface))
+        .frame(minHeight: action == nil ? 0 : 48)
+        .gsGlass(.cardLight, corner: Aero.Radius.md)
+        .contentShape(Rectangle())
     }
 }
 
@@ -198,6 +210,10 @@ struct AeroInputBar: View {
     @State private var lastSubmitAt = Date.distantPast
     @FocusState private var searchFieldFocused: Bool
 
+    private var canCommit: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || allowEmptyText
+    }
+
     var body: some View {
         let _ = hc.highContrast
         HStack(spacing: Aero.Spacing.s) {
@@ -211,18 +227,25 @@ struct AeroInputBar: View {
                 Button(action: onStop) {
                     Image(systemName: "stop.fill")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Aero.text)
+                        .foregroundStyle(Aero.danger)
+                        .frame(width: 44, height: 44)
+                        .gsCapsuleGlass(.compactControl, metalEdge: false)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Stop generating")
             } else if let action {
                 Button(action: action) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 24))
-                        .foregroundStyle(text.isEmpty && !allowEmptyText ? Aero.textMuted : Aero.accent)
+                    Image(systemName: searchField ? "magnifyingglass" : "arrow.up")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(canCommit ? Aero.text : Aero.textMuted)
+                        .frame(width: 44, height: 44)
+                        .gsCapsuleGlass(.compactControl)
+                        .contentShape(Circle())
+                        .opacity(canCommit ? 1 : 0.45)
                 }
                 .buttonStyle(KineticPressStyle())
-                .disabled(text.isEmpty && !allowEmptyText)
+                .disabled(!canCommit)
                 .accessibilityLabel(searchField ? "Search" : "Send")
             }
         }
@@ -476,7 +499,7 @@ struct QuickActionTile: View {
                     .font(.system(size: 22))
                     .foregroundStyle(Aero.text)
                     .frame(width: 56, height: 56)
-                    .background(RoundedRectangle(cornerRadius: Aero.Radius.card).fill(Aero.raisedSurface))
+                    .gsGlass(.compactControl, corner: 18)
                 Text(label)
                     .font(Aero.label())
                     .foregroundStyle(Aero.textMuted)
@@ -541,17 +564,22 @@ struct AeroButton: View {
             HStack(spacing: Aero.Spacing.s) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: compact ? 13 : 15, weight: .medium))
+                        .font(.system(size: compact ? 17 : 19, weight: .medium))
                 }
                 Text(label).font(Aero.button())
             }
             .padding(.horizontal, compact ? Aero.Spacing.control : Aero.Spacing.m)
-            .frame(minHeight: compact ? 32 : 44)
-            .background(
-                RoundedRectangle(cornerRadius: Aero.Radius.md)
-                    .fill(backgroundFill)
-            )
-            .modifier(AeroOptionalBorder(shape: RoundedRectangle(cornerRadius: Aero.Radius.md), border: borderColor, enabled: enabled))
+            .frame(minHeight: 44)
+            .background {
+                if variant == .secondary && enabled {
+                    Color.clear.gsGlass(.compactControl, corner: Aero.Radius.md)
+                } else {
+                    RoundedRectangle(cornerRadius: Aero.Radius.md).fill(backgroundFill)
+                        .modifier(AeroOptionalBorder(shape: RoundedRectangle(cornerRadius: Aero.Radius.md),
+                                                     border: borderColor, enabled: enabled))
+                }
+            }
+            .contentShape(Rectangle())
             .foregroundStyle(foreground)
             .opacity(enabled ? 1 : 0.45)
         }
@@ -595,7 +623,7 @@ struct AeroIconButton: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var usesGlass: Bool {
-        variant == .secondary && enabled && !settings.highContrast && contrast != .increased
+        variant == .secondary && enabled
     }
 
     private var backgroundFill: Color {
@@ -700,8 +728,10 @@ struct GsChoiceTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 0) {
                     Image(systemName: icon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(selected ? Aero.accent : Aero.textSecondary)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(selected ? Aero.accentStrong : Aero.text)
+                        .frame(width: 36, height: 36)
+                        .gsCapsuleGlass(.compactControl, metalEdge: !selected)
                     Spacer(minLength: 0)
                     if selected {
                         Image(systemName: "checkmark")
@@ -721,14 +751,16 @@ struct GsChoiceTile: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(selected ? Aero.accentSoft : Aero.surface.opacity(0.55))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(selected ? Aero.accent.opacity(0.6) : Aero.outline, lineWidth: 1)
-            )
+            .gsGlass(.cardLight, corner: 18, metalEdge: !selected)
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityAddTraits(selected ? [.isSelected] : [])

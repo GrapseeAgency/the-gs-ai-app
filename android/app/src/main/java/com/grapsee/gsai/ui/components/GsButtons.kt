@@ -3,7 +3,7 @@ package com.grapsee.gsai.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,21 +57,23 @@ fun GsButton(
             Triple(colors.error, colors.onError, null)
     }
     val press = if (GsMotion.reduced || !enabled) Modifier else Modifier.kineticPress()
+    val useGlass = variant == GsButtonVariant.Secondary && enabled
     Surface(
         modifier = modifier
             .then(press)
             .alpha(if (enabled) 1f else 0.45f)
-            .let { if (borderStroke != null && enabled) it.argentComponentBorder(GsRadius.mdShape(), colors.border) else it }
+            .heightIn(min = 44.dp)
+            .let { if (useGlass) it.gsGlass(GsGlassRole.CompactControl, GsRadius.mdShape()) else it }
             .semantics { contentDescription = label },
         shape = GsRadius.mdShape(),
-        color = container,
+        color = if (useGlass) androidx.compose.ui.graphics.Color.Transparent else container,
         contentColor = content,
         border = if (enabled) null else borderStroke,
         onClick = onClick,
         enabled = enabled,
     ) {
         Row(
-            modifier = Modifier.padding(
+            modifier = Modifier.heightIn(min = 44.dp).padding(
                 horizontal = if (compact) GsSpacing.control else GsSpacing.m,
                 vertical = if (compact) GsSpacing.xs + 2.dp else GsSpacing.s + 4.dp,
             ),
@@ -81,7 +83,7 @@ fun GsButton(
                 Icon(
                     leadingIcon,
                     contentDescription = null,
-                    modifier = Modifier.size(if (compact) 16.dp else 18.dp),
+                    modifier = Modifier.size(if (compact) 18.dp else 20.dp),
                 )
                 Spacer(Modifier.width(GsSpacing.s))
             }
@@ -119,8 +121,7 @@ fun GsIconButton(
     // The actual icon surface must carry glass, not an opaque raised fill
     // with a reflective border pasted on top. Keep solid semantic variants
     // and the explicit high-contrast fallback.
-    val useGlass = variant == GsButtonVariant.Secondary && enabled &&
-        !com.grapsee.gsai.data.SettingsStore.highContrast
+    val useGlass = variant == GsButtonVariant.Secondary && enabled
     Surface(
         modifier = modifier
             .size(44.dp)

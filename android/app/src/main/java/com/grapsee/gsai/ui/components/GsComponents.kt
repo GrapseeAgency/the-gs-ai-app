@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -230,23 +231,23 @@ fun GsChip(
         Surface(
             modifier = modifier
                 .kineticPress(interaction)
+                .heightIn(min = 44.dp)
+                .then(if (!selected) Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(GsMotion.radiusChip)) else Modifier)
                 .then(chipHintModifier),
             shape = RoundedCornerShape(GsMotion.radiusChip),
-            color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.surfaceContainer,
+            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
             onClick = chipClick,
             interactionSource = interaction
         ) {
-            ChipLabel(text, selected, chipHintModifier)
+            ChipLabel(text, selected, chipHintModifier, actionable = true)
         }
     } else {
         // null = a pure status/label chip: no click semantics, no ripple, no
         // press machinery — only real controls carry state layers.
         Surface(
-            modifier = modifier,
+            modifier = modifier.then(if (!selected) Modifier.gsGlass(GsGlassRole.CardLight, RoundedCornerShape(GsMotion.radiusChip)) else Modifier),
             shape = RoundedCornerShape(GsMotion.radiusChip),
-            color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.surfaceContainer
+            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
         ) {
             ChipLabel(text, selected)
         }
@@ -257,7 +258,8 @@ fun GsChip(
 private fun ChipLabel(
     text: String,
     selected: Boolean,
-    hintModifier: Modifier = Modifier
+    hintModifier: Modifier = Modifier,
+    actionable: Boolean = false,
 ) {
     Text(
         text = text,
@@ -269,10 +271,10 @@ private fun ChipLabel(
         modifier = Modifier
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .then(hintModifier)
-            .semantics {
+            .then(if (actionable) Modifier.semantics {
                 this.selected = selected
                 role = Role.Button
-            },
+            } else Modifier),
         // A chip is a pill, never a paragraph: long labels ellipsize instead
         // of wrapping and growing the row they sit in.
         maxLines = 1,
@@ -303,9 +305,10 @@ fun GsListItem(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .let { if (onClick != null) it.kineticPress(interaction) else it },
+            .let { if (onClick != null) it.kineticPress(interaction).heightIn(min = 48.dp) else it }
+            .gsGlass(GsGlassRole.CardLight, GsRadius.mdShape()),
         shape = GsRadius.mdShape(),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+        color = Color.Transparent,
         onClick = onClick ?: {},
         enabled = onClick != null,
         interactionSource = interaction
@@ -396,17 +399,18 @@ fun GsInputBar(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         trailingIcon = trailingIcon ?: {
-            IconButton(
-                onClick = { if (canCommit) onSend(value.trim()) },
-                enabled = enabled && canCommit
-            ) {
-                Icon(
-                    imageVector = GsIcons.ArrowUp,
-                    contentDescription = "Send",
-                    tint = if (canCommit) MaterialTheme.colorScheme.primary
-                    else hcColor(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSurface)
-                )
-            }
+            GsIconButton(
+                icon = if (imeAction == ImeAction.Search) GsIcons.Search else GsIcons.ArrowUp,
+                contentDescription = if (imeAction == ImeAction.Search) "Search" else "Send",
+                onClick = {
+                    if (canCommit) {
+                        if (imeAction == ImeAction.Search) keyboard?.hide()
+                        onSend(value.trim())
+                    }
+                },
+                enabled = enabled && canCommit,
+                modifier = Modifier.padding(end = 4.dp),
+            )
         },
         minLines = minLines,
         maxLines = maxLines
@@ -556,8 +560,9 @@ fun GsQuickActionTile(
     ) {
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier.size(56.dp).kineticPress(interaction),
+            color = Color.Transparent,
+            modifier = Modifier.size(56.dp).kineticPress(interaction)
+                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(18.dp)),
             onClick = onClick,
             interactionSource = interaction
         ) {
