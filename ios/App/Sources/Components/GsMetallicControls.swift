@@ -7,6 +7,7 @@ struct GsMetallicBadge: View {
     let label: String
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         MetalBadge(
@@ -18,7 +19,7 @@ struct GsMetallicBadge: View {
             metalOpacity: 0.82,
             glow: 0.18,
             textColor: Color(red: 0.22, green: 0.26, blue: 0.30),
-            paused: settings.animationReduced || reduceMotion
+            paused: settings.animationReduced || settings.reduceMotion || reduceMotion || scenePhase != .active
         )
         .accessibilityLabel(label.uppercased() == "PRO" ? "Nexly Pro" : label)
     }
@@ -30,6 +31,7 @@ struct GsMetallicAutoControl: View {
     @Binding var isOn: Bool
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Button(action: toggle) {
@@ -39,7 +41,7 @@ struct GsMetallicAutoControl: View {
                 theme: .auto,
                 strength: 0.88,
                 innerShadow: true,
-                paused: settings.animationReduced || reduceMotion,
+                paused: settings.animationReduced || settings.reduceMotion || reduceMotion || scenePhase != .active,
                 tilt: false,
                 source: .none
             ) {

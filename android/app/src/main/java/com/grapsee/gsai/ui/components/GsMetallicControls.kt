@@ -26,7 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsFonts
@@ -636,9 +641,10 @@ private data class CpuColor(val r: Float, val g: Float, val b: Float, val a: Flo
 
 private fun Modifier.gsLiquidMetal(
     renderer: GsLiquidMetalRenderer,
-    time: Float,
+    time: State<Float>,
     density: Float,
     darkTheme: Boolean,
+    phaseOffset: Float = 0f,
 ): Modifier = drawBehind {
     val radius = min(size.width, size.height) * 0.5f
     renderer.draw(
@@ -646,7 +652,9 @@ private fun Modifier.gsLiquidMetal(
         width = size.width,
         height = size.height,
         radius = radius,
-        time = time,
+        // Draw-phase read: a decorative clock must not recompose the row,
+        // its text, or the parent composer on every frame.
+        time = time.value + phaseOffset,
         density = density,
         darkTheme = darkTheme,
     )
@@ -665,19 +673,42 @@ private fun Modifier.gsLiquidMetal(
     )
 }
 
+/** A native shader is decorative; it owns no clock or sensors off-screen in
+ * the activity lifecycle, or while motion is reduced. */
 @Composable
-private fun rememberMetalTime(): Float {
-    val elapsed by rememberInfiniteTransition(label = "gsLiquidMetalClock").animateFloat(
-        initialValue = 0f,
-        targetValue = 36f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 36_000, easing = LinearEasing),
-        ),
-        label = "gsLiquidMetalTime",
-    )
-    // Honor the shared motion gate: freeze at a deterministic sample when the
-    // reader requested reduced motion rather than merely slowing the material.
-    return if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion || !ValueAnimator.areAnimatorsEnabled()) 0f else elapsed
+internal fun rememberGsMetalMotionActive(): Boolean {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val resumed = remember(lifecycle) {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            resumed.value = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        resumed.value = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    return resumed.value && !SettingsStore.reduceAnimations &&
+        !SettingsStore.reduceMotion && ValueAnimator.areAnimatorsEnabled()
+}
+
+@Composable
+private fun rememberMetalTime(): State<Float> {
+    // Do not instantiate an infinite transition just to discard its value.
+    // Removing the active branch cancels the clock when the app is inactive.
+    return if (rememberGsMetalMotionActive()) {
+        rememberInfiniteTransition(label = "gsLiquidMetalClock").animateFloat(
+            initialValue = 0f,
+            targetValue = 36f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 36_000, easing = LinearEasing),
+            ),
+            label = "gsLiquidMetalTime",
+        )
+    } else {
+        remember { mutableStateOf(0f) }
+    }
 }
 
 /** Metallic pill, backed by the manual Android port of MetalFx's silver preset. */
@@ -736,7 +767,7 @@ fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(14.dp)
                 .clip(CircleShape)
-                .gsLiquidMetal(checkboxRenderer, time + 1.6f, density, darkTheme),
+                .gsLiquidMetal(checkboxRenderer, time, density, darkTheme, phaseOffset = 1.6f),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) {
