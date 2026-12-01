@@ -135,25 +135,20 @@ struct SavedLibraryView: View {
                 Text(label)
                     .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 12,
                                   relativeTo: .caption))
-                    .foregroundStyle(selected ? ExplorePalette.peachDeep : Aero.textSecondary)
+                    .foregroundStyle(selected ? Aero.onAccent : Aero.text)
                 Text("\(count)")
                     .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
-                    .foregroundStyle(selected ? ExplorePalette.peachDeep : Aero.textTertiary)
+                    .foregroundStyle(selected ? Aero.onAccent : Aero.textSecondary)
             }
             .padding(.horizontal, 11)
-            .padding(.vertical, 6)
-            .background(
-                Capsule().fill(selected
-                               ? ExplorePalette.peach.opacity(0.18)
-                               : Aero.glassSurface.opacity(0.55))
-            )
-            .overlay(
-                Capsule().strokeBorder(
-                    selected ? ExplorePalette.peach.opacity(0.45) : .white.opacity(0.45),
-                    lineWidth: 1)
-            )
+            .frame(minHeight: 44)
+            .background {
+                if selected { Capsule().fill(Aero.accent) }
+                else { Color.clear.gsCapsuleGlass(.compactControl) }
+            }
+            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel("\(label), \(count)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

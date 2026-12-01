@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +70,12 @@ private val travelIdeas = listOf(
  */
 @Composable
 fun TravelAgentScreen(onBack: () -> Unit, onSendToChat: (String) -> Unit) {
-    var brief by remember { mutableStateOf("") }
+    var brief by rememberSaveable { mutableStateOf("") }
+    fun sendBrief() {
+        onSendToChat(brief.trim().ifBlank {
+            "Help me plan a thoughtful trip. Ask me where, when, who's coming and the budget."
+        })
+    }
 
     RefPage(
         title = "Travel agent",
@@ -111,21 +118,13 @@ fun TravelAgentScreen(onBack: () -> Unit, onSendToChat: (String) -> Unit) {
             singleLine = false,
             minLines = 3,
             imeAction = ImeAction.Done,
-            onDone = {
-                val prompt = brief.trim().ifBlank { "Help me plan a thoughtful trip." }
-                onSendToChat(prompt)
-            }
+            onDone = ::sendBrief
         )
         Spacer(Modifier.height(10.dp))
         RefPrimaryButton(
             label = "Plan with GS",
             icon = GsIcons.ArrowUp,
-            onClick = {
-                val prompt = brief.trim().ifBlank {
-                    "Help me plan a thoughtful trip. Ask me where, when, who's coming and the budget."
-                }
-                onSendToChat(prompt)
-            }
+            onClick = ::sendBrief
         )
 
         Spacer(Modifier.height(22.dp))
@@ -167,6 +166,7 @@ private fun IdeaRow(idea: TravelIdea, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 62.dp)
+            .kineticPress()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -188,8 +188,8 @@ private fun IdeaRow(idea: TravelIdea, onClick: () -> Unit) {
         Icon(
             GsIcons.ChevronRight,
             contentDescription = null,
-            tint = GsTheme.colors.textTertiary,
-            modifier = Modifier.size(18.dp)
+            tint = GsTheme.colors.textSecondary,
+            modifier = Modifier.size(20.dp)
         )
     }
 }

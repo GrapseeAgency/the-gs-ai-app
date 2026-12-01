@@ -33,6 +33,7 @@ import com.grapsee.gsai.data.local.SavedItemEntity
 import com.grapsee.gsai.di.ServiceLocator
 import com.grapsee.gsai.ui.components.GsConfirmDialog
 import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsWellTone
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefGroupHeader
@@ -212,16 +213,15 @@ private fun KindBadge(kind: String) {
     val colors = GsTheme.colors
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(colors.accentSoft.copy(alpha = 0.55f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(999.dp))
+            .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             libraryGlyph(kind),
             contentDescription = null,
-            tint = colors.accent,
-            modifier = Modifier.size(11.dp),
+            tint = colors.accentStrong,
+            modifier = Modifier.size(15.dp),
         )
         Spacer(Modifier.width(4.dp))
         Text(
@@ -229,7 +229,7 @@ private fun KindBadge(kind: String) {
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
-            color = colors.accent,
+            color = colors.textPrimary,
         )
     }
 }

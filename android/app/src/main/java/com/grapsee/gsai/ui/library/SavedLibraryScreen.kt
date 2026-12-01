@@ -3,6 +3,11 @@ package com.grapsee.gsai.ui.library
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -274,7 +279,8 @@ private fun FacetRow(
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             FacetChip(
@@ -306,10 +312,12 @@ private fun FacetChip(
     val colors = GsTheme.colors
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) colors.accentSoft else colors.glassSurface)
-            .clickable(role = Role.Tab, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .heightIn(min = 44.dp)
+            .kineticPress()
+            .then(if (selected) Modifier.background(colors.accent, RoundedCornerShape(999.dp))
+                else Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)))
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -317,14 +325,14 @@ private fun FacetChip(
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             fontFamily = GsFonts.Product,
-            color = if (selected) colors.accent else colors.textSecondary,
+            color = if (selected) colors.onAccent else colors.textPrimary,
         )
         Spacer(Modifier.width(4.dp))
         Text(
             count.toString(),
             fontSize = 10.sp,
             fontFamily = GsFonts.Product,
-            color = if (selected) colors.accent else colors.textTertiary,
+            color = if (selected) colors.onAccent else colors.textSecondary,
         )
     }
 }

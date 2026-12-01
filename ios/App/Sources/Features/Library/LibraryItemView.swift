@@ -165,14 +165,14 @@ struct LibraryItemView: View {
 
     private func kindBadge(_ kind: String) -> some View {
         HStack(spacing: 4) {
-            NexlyGlyph(name: SavedLibraryModel.glyph(kind), size: 11, color: ExplorePalette.peachDeep)
+            NexlyGlyph(name: SavedLibraryModel.glyph(kind), size: 15, color: Aero.accentStrong)
             Text(SavedLibraryModel.kindLabel(kind))
                 .font(.custom(Aero.productName(.medium), size: 11, relativeTo: .caption2))
-                .foregroundStyle(ExplorePalette.peachDeep)
+                .foregroundStyle(Aero.text)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(ExplorePalette.peach.opacity(0.18)))
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .gsCapsuleGlass(.inlineLabel)
     }
 
     /// The row was deleted on another screen, or the link is stale. Say so —
