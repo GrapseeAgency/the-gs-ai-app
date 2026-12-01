@@ -262,7 +262,9 @@ struct AttachmentChip: View {
             if draft.kind == .audio, let localURL = draft.localURL {
                 AttachmentAudioPlayer(url: localURL)
             }
-            if !visual || draft.phase == .failed { actions.frame(maxWidth: .infinity, alignment: .trailing) }
+            if !visual || draft.phase == .failed {
+                actions.frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .frame(width: visual ? 160 : 224, alignment: .leading)
         .padding(8)
@@ -337,16 +339,18 @@ struct AttachmentChip: View {
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Retry attachment upload")
             }
-            Button(action: onRemove) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+            if !visual {
+                Button(action: onRemove) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Aero.text)
+                        .frame(width: 44, height: 44)
+                        .gsCapsuleGlass(.compactControl)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(KineticPressStyle())
+                .accessibilityLabel("Remove attachment \(draft.displayName)")
             }
-            .buttonStyle(KineticPressStyle())
-            .accessibilityLabel("Remove attachment \(draft.displayName)")
         }
     }
 }
@@ -388,14 +392,18 @@ private struct MessageAttachmentPreview: View {
         previewContent
             .frame(maxWidth: visual ? 208 : 248, alignment: .leading)
             .padding(10)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Aero.elevatedSurface.opacity(0.72)))
-            .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: Aero.outline)
+            .gsGlass(.cardLight, corner: 20)
             .quickLookPreview($previewURL)
             .accessibilityLabel("Preview \(attachment.displayName), \(AttachmentRules.humanBytes(attachment.byteSize))")
             .task(id: "\(attachment.id):\(attempt)") {
                 failed = false
-                do { localURL = try await AttachmentStore.shared.previewURL(for: attachment) }
-                catch { if !Task.isCancelled { failed = true } }
+                do {
+                    let resolved = try await AttachmentStore.shared.previewURL(for: attachment)
+                    guard !Task.isCancelled else { return }
+                    localURL = resolved
+                } catch {
+                    if !Task.isCancelled { failed = true }
+                }
             }
     }
 
@@ -407,22 +415,39 @@ private struct MessageAttachmentPreview: View {
                     AttachmentThumb(kind: kind, localURL: localURL, size: 208)
                         .overlay {
                             if kind == .video {
-                                Image(systemName: "play.circle.fill")
-                                    .font(.system(size: 32)).foregroundStyle(.white)
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 40, height: 40)
+                                    .background(Circle().fill(.black.opacity(0.68)))
+                                    .accessibilityHidden(true)
                             }
                         }
                     details
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KineticPressStyle())
+            .disabled(localURL == nil && !failed)
         } else if kind == .audio {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     AttachmentThumb(kind: kind, localURL: localURL, size: 64)
                     details
                 }
-                if let localURL { AttachmentAudioPlayer(url: localURL) }
+                if let localURL {
+                    AttachmentAudioPlayer(url: localURL).id(localURL)
+                } else if failed {
+                    Button(action: openPreview) {
+                        Label("Retry preview", systemImage: "arrow.clockwise")
+                            .font(Aero.label())
+                            .foregroundStyle(Aero.text)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .gsCapsuleGlass(.compactControl)
+                    }
+                    .buttonStyle(KineticPressStyle())
+                }
             }
         } else {
             Button(action: openPreview) {
@@ -485,7 +510,7 @@ private struct AttachmentAudioPlayer: View {
                 .disabled(player == nil || failed)
                 .accessibilityLabel(isPlaying ? "Pause audio" : "Play audio")
 
-                Slider(value: $position, in: 0...max(duration, 1), onEditingChanged: { editing in
+                Slider(value: $position, in: 0...max(duration, 0.001), onEditingChanged: { editing in
                     isScrubbing = editing
                     if !editing { player?.currentTime = min(position, duration) }
                 })
@@ -507,6 +532,12 @@ private struct AttachmentAudioPlayer: View {
         .padding(.vertical, 5)
         .gsGlass(.cardLight, corner: 13)
         .task(id: url) {
+            player?.stop()
+            player = nil
+            isPlaying = false
+            position = 0
+            duration = 0
+            failed = false
             do {
                 let audio = try AVAudioPlayer(contentsOf: url)
                 audio.prepareToPlay()
@@ -549,6 +580,7 @@ private struct AttachmentAudioPlayer: View {
         } else {
             if player.currentTime >= duration { player.currentTime = 0; position = 0 }
             isPlaying = player.play()
+            if !isPlaying { failed = true }
         }
     }
 
