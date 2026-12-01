@@ -805,8 +805,11 @@ struct NexlyGlyph: View {
 
     var body: some View {
         Text(NexlyIcons.glyph(name))
-            .font(.custom(NexlyIcons.family, size: size))
+            // A fixed optical glyph is drawn inside a fixed-size control.
+            // Scale the surrounding text/target, not the private-use font.
+            .font(.custom(NexlyIcons.family, fixedSize: size))
             .foregroundColor(color)
+            .lineLimit(1)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }

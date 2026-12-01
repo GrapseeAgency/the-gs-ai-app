@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -589,6 +591,8 @@ fun GsChoiceDialog(
                                 }
                             )
                             .clickable(role = Role.Button) { onSelect(option) }
+                            .semantics { selected = option.selected }
+                            .heightIn(min = 52.dp)
                             .padding(horizontal = 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -596,17 +600,15 @@ fun GsChoiceDialog(
                             RefGlyphWell(glyph = option.glyph, tone = option.tone, size = 30.dp)
                         } else {
                             Box(
-                                Modifier
-                                    .size(30.dp)
-                                    .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp))
-                                    .background(colors.accent.copy(alpha = 0.10f), RoundedCornerShape(10.dp)),
+                                Modifier.size(30.dp)
+                                    .gsGlass(GsGlassRole.CardLight, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    GsIcons.Check,
+                                    if (option.selected) GsIcons.Check else GsIcons.Circle,
                                     contentDescription = null,
-                                    tint = colors.accentStrong,
-                                    modifier = Modifier.size(16.dp)
+                                    tint = if (option.selected) colors.accentStrong else colors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -631,9 +633,9 @@ fun GsChoiceDialog(
                         if (option.selected) {
                             Icon(
                                 GsIcons.CheckCircle2,
-                                contentDescription = "Selected",
+                                contentDescription = null,
                                 tint = colors.accentStrong,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

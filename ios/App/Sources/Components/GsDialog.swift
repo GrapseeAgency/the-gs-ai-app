@@ -221,13 +221,12 @@ struct GsChoiceDialog: View {
                                     if let glyph = option.glyph {
                                         GsWellTile(glyph: glyph, tone: option.tone, size: 30)
                                     } else {
-                                        ZStack {
-                                            RoundedRectangle(cornerRadius: 10)
-                                                .fill(Aero.accent.opacity(0.10))
-                                            NexlyGlyph(name: "check", size: 16, color: Aero.accentStrong)
-                                        }
-                                        .frame(width: 30, height: 30)
-                                        .gsGlass(.cardLight, corner: 10)
+                                        Image(systemName: option.selected ? "checkmark" : "circle")
+                                            .font(.system(size: 18, weight: .medium))
+                                            .foregroundStyle(option.selected ? Aero.accentStrong : Aero.textSecondary)
+                                            .frame(width: 30, height: 30)
+                                            .gsCapsuleGlass(.cardLight)
+                                            .accessibilityHidden(true)
                                     }
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(option.label)
@@ -249,12 +248,14 @@ struct GsChoiceDialog: View {
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 9)
+                                .frame(minHeight: 52)
                                 .background(
                                     RoundedRectangle(cornerRadius: 14)
                                         .fill(option.selected ? Aero.accent.opacity(0.10) : .clear)
                                 )
+                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(KineticPressStyle())
                             .accessibilityAddTraits(option.selected ? .isSelected : [])
                         }
                     }

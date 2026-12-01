@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -607,20 +609,27 @@ fun NexlyGlyph(
 ) {
     val context = LocalContext.current
     remember(context) { NexlyIcons.ensureLoaded(context.applicationContext) }
-    val glyph = remember(name) { NexlyIcons.glyph(name) }
+    val glyph = remember(name, context) { NexlyIcons.glyph(name) }
+    // This is a drawn icon, not text. Match its font metrics to the actual
+    // dp box even when the reader uses a large system text scale. The parent
+    // control supplies the real action label, never the private-use character.
+    val opticalSize = with(LocalDensity.current) { size.toSp() }
     Text(
         text = glyph,
         modifier = modifier
             .size(size)
-            .wrapContentSize(Alignment.Center),
+            .wrapContentSize(Alignment.Center)
+            .clearAndSetSemantics {},
         style = TextStyle(
             fontFamily = NexlyIcons.family,
-            fontSize = size.value.sp,
-            lineHeight = (size.value * 1.02f).sp,
+            fontSize = opticalSize,
+            lineHeight = opticalSize,
             color = color,
-            fontWeight = FontWeight.Normal
+            fontWeight = FontWeight.Normal,
+            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
         ),
         textAlign = TextAlign.Center,
+        softWrap = false,
         maxLines = 1
     )
 }
