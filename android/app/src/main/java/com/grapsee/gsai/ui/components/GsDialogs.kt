@@ -550,7 +550,7 @@ fun GsChoiceDialog(
                 Box(
                     Modifier
                         .size(44.dp)
-                        .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                        .gsGlass(GsGlassRole.CompactControl, CircleShape)
                         .clickable(role = Role.Button, onClickLabel = "Close", onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {

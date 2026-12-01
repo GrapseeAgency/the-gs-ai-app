@@ -126,7 +126,7 @@ fun GsComposerAction(
                 modifier = Modifier
                     .matchParentSize()
                     .alpha(1f - morph)
-                    .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                    .gsGlass(GsGlassRole.CompactControl, CircleShape)
             )
         }
         // --- the mic, leaving ------------------------------------------------

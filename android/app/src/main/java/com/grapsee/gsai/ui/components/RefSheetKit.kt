@@ -565,7 +565,7 @@ fun RefSheetPillButton(
     val colors = GsTheme.colors
     Row(
         modifier = modifier
-            .gsGlass(GsGlassRole.Elevated, RoundedCornerShape(999.dp), metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -631,7 +631,7 @@ fun RefHeaderAction(
     Box(
         modifier = modifier
             .size(44.dp)
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -646,7 +646,7 @@ fun RefDotsButton(onClick: () -> Unit, label: String, modifier: Modifier = Modif
     Box(
         modifier = modifier
             .size(32.dp)
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

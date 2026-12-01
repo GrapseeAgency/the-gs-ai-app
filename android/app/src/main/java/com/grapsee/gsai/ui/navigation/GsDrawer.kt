@@ -375,7 +375,7 @@ private fun DrawerHeader(onClose: () -> Unit) {
             modifier = Modifier
                 .size(DrawerMetrics.closeHit)
                 .testTag("drawer-close")
-                .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

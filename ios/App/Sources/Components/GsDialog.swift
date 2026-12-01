@@ -200,7 +200,7 @@ struct GsChoiceDialog: View {
                     Button(action: onDismiss) {
                         NexlyGlyph(name: "x", size: 19, color: Aero.text)
                             .frame(width: 44, height: 44)
-                            .gsCapsuleGlass(.elevated, metalEdge: true)
+                            .gsCapsuleGlass(.compactControl)
                             .contentShape(Circle())
                     }
                     .buttonStyle(KineticPressStyle())

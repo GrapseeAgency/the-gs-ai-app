@@ -93,7 +93,7 @@ struct GsSheetPage<Content: View>: View {
                 Button(action: onBack) {
                     NexlyGlyph(name: "chevron-left", size: 20, color: Aero.text)
                         .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.elevated, metalEdge: true)
+                        .gsCapsuleGlass(.compactControl)
                         .contentShape(Circle())
                 }
                 .buttonStyle(KineticPressStyle())
@@ -239,7 +239,7 @@ struct GsHeaderAction: View {
         Button(action: action) {
             NexlyGlyph(name: glyph, size: 19, color: Aero.text)
                 .frame(width: 44, height: 44)
-                .gsCapsuleGlass(.elevated, metalEdge: true)
+                .gsCapsuleGlass(.compactControl)
                 .contentShape(Circle())
         }
         .buttonStyle(KineticPressStyle())
@@ -256,7 +256,7 @@ struct GsDotsButton: View {
         Button(action: action) {
             NexlyGlyph(name: "dots", size: 17, color: Aero.text)
                 .frame(width: 32, height: 32)
-                .gsCapsuleGlass(.elevated, metalEdge: true)
+                .gsCapsuleGlass(.compactControl)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -579,7 +579,7 @@ struct GsSheetPillButton: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .gsCapsuleGlass(.elevated, metalEdge: true)
+            .gsCapsuleGlass(.compactControl)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)

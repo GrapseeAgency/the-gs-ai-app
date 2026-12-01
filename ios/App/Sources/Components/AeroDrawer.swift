@@ -244,7 +244,7 @@ struct AeroDrawer: View {
                 GsIconView(GsIcons.x, size: DrawerMetrics.closeGlyph, color: Aero.text)
                     .frame(width: DrawerMetrics.closeHit,
                            height: DrawerMetrics.closeHit)
-                    .gsCapsuleGlass(.elevated, metalEdge: true)
+                    .gsCapsuleGlass(.compactControl)
                     .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())
@@ -531,7 +531,7 @@ struct AeroDrawer: View {
             } label: {
                 GsIconView(GsIcons.settings, size: DrawerMetrics.gearGlyph, color: Aero.textSecondary)
                     .frame(width: DrawerMetrics.gear, height: DrawerMetrics.gear)
-                    .gsCapsuleGlass(.elevated, metalEdge: true)
+                    .gsCapsuleGlass(.compactControl)
                     .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())

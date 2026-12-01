@@ -181,7 +181,7 @@ fun RefIconButton(
         modifier = Modifier
             .size(44.dp)
             .kineticPress()
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

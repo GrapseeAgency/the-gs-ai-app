@@ -327,7 +327,7 @@ fun DrawerFooter(
             modifier = Modifier
                 .size(DrawerMetrics.gear)
                 .testTag("drawer-settings")
-                .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

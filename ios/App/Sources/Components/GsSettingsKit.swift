@@ -89,7 +89,7 @@ struct GsSettingsHeader: View {
                 Button(action: onBack) {
                     NexlyGlyph(name: backGlyph, size: 20, color: Aero.text)
                         .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.elevated, metalEdge: true)
+                        .gsCapsuleGlass(.compactControl)
                         .contentShape(Circle())
                 }
                 .buttonStyle(KineticPressStyle())
