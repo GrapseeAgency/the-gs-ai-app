@@ -93,30 +93,8 @@ class ChatDefectProbeTest {
                         fontSize = 11.sp,
                         color = GsTheme.colors.textTertiary
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        TurnActionIcon("copy", "Copy") {}
-                        TurnActionIcon("refresh", "Regenerate", onClick = {})
-                        TurnActionIcon("volume", "Read aloud", onClick = {})
-                        TurnActionIcon("share-3", "Share", onClick = {})
-                        Spacer(Modifier.width(2.dp))
-                        TurnVerdict(verdict = null, onVerdict = {}, modifier = Modifier.weight(1f))
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        TurnActionIcon("copy", "Copy") {}
-                        TurnActionIcon("refresh", "Regenerate", onClick = {})
-                        TurnActionIcon("volume", "Read aloud", onClick = {})
-                        TurnActionIcon("share-3", "Share", onClick = {})
-                        Spacer(Modifier.width(2.dp))
-                        TurnVerdict(verdict = "up", onVerdict = {}, modifier = Modifier.weight(1f))
-                    }
+                    TurnFooter("10:41", null, false, {}, {}, {}, {}, {})
+                    TurnFooter("10:41", "up", false, {}, {}, {}, {}, {})
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "composer:",

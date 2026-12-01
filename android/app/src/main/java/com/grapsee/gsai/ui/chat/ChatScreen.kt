@@ -41,6 +41,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -187,6 +188,8 @@ import com.grapsee.gsai.ui.theme.GsEase
 import com.grapsee.gsai.ui.theme.messageAppear
 import com.grapsee.gsai.ui.icons.GsIcons
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -3133,33 +3136,16 @@ internal fun AssistantMessage(
                     // controls that started somewhere else again. Three elements,
                     // three alignments, no relationship. They share a baseline now.
                     Spacer(Modifier.height(7.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        TurnActionIcon("copy", "Copy") { onCopy(message.content) }
-                        TurnActionIcon("refresh", "Regenerate", onClick = onRegenerate)
-                        TurnActionIcon(
-                            if (isSpeaking) "volume-off" else "volume",
-                            if (isSpeaking) "Stop reading" else "Read aloud",
-                            active = isSpeaking,
-                            onClick = onReadAloud,
-                        )
-                        TurnActionIcon("share-3", "Share", onClick = onShare)
-                        Spacer(Modifier.weight(1f))
-                        if (stamp.isNotEmpty()) {
-                            Text(
-                                text = stamp,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = GsTheme.colors.textTertiary,
-                            )
-                        }
-                        TurnVerdict(
-                            verdict = message.feedback,
-                            onVerdict = onFeedback,
-                        )
-                    }
+                    TurnFooter(
+                        stamp = stamp,
+                        verdict = message.feedback,
+                        isSpeaking = isSpeaking,
+                        onCopy = { onCopy(message.content) },
+                        onRegenerate = onRegenerate,
+                        onReadAloud = onReadAloud,
+                        onShare = onShare,
+                        onFeedback = onFeedback,
+                    )
                 } else {
                     // A PLAN turn keeps its own footer (the timetable card ends
                     // the answer), so the four action discs stay away — but the
@@ -3514,13 +3500,63 @@ private fun BubbleAction(icon: ImageVector, label: String, onClick: () -> Unit) 
     }
 }
 
-/**
- * One action on a settled assistant turn: a 30dp glass disc holding a single
- * thin-stroke glyph. The four of them (copy, regenerate, read aloud, share)
- * replace the labelled pills — an answer should end in a whisper of tools, not
- * a toolbar of words. The verb survives as the accessibility label, the
- * onClickLabel and the long-press menu; the eye gets an icon.
- */
+/** A settled turn keeps all six real controls reachable. On narrow phones or
+ * at enlarged text sizes, move the timestamp and feedback to their own row
+ * instead of shrinking or overlapping adjacent touch targets. */
+@Composable
+internal fun TurnFooter(
+    stamp: String,
+    verdict: String?,
+    isSpeaking: Boolean,
+    onCopy: () -> Unit,
+    onRegenerate: () -> Unit,
+    onReadAloud: () -> Unit,
+    onShare: () -> Unit,
+    onFeedback: (String?) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 448.dp && LocalDensity.current.fontScale <= 1.15f
+        val actions: @Composable () -> Unit = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                TurnActionIcon("copy", "Copy", onClick = onCopy)
+                TurnActionIcon("refresh", "Regenerate", onClick = onRegenerate)
+                TurnActionIcon(
+                    if (isSpeaking) "volume-off" else "volume",
+                    if (isSpeaking) "Stop reading" else "Read aloud",
+                    active = isSpeaking,
+                    onClick = onReadAloud,
+                )
+                TurnActionIcon("share-3", "Share", onClick = onShare)
+            }
+        }
+        val metadata: @Composable () -> Unit = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                if (stamp.isNotEmpty()) {
+                    Text(stamp, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = GsTheme.colors.textTertiary, maxLines = 1)
+                }
+                TurnVerdict(verdict = verdict, onVerdict = onFeedback)
+            }
+        }
+        if (wide) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                actions()
+                Spacer(Modifier.weight(1f))
+                metadata()
+            }
+        } else {
+            Column(Modifier.fillMaxWidth()) {
+                actions()
+                Box(Modifier.align(Alignment.End)) { metadata() }
+            }
+        }
+    }
+}
+
+/** A compact visible disc, with a separate non-overlapping 44dp hit target. */
 @Composable
 internal fun TurnActionIcon(
     glyph: String,
@@ -3531,19 +3567,20 @@ internal fun TurnActionIcon(
     val colors = GsTheme.colors
     Box(
         modifier = Modifier
-            .size(30.dp)
+            .size(44.dp)
             .kineticPress()
-            // The material owns its clip; clipping first cuts off its shadow.
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        NexlyGlyph(
-            name = glyph,
-            size = 17.dp,
-            color = if (active) colors.accentStrong else colors.textSecondary,
-        )
+        Box(Modifier.size(32.dp).gsGlass(GsGlassRole.CompactControl, CircleShape),
+            contentAlignment = Alignment.Center) {
+            NexlyGlyph(
+                name = glyph,
+                size = 18.dp,
+                color = if (active) colors.accentStrong else colors.textPrimary,
+            )
+        }
     }
 }
 
@@ -3580,9 +3617,12 @@ internal fun TurnVerdict(
                 else -> "Helpful?"
             },
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-            color = colors.textTertiary,
+            color = colors.textSecondary,
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.width(7.dp))
+        Spacer(Modifier.width(4.dp))
         VerdictThumb(
             glyph = "thumb-up",
             label = if (verdict == "up") "Remove helpful vote" else "This answer was helpful",
@@ -3608,7 +3648,7 @@ private fun VerdictThumb(
 ) {
     val colors = GsTheme.colors
     val tint by animateColorAsState(
-        targetValue = if (active) colors.accentStrong else colors.textTertiary,
+        targetValue = if (active) colors.accentStrong else colors.textPrimary,
         animationSpec = GsEase.state(),
         label = "verdictTint",
     )
@@ -3619,18 +3659,31 @@ private fun VerdictThumb(
     )
     Box(
         modifier = Modifier
-            .size(28.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .size(44.dp)
             .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
+            .semantics {
+                contentDescription = label
+                selected = active
+            },
         contentAlignment = Alignment.Center,
     ) {
-        NexlyGlyph(name = glyph, size = 16.dp, color = tint)
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = !active)
+                .then(if (active) Modifier
+                    .background(colors.accentSoft.copy(alpha = 0.60f), CircleShape)
+                    .border(1.dp, colors.accentStrong.copy(alpha = 0.65f), CircleShape)
+                    else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            NexlyGlyph(name = glyph, size = 18.dp, color = tint)
+        }
     }
 }
 

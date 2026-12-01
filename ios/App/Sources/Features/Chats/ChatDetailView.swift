@@ -1528,21 +1528,25 @@ struct MessageBubble: View, Equatable {
                 }
                 .gsReflectiveContextMenu { bubbleMenu }
 
-                // The reference footer: a timestamp, then a quiet action-chip row.
-                // Each chip calls the same real handler the long-press menu carries.
-                if !message.isStreaming && !hasPlan {
-                    HStack(alignment: .center, spacing: 6) {
-                        assistantActionChips
-                        Spacer(minLength: 0)
-                        if let stamp = timeLabel(message.createdAt) {
-                            Text(stamp)
-                                .font(.system(size: 10.5, weight: .regular))
-                                .foregroundStyle(Aero.textMuted.opacity(0.85))
-                                .padding(.trailing, 2)
+                // On compact phones, keep the action and feedback rows separate
+                // instead of reducing their hit targets or hiding the timestamp.
+                if !message.isStreaming {
+                    if hasPlan {
+                        verdictRow.frame(maxWidth: .infinity, alignment: .trailing)
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                assistantActionChips
+                                Spacer(minLength: 6)
+                                footerMetadata.fixedSize(horizontal: true, vertical: false)
+                            }
+                            VStack(alignment: .leading, spacing: 0) {
+                                assistantActionChips
+                                footerMetadata.frame(maxWidth: .infinity, alignment: .trailing)
+                            }
                         }
-                        verdictRow
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.trailing, 2)
                 }
             }
         }
@@ -1673,8 +1677,20 @@ struct MessageBubble: View, Equatable {
     /// words that read as a menu bar and competed with the answer itself. Four
     /// quiet glass discs say the same thing at a quarter of the visual weight —
     /// the words survive as the accessibility label and the long-press menu.
-    private var assistantActionChips: some View {
+    private var footerMetadata: some View {
         HStack(spacing: 6) {
+            if let stamp = timeLabel(message.createdAt) {
+                Text(stamp)
+                    .font(Aero.metadata())
+                    .foregroundStyle(Aero.textMuted)
+                    .lineLimit(1)
+            }
+            verdictRow
+        }
+    }
+
+    private var assistantActionChips: some View {
+        HStack(spacing: 4) {
             actionChip(GsIcons.copy, "Copy") { copyAndConfirm(message.content) }
             actionChip(GsIcons.refreshCw, "Regenerate", action: onRegenerate)
             actionChip(isSpeaking ? GsIcons.volumeX : GsIcons.volume2,
@@ -1706,9 +1722,9 @@ struct MessageBubble: View, Equatable {
         if message.serverId != nil {
             HStack(spacing: 4) {
                 Text(verdictCaption)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Aero.textMuted)
-                    .lineLimit(1)
+                    .font(Aero.metadata())
+                    .foregroundStyle(Aero.textSecondary)
+                    .lineLimit(2)
                 verdictChip(GsIcons.thumbsUp, "Helpful", value: "up")
                 verdictChip(GsIcons.thumbsDown, "Not helpful", value: "down")
             }
@@ -1731,32 +1747,30 @@ struct MessageBubble: View, Equatable {
             // cannot take back is a trap, and the server accepts "" for that.
             onFeedback(active ? nil : value)
         } label: {
-            Image(uiImage: GsMenuGlyph.image(icon, side: 16))
-                .resizable().scaledToFit().frame(width: 16, height: 16)
-                .foregroundStyle(active ? Aero.accent : Aero.text.opacity(0.72))
-                .frame(width: 28, height: 28)
-                .background {
+            GsIconView(icon, size: 18, color: active ? Aero.accentStrong : Aero.text)
+                .frame(width: 32, height: 32)
+                .gsCapsuleGlass(.compactControl, metalEdge: !active)
+                .overlay {
                     if active {
-                        Circle().fill(Aero.accent.opacity(0.16))
-                            .gsArgentComponentBorder(Circle(),
-                                fallback: Aero.accent.opacity(0.45), preserveBorder: true)
-                    } else {
-                        Color.clear.gsCapsuleGlass(.compactControl)
+                        Circle().strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
-                .contentShape(Circle())
-                .accessibilityLabel(active ? "\(title), selected" : title)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel(title)
+                .accessibilityAddTraits(active ? .isSelected : [])
         }
         .buttonStyle(KineticPressStyle())
     }
 
     private func chipLabel(_ icon: GsIconPaths, _ title: String) -> some View {
-        Image(uiImage: GsMenuGlyph.image(icon, side: 17))
-            .resizable().scaledToFit().frame(width: 17, height: 17)
-            .foregroundStyle(Aero.text.opacity(0.78))
-            .frame(width: 30, height: 30)
+        GsIconView(icon, size: 18, color: Aero.text)
+            .frame(width: 32, height: 32)
             .gsCapsuleGlass(.compactControl)
-            .contentShape(Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
             .accessibilityLabel(title)
     }
 }
