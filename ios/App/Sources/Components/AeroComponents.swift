@@ -623,7 +623,7 @@ struct AeroIconButton: View {
                 .frame(width: 44, height: 44)
                 .background {
                     if usesGlass {
-                        Color.clear.gsCapsuleGlass(.elevated, metalEdge: true)
+                        Color.clear.gsCapsuleGlass(.compactControl)
                     } else {
                         Circle().fill(backgroundFill)
                             .modifier(AeroOptionalBorder(shape: Circle(), border: variant == .secondary ? Aero.outline : nil, enabled: enabled))

@@ -177,7 +177,7 @@ struct NewChatView: View {
         Button(action: action) {
             NexlyGlyph(name: glyph, size: 18, color: Aero.text)
                 .frame(width: 36, height: 36)
-                .gsCapsuleGlass(.elevated, metalEdge: true)
+                .gsCapsuleGlass(.compactControl)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }

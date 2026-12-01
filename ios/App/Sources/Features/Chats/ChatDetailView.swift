@@ -653,7 +653,7 @@ struct ChatDetailView: View {
             } label: {
                 GsIconView(GsIcons.arrowDown, size: 20, color: Aero.text)
                     .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.elevated, metalEdge: true)
+                    .gsCapsuleGlass(.compactControl)
                     .contentShape(Circle())
                     .accessibilityLabel("Jump to latest")
             }
@@ -1741,7 +1741,7 @@ struct MessageBubble: View, Equatable {
                             .gsArgentComponentBorder(Circle(),
                                 fallback: Aero.accent.opacity(0.45), preserveBorder: true)
                     } else {
-                        Color.clear.gsCapsuleGlass(.elevated, metalEdge: true)
+                        Color.clear.gsCapsuleGlass(.compactControl)
                     }
                 }
                 .contentShape(Circle())
@@ -1755,7 +1755,7 @@ struct MessageBubble: View, Equatable {
             .resizable().scaledToFit().frame(width: 17, height: 17)
             .foregroundStyle(Aero.text.opacity(0.78))
             .frame(width: 30, height: 30)
-            .gsCapsuleGlass(.elevated, metalEdge: true)
+            .gsCapsuleGlass(.compactControl)
             .contentShape(Circle())
             .accessibilityLabel(title)
     }

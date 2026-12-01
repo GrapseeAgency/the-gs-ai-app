@@ -5,6 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArgentRimTest {
+    @Test fun compactGlassKeepsDepthWithoutPanelSizedShadows() {
+        val compact = GsGlassRole.CompactControl
+        assertTrue(compact.elevation < GsGlassRole.Elevated.elevation)
+        assertTrue(compact.elevation < GsGlassRole.FloatingControl.elevation)
+        assertTrue(compact.fillAlpha > GsGlassRole.FloatingControl.fillAlpha)
+        assertTrue(compact.rimStrength >= GsGlassRole.Elevated.rimStrength)
+    }
+
     @Test fun onlyComponentSizedSurfacesReceiveTheRim() {
         assertTrue(argentComponentSize(40f,40f))
         assertTrue(argentComponentSize(360f,96f))

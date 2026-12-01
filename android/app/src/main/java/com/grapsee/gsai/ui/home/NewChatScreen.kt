@@ -332,7 +332,7 @@ private fun CompanionHeader(onOpenMenu: () -> Unit) {
 private fun Modifier.gsGlassCircle(): Modifier = this
     // The measured material, not a white tint: the lit rim and the interior
     // luminance fall are what make a 36dp control read as glass at this size.
-    .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+    .gsGlass(GsGlassRole.CompactControl, CircleShape)
 
 // ---------------------------------------------------------------------------
 // Composer

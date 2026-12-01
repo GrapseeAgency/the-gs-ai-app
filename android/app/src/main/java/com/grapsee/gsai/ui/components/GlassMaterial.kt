@@ -100,6 +100,11 @@ enum class GsGlassRole(
     /** Popovers and cards lifted above other content. */
     Elevated(fillAlpha = 1f, veilingAlpha = 0.08f, rimStrength = 0.75f, elevation = 16.dp),
 
+    /** Small standalone controls need a visible glass body, not the 16–20dp
+     * shadow of a floating panel. A stronger veil and a static reflected rim
+     * keep the disc readable on a busy or flat background at native scale. */
+    CompactControl(fillAlpha = 0.86f, veilingAlpha = 0.10f, rimStrength = 1f, elevation = 5.dp),
+
     /** Floating tab bars, tool clusters, the send affordance. Same glass as the
      *  cards, brightest rim and the most lift — it has to look like it hovers.
      *
@@ -160,17 +165,18 @@ fun Modifier.gsGlass(
     return shadowMod
         .clip(shape)
         .drawWithCache {
-            val fill = colors.glassSurface
-            val rim = colors.glassHighlight
+            val opaqueControl = role == GsGlassRole.CompactControl && highContrast
+            val fill = if (opaqueControl) colors.raisedSurface.copy(alpha = 1f) else colors.glassSurface
+            val rim = if (opaqueControl) colors.textPrimary.copy(alpha = 0.85f) else colors.glassHighlight
 
             // 4. Interior luminance fall — lit at the top, deeper at the bottom.
             val body = Brush.verticalGradient(
                 0f to fill,
-                1f to fill.copy(alpha = fill.alpha * 0.82f),
+                1f to fill.copy(alpha = if (opaqueControl) 1f else fill.alpha * 0.82f),
             )
             // 2. In-scatter as a broad soft wash rather than a flat tint, so the
             //    lift concentrates where the light enters and fades downward.
-            val veil = if (role.veilingAlpha > 0f) {
+            val veil = if (role.veilingAlpha > 0f && !opaqueControl) {
                 Brush.verticalGradient(
                     0f to rim.copy(alpha = role.veilingAlpha),
                     0.62f to rim.copy(alpha = role.veilingAlpha * 0.25f),
@@ -191,7 +197,7 @@ fun Modifier.gsGlass(
             val lit = rim.alpha * role.rimStrength
             val rimBrush = Brush.linearGradient(
                 0f to rim.copy(alpha = lit),
-                1f to rim.copy(alpha = lit * RIM_FALL),
+                1f to rim.copy(alpha = if (opaqueControl) lit else lit * RIM_FALL),
                 start = Offset(size.width * 0.5f - lean, 0f),
                 end = Offset(size.width * 0.5f + lean, size.height),
             )
@@ -201,7 +207,7 @@ fun Modifier.gsGlass(
             // The surface is already clipped, so a path stroke loses its outer
             // half to the clip. Double the width to land on a true 1dp hairline.
             val rimWidth = 2.dp.toPx()
-            val fillAlpha = role.fillAlpha
+            val fillAlpha = if (opaqueControl) 1f else role.fillAlpha
 
             onDrawBehind {
                 drawRect(body, alpha = fillAlpha)

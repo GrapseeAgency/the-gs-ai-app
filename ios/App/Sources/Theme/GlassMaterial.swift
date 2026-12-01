@@ -79,6 +79,9 @@ enum GsGlassRole {
      */
     case cardDim
     case elevated
+    /// Small standalone controls: a stronger body without the panel-sized
+    /// shadow or a separate expensive backdrop blur per tiny disc.
+    case compactControl
     case floatingControl
     case modal
     case sunken
@@ -120,6 +123,7 @@ enum GsGlassRole {
         case .card: return 1
         case .cardLight, .cardDim: return 0.565
         case .elevated: return 1
+        case .compactControl: return 0.86
         case .floatingControl: return 0.565
         case .modal: return 1
         case .sunken: return 0.62
@@ -132,6 +136,7 @@ enum GsGlassRole {
         case .card: return 0.05
         case .cardLight, .cardDim: return 0.05
         case .elevated: return 0.08
+        case .compactControl: return 0.10
         case .floatingControl: return 0.06
         case .modal: return 0.12
         case .sunken: return 0
@@ -145,6 +150,7 @@ enum GsGlassRole {
         case .cardLight: return 1.0
         case .cardDim: return 0.20
         case .elevated: return 0.75
+        case .compactControl: return 1.0
         case .floatingControl: return 1.0
         case .modal: return 0.8
         case .sunken: return 0.3
@@ -157,6 +163,7 @@ enum GsGlassRole {
         case .card: return 10
         case .cardLight, .cardDim: return 10
         case .elevated: return 16
+        case .compactControl: return 5
         case .floatingControl: return 20
         case .modal: return 28
         case .sunken: return 0
@@ -183,7 +190,7 @@ enum GsGlassRole {
     var material: Material? {
         switch self {
         case .card, .elevated: return .regularMaterial
-        case .cardLight, .cardDim, .floatingControl: return nil
+        case .cardLight, .cardDim, .floatingControl, .compactControl: return nil
         case .modal: return .thickMaterial
         case .sunken: return .ultraThinMaterial
         }
@@ -226,6 +233,7 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
     let drawsRim: Bool
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     init(role: GsGlassRole, shape: S, metalEdge: Bool? = nil,
          drawsBody: Bool = true, drawsRim: Bool = true) {
@@ -238,6 +246,9 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
 
     private var argentEnabled: Bool { metalEdge ?? (role != .modal && role != .elevated) }
     private var overlayRim: Bool { role == .modal && metalEdge == true }
+    private var opaqueControl: Bool {
+        role == .compactControl && (settings.highContrast || contrast == .increased || reduceTransparency)
+    }
 
     func body(content: Content) -> some View {
         content
@@ -253,14 +264,14 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
             // card's height, and only the drawn card knows its height.
             .overlay {
                 GeometryReader { geometry in
-                    if drawsRim && (!argentEnabled || settings.highContrast || contrast == .increased || !gsArgentComponentSize(geometry.size, overlayPanel: overlayRim)) {
+                    if drawsRim && (!argentEnabled || opaqueControl || settings.highContrast || contrast == .increased || !gsArgentComponentSize(geometry.size, overlayPanel: overlayRim)) {
                         rim(in: geometry.size)
                     }
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled, overlayPanel: overlayRim)
+            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled && !opaqueControl, overlayPanel: overlayRim)
             // Cue: warm, non-grey shadow — this is depth, not darkness. Cast
             // from outside the glass rather than through it; see `castShadow`.
             .background {
@@ -308,14 +319,14 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
     /// Material + interior luminance fall + top airlight, all clipped to shape.
     private var glassShape: some View {
         shape
-            .fill(baseStyle)
+            .fill(opaqueControl ? AnyShapeStyle(Aero.raisedSurface) : baseStyle)
             .overlay(
                 // 1 + 4. tinted fill, lighter at the top, deeper at the bottom.
                 shape.fill(
                     LinearGradient(
                         colors: [
-                            role.tintColor.opacity(role.tintAlphaTop),
-                            role.tintColor.opacity(role.tintAlphaBottom)
+                            role.tintColor.opacity(opaqueControl ? 0 : role.tintAlphaTop),
+                            role.tintColor.opacity(opaqueControl ? 0 : role.tintAlphaBottom)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -327,8 +338,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
                 shape.fill(
                     LinearGradient(
                         colors: [
-                            Aero.elevatedSurface.opacity(role.veilingAlpha),
-                            Aero.elevatedSurface.opacity(role.veilingAlpha * 0.25),
+                            Aero.elevatedSurface.opacity(opaqueControl ? 0 : role.veilingAlpha),
+                            Aero.elevatedSurface.opacity(opaqueControl ? 0 : role.veilingAlpha * 0.25),
                             .clear
                         ],
                         startPoint: .top,
@@ -352,8 +363,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
             .strokeBorder(
                 LinearGradient(
                     colors: [
-                        Aero.elevatedSurface.opacity(lit),
-                        Aero.elevatedSurface.opacity(lit * gsRimFall)
+                        opaqueControl ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit),
+                        opaqueControl ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit * gsRimFall)
                     ],
                     startPoint: UnitPoint(x: 0.5 - lean, y: 0),
                     endPoint: UnitPoint(x: 0.5 + lean, y: 1)

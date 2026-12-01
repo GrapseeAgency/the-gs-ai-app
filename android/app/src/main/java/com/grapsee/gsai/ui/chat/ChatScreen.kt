@@ -1965,10 +1965,9 @@ private fun ChatTopIconButton(
         modifier = Modifier
             .size(44.dp)
             .kineticPress()
-            // Elevated, not FloatingControl: these sit on the page, not over a
-            // sheet, and at 44dp FloatingControl's fill is within a couple of
-            // luminance points of the bloom — the disc was there and invisible.
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            // CompactControl is tuned for standalone discs, not the shadow
+            // and blur of a whole floating panel.
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -2341,7 +2340,7 @@ internal fun ComposerRow(
                     modifier = Modifier
                         .size(38.dp)
                         .kineticPress()
-                        .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                        .gsGlass(GsGlassRole.CompactControl, CircleShape)
                         .clickable(
                             role = Role.Button,
                             onClickLabel = "Nexly tools and attachments",
@@ -2773,7 +2772,7 @@ private fun QueuedDraftRow(text: String, onCancel: () -> Unit) {
                 modifier = Modifier
                     .size(44.dp)
                     .kineticPress()
-                    .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                    .gsGlass(GsGlassRole.CompactControl, CircleShape)
                     .clickable(role = Role.Button, onClickLabel = "Cancel queued message", onClick = onCancel),
                 contentAlignment = Alignment.Center,
             ) {
@@ -2821,7 +2820,7 @@ private fun JumpToLatestPill(onClick: () -> Unit) {
         modifier = Modifier
             .size(44.dp)
             .kineticPress()
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .semantics { contentDescription = "Jump to latest" }
             .clickable(role = Role.Button, onClickLabel = "Jump to latest", onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -3502,7 +3501,7 @@ private fun BubbleAction(icon: ImageVector, label: String, onClick: () -> Unit) 
         modifier = Modifier
             .size(32.dp)
             .kineticPress()
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -3535,7 +3534,7 @@ internal fun TurnActionIcon(
             .size(30.dp)
             .kineticPress()
             // The material owns its clip; clipping first cuts off its shadow.
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -3626,7 +3625,7 @@ private fun VerdictThumb(
                 scaleY = scale
             }
             .kineticPress()
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

@@ -1288,7 +1288,7 @@ private fun DockCircle(
     Box(
         modifier = Modifier
             .size(46.dp)
-            .gsGlass(if (selected) GsGlassRole.Elevated else GsGlassRole.CardLight, CircleShape, metalEdge = true)
+            .gsGlass(if (selected) GsGlassRole.CompactControl else GsGlassRole.CardLight, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1340,7 +1340,7 @@ private fun GlassCircleButton(icon: ImageVector, label: String, onClick: () -> U
     Box(
         modifier = Modifier
             .size(46.dp)
-            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

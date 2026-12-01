@@ -128,7 +128,7 @@ fun GsIconButton(
             .alpha(if (enabled) 1f else 0.45f)
             .let {
                 when {
-                    useGlass -> it.gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                    useGlass -> it.gsGlass(GsGlassRole.CompactControl, CircleShape)
                     borderStroke != null && enabled -> it.argentComponentBorder(CircleShape, colors.border)
                     else -> it
                 }
