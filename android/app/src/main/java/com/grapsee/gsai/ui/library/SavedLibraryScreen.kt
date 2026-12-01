@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.data.local.SavedItemEntity
 import com.grapsee.gsai.di.ServiceLocator
 import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsWellTone
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefGroupHeader
@@ -221,15 +222,15 @@ private fun heroCard(count: Int, summary: String) {
                 )
                 Box(
                     Modifier
-                        .size(36.dp)
-                        .background(Color.White.copy(alpha = 0.34f), CircleShape),
+                        .size(38.dp)
+                        .gsGlass(GsGlassRole.CompactControl, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         GsIcons.Bookmark,
                         contentDescription = null,
-                        tint = Color(0xFF5A50D6),
-                        modifier = Modifier.size(18.dp),
+                        tint = colors.accentStrong,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

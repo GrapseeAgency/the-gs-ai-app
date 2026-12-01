@@ -88,11 +88,9 @@ struct SavedLibraryView: View {
                         .scaledToFill()
                         .frame(width: 64, height: 64)
                         .clipped()
-                    Circle()
-                        .fill(.white.opacity(0.34))
-                        .frame(width: 36, height: 36)
-                    NexlyGlyph(name: "bookmark", size: 18,
-                               color: Color(red: 0.353, green: 0.314, blue: 0.839))
+                    NexlyGlyph(name: "bookmark", size: 20, color: Aero.accentStrong)
+                        .frame(width: 38, height: 38)
+                        .gsCapsuleGlass(.compactControl)
                 }
                 .frame(width: 64, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
