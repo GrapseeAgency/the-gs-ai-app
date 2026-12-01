@@ -1,2 +1,7 @@
-# Initial checkpoint
-Configure an authorized local checkout and toolchains. Install and authenticate a supported agent CLI using the host's existing account. Review CONFIG.json, especially simulator destination, resource limits and provider spend limits. Run a smoke test, then start the controller. Main repository work is not verified complete.
+# Continuation checkpoint — controller hardening
+
+- Authorized project: GrapseeAgency/the-gs-ai-app, native Android and iOS only. Native baseline b8b4466; first orchestration commit 3587fe2. No native source changes made in this hardening round.
+- Current execution status: not started. Six-hour project budget (21,600 seconds) remains unconsumed by any real agent session. Controller integration tests use disposable local worktrees and non-AI fixtures.
+- Host prerequisite check: Debian Linux/Python/Git available; Codex, Gradle, Android SDK and Xcode/XcodeGen unavailable. Direct GitHub Git transport failed DNS resolution. Authorized GitHub repository connector is not a launchable agent or shell credential.
+- Next action: on a durable authorized host, copy `.autonomous/` outside a dedicated clean local worktree, configure the available authenticated agent command and native verification commands, and run `python3 .autonomous/smoke_real.py`. The smoke test must independently verify two actual agent launches. Then run `python3 .autonomous/controller.py --project /absolute/path/to/the-gs-ai-app run`.
+- First project task: inspect and fix accumulated native build/test regressions, then audit real native icon/glass/background/accessibility and lifecycle defects. Preserve web and CI. Keep actual failure and verification evidence; do not mark native completion until all independent gates, including source-bound review, pass.

@@ -75,6 +75,62 @@ def bounded_text(value, limit=1000):
     return s.replace('\x00', '')
 
 
+# Retain actionable failure evidence without persisting arbitrary stdout,
+# shell arguments, HTTP bodies, prompts, or exception text that may contain secrets.
+# The vocabulary is deliberately closed; only safe source locations are retained.
+def diagnostic(line, cwd, stream='stdout'):
+    origin = 'stderr' if stream == 'stderr' else 'command_output'
+    text = line.decode('utf-8', errors='replace')[:16384]
+    try:
+        event = json.loads(text)
+        if isinstance(event, dict):
+            if event.get('type') not in {'error', 'turn.failed', 'item.completed'}:
+                return None
+            if event.get('type') == 'item.completed':
+                origin = 'command_output'
+                item = event.get('item', {})
+                if not isinstance(item, dict) or item.get('type') != 'command_execution' or not item.get('exit_code'):
+                    return None
+                text = str(item.get('aggregated_output', ''))[:16384]
+            else:
+                origin = 'agent_event'
+                detail = event.get('error', event.get('message', ''))
+                text = str(detail.get('message', '')) if isinstance(detail, dict) else str(detail)
+    except (ValueError, TypeError):
+        pass
+    patterns = (
+        ('context_exhausted', r'context (?:window|length|limit|exhausted)|maximum context|context_length_exceeded'),
+        ('rate_limited', r'rate.?limit|too many requests|(?:http|status(?: code)?)[ :]+429\b'),
+        ('authentication_failed', r'not logged in|authentication (?:failed|required)|invalid api key|unauthorized|(?:http|status(?: code)?)[ :]+401\b'),
+        ('permission_denied', r'permission denied|access denied|sandbox denied|(?:http|status(?: code)?)[ :]+403\b'),
+        ('tool_missing', r'command not found|no such file or directory|executable not found'),
+        ('network_failure', r'connection (?:refused|reset|timed out)|network unreachable|could not resolve host'),
+        ('unresolved_symbol', r'unresolved reference|cannot find (?:symbol|type|.+ in scope)|use of undeclared identifier'),
+        ('type_mismatch', r'type mismatch|cannot convert value|incompatible types|argument type mismatch'),
+        ('test_failure', r'assertion(?:error| failed)|tests? failed|failing tests|failed assertion'),
+        ('compile_error', r'compilation failed|compiler error|(?:^|\s)error:'),
+        ('dependency_failure', r'could not (?:resolve|find) (?:all |dependency)|dependency resolution|failed to resolve package'),
+    )
+    category = next((name for name, pattern in patterns if re.search(pattern, text, re.I)), None)
+    if category is None:
+        return None
+    result = {'category':category, 'origin':origin}
+    # A relative, existing source file and numeric location are safe to retain;
+    # don't persist full paths or arbitrary compiler messages.
+    for match in re.finditer(r'(?:file://)?([A-Za-z0-9_./-]+\.(?:kt|kts|swift|java|py|ts|tsx|rs|c|cpp|h)):(\d+)(?::(\d+))?', text):
+        raw, lineno, column = match.groups()
+        try:
+            path = (pathlib.Path(cwd) / raw).resolve()
+            rel = path.relative_to(pathlib.Path(cwd).resolve())
+            if path.is_file():
+                result.update(source=str(rel), line=int(lineno))
+                if column: result['column'] = int(column)
+                break
+        except (OSError, ValueError):
+            continue
+    return result
+
+
 def git(project, *args):
     return subprocess.check_output(['git', '-C', str(project), *args], stderr=subprocess.DEVNULL, timeout=30)
 
@@ -141,6 +197,30 @@ def group_usage(pgid):
     return rss, cpu
 
 
+def group_has_live_members(pgid):
+    """Ignore exited zombies, but do not mistake live group members for exit."""
+    if sys.platform.startswith('linux'):
+        for p in pathlib.Path('/proc').iterdir():
+            if not p.name.isdigit(): continue
+            try:
+                fields = (p/'stat').read_text().rsplit(')',1)[1].split()
+                if int(fields[2]) == pgid and fields[0] not in {'Z','X'}:
+                    return True
+            except (OSError, ValueError, IndexError):
+                continue
+        return False
+    out = subprocess.check_output(['ps','-axo','pgid=,stat='], text=True, timeout=5)
+    return any(int(group)==pgid and not status.startswith('Z') for group,status in (line.split() for line in out.splitlines()))
+
+
+def wait_group_exit(pgid, timeout=5):
+    until = time.monotonic()+timeout
+    while group_has_live_members(pgid):
+        if time.monotonic() >= until:
+            raise RuntimeError('Supervisor group has surviving processes; preserve checkpoint and inspect host before resuming.')
+        time.sleep(.05)
+
+
 def kill_group(pgid, sig):
     with contextlib.suppress(ProcessLookupError):
         os.killpg(pgid, sig)
@@ -161,7 +241,10 @@ def worker(spec_path):
     usage_seen = False
     event_count = 0
     error_hashes = []
+    diagnostics = []
+    turn_failed = False
     last_activity = started
+    last_cpu_activity = 0.0
     child = None
     out = pathlib.Path(spec['result'])
     output_digest = hashlib.sha256()
@@ -186,7 +269,10 @@ def worker(spec_path):
                 selector.register(stream, selectors.EVENT_READ, name)
                 buffers[name] = b''
             def line_event(name, line):
-                nonlocal usage_tokens, input_tokens, output_tokens, usage_seen, event_count
+                nonlocal usage_tokens, input_tokens, output_tokens, usage_seen, event_count, turn_failed
+                finding = diagnostic(line, spec['cwd'], name)
+                if finding and finding not in diagnostics and len(diagnostics) < 30:
+                    diagnostics.append(finding)
                 output_digest.update(line + b'\n')
                 event_count += 1
                 if name == 'stderr':
@@ -206,6 +292,7 @@ def worker(spec_path):
                             output_tokens += b
                             usage_tokens += a+b
                     if event.get('type') in {'error', 'turn.failed'}:
+                        if event.get('type') == 'turn.failed': turn_failed = True
                         error_hashes.append(hashlib.sha256(line).hexdigest()[:16])
                         del error_hashes[:-8]
                 except (ValueError, UnicodeError):
@@ -218,10 +305,17 @@ def worker(spec_path):
                     reason = 'controller_lost'; break
                 if t-started >= spec['timeout'] or time.time() >= spec['deadline']:
                     reason = 'timeout'; break
-                if t-last_activity >= spec['idle_timeout']:
-                    reason = 'idle_timeout'; break
                 rss, cpu = group_usage(group)
                 peak, cpu_peak = max(peak, rss), max(cpu_peak, cpu)
+                # A silent compiler or profiler may be productive. Only the
+                # idle watchdog is extended; session and total deadlines stay hard.
+                if cpu >= last_cpu_activity + 0.25:
+                    last_cpu_activity = cpu
+                    last_activity = t
+                elif cpu < last_cpu_activity:
+                    last_cpu_activity = cpu
+                if t-last_activity >= spec['idle_timeout']:
+                    reason = 'idle_timeout'; break
                 if spec['max_rss_mb'] and rss > spec['max_rss_mb']*1024*1024:
                     reason = 'memory_limit'; break
                 if spec['max_cpu_seconds'] and cpu > spec['max_cpu_seconds']:
@@ -245,6 +339,8 @@ def worker(spec_path):
                     for line in lines:
                         line_event(key.data, line)
             selector.close()
+            if reason == 'exit' and turn_failed:
+                reason = 'agent_turn_failed'
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         reason = 'launch_or_monitor_error'
         error_hashes.append(digest([type(exc).__name__, getattr(exc, 'errno', None)]))
@@ -263,7 +359,7 @@ def worker(spec_path):
             'peak_group_cpu_seconds': round(cpu_peak, 3), 'usage_seen': usage_seen,
             'input_tokens': input_tokens, 'output_tokens': output_tokens,
             'tokens': usage_tokens, 'events': event_count, 'error_fingerprints': error_hashes,
-            'output_sha256': output_digest.hexdigest()})
+            'output_sha256': output_digest.hexdigest(), 'diagnostics': diagnostics})
         # SIGKILL stragglers in the same process group, including this worker.
         # Parent trusts the atomic result, never the worker's exit status.
         kill_group(group, signal.SIGKILL)
@@ -308,6 +404,9 @@ class Controller:
                 raise ValueError('Commands must be nonempty argv lists, never shell strings.')
             if 'argv' not in x and x.get('kind') != 'review':
                 raise ValueError('Missing executable command.')
+        auth = c['agent'].get('auth_check_argv')
+        if auth is not None and (not isinstance(auth,list) or not auth or not all(isinstance(a,str) and a for a in auth)):
+            raise ValueError('Authentication check must be a nonempty argv list.')
         if any(x in ' '.join(c['agent']['argv']) for x in ('--dangerously-bypass-approvals-and-sandbox','danger-full-access','--yolo')):
             raise ValueError('Unsafe agent permission flags are not allowed.')
 
@@ -398,6 +497,10 @@ class Controller:
 
     def recover_active(self):
         a = self.state['active']
+        if a.get('worker_pid'):
+            # We own the worktree lease again; if a group remains, do not
+            # kill a potentially reused PID on resume or launch another writer.
+            wait_group_exit(a['worker_pid'])
         result = pathlib.Path(a['result'])
         if result.exists():
             self.consume_result(load(result), a['kind'], a['id'])
@@ -424,7 +527,7 @@ class Controller:
             if self.metered() and (not result['usage_seen'] or result['reason']!='exit' or result['exit_code']!=0):
                 self.state['usage_unknown'] = True
         if result['reason']!='exit' or result['exit_code']!=0:
-            append(self.dir/'ERRORS.md', f'\n- {now()} {kind}/{ident}: {result["reason"]}; exit={result["exit_code"]}; error fingerprints={result["error_fingerprints"]}.')
+            append(self.dir/'ERRORS.md', f'\n- {now()} {kind}/{ident}: {result["reason"]}; exit={result["exit_code"]}; error fingerprints={result["error_fingerprints"]}; diagnostics={json.dumps(result.get("diagnostics", []))}.')
 
     def remaining(self):
         return max(0,self.state['deadline']-time.time())
@@ -467,10 +570,21 @@ class Controller:
         self.save()
         self.log('process_started',role=kind,id=ident)
         p = subprocess.Popen([sys.executable,str(pathlib.Path(__file__).resolve()),'_worker',str(specfile)],start_new_session=True,pass_fds=(self.lock_fd,self.repo_fd))
-        while p.poll() is None:
-            if STOP:
-                atomic(self.stop_file,'stop requested\n')
-            time.sleep(0.15)
+        try:
+            self.state['active']['worker_pid'] = p.pid
+            self.save()
+            while p.poll() is None:
+                if STOP:
+                    atomic(self.stop_file,'stop requested\n')
+                time.sleep(0.15)
+        finally:
+            # If the supervisor itself is SIGKILLed, its finally block never
+            # runs. The parent must still kill surviving same-group descendants
+            # BEFORE releasing the worktree lease or launching a replacement.
+            kill_group(p.pid, signal.SIGKILL)
+            if p.poll() is None:
+                p.wait(timeout=5)
+            wait_group_exit(p.pid)
         if not outfile.exists():
             self.recover_active()
             return {'reason':'supervisor_lost','exit_code':None,'error_fingerprints':[]}
@@ -483,7 +597,7 @@ class Controller:
         return result
 
     def scope(self):
-        bad = [p for p in changed_paths(self.project,self.state['baseline']) if not any(p.startswith(prefix) if prefix.endswith('/') else p==prefix for prefix in self.config['allowed_prefixes'])]
+        bad = [p for p in changed_paths(self.project,self.state['baseline']) if not any(p.startswith(prefix) if prefix.endswith('/') else p==prefix for prefix in self.config['allowed_prefixes']) or (self.project/p).is_symlink() or not (self.project/p).resolve().is_relative_to(self.project)]
         if bad:
             self.log('scope_violation',paths=bad)
             append(self.dir/'ERRORS.md', f'\n- {now()} out-of-scope paths detected; no rollback performed: '+', '.join(bad))
@@ -509,6 +623,11 @@ class Controller:
                 ok=result['reason']=='exit' and result['exit_code']==0
             results[gate['id']]={'passed':ok,'result':result,'fingerprint':before['fingerprint']}
             append(self.dir/'VERIFICATION.md',f'\n- {now()} `{gate["id"]}`: {"PASS" if ok else "NOT VERIFIED"}; {result["reason"]}; exit={result["exit_code"]}; source={before["fingerprint"]}.')
+            # Verification is read-only with respect to tracked/nonignored
+            # source. Never run another gate on a mutated, untrusted tree.
+            if snapshot(self.project) != before or not self.scope():
+                self.log('verification_mutation', gate=gate['id'])
+                break
         after = snapshot(self.project)
         stable = before==after and self.scope()
         if not stable:
@@ -565,8 +684,11 @@ class Controller:
                 if not isinstance(entry,dict):continue
                 t=next((x for x in self.tasks if x['id']==entry.get('id')),None)
                 if t and t['status']=='open' and entry.get('reason') and entry.get('evidence'):
-                    t['status']='blocked';t['blocker']='agent_reported_blocker'
-                    append(self.dir/'ERRORS.md','\n- Agent-reported blocker '+t['id']+': '+bounded_text(entry['reason'])+'; '+bounded_text(entry['evidence']))
+                    # Advisory only. A claimed blocker cannot remove required
+                    # work; independent gates, retry limits and actual missing
+                    # prerequisites govern scheduling.
+                    t['reported_blocker'] = bounded_text(entry['reason'])
+                    append(self.dir/'ERRORS.md','\n- Agent-reported blocker (unverified) '+t['id']+': '+bounded_text(entry['reason'])+'; '+bounded_text(entry['evidence']))
             self.log('report_ingested',claimed_done=bool(report.get('done')))
         except (ValueError,TypeError,KeyError,OSError) as e:
             self.log('invalid_report',error=type(e).__name__)
@@ -612,6 +734,12 @@ class Controller:
             if not shutil.which(self.config['agent']['argv'][0]):
                 append(self.dir/'ERRORS.md',f'\n- {now()} real agent executable not installed: {self.config["agent"]["argv"][0]}.')
                 return self.finish('blocked')
+            auth = self.config['agent'].get('auth_check_argv')
+            if auth:
+                result = self.process('preflight','agent-auth',auth,30)
+                if result['reason'] != 'exit' or result['exit_code'] != 0:
+                    append(self.dir/'ERRORS.md',f'\n- {now()} configured agent authorization check failed; no agent session launched.')
+                    return self.finish(self.budget_reason() or 'blocked')
             while not self.budget_reason():
                 if self.state['sessions']>=self.config['max_sessions']:return self.finish('budget_exhausted')
                 if not self.scope():return self.finish('blocked')
@@ -628,6 +756,10 @@ class Controller:
                 if inbox.exists():inbox.unlink()
                 result=self.process('agent',task['id'],self.config['agent']['argv'],self.config['session_seconds'],self.prompt(task))
                 self.ingest();self.save()
+                categories = {d['category'] for d in result.get('diagnostics', []) if d.get('origin') in {'agent_event','stderr'}}
+                if 'authentication_failed' in categories:
+                    append(self.dir/'ERRORS.md',f'\n- {now()} agent authentication failure; restore authorized authentication before resuming.')
+                    return self.finish(self.budget_reason() or 'blocked')
                 if self.budget_reason():break
                 if self.verify():return self.finish('verified')
                 after=snapshot(self.project)
@@ -640,7 +772,9 @@ class Controller:
                     task['status']='blocked';task['blocker']='retry_limit'
                 self.save()
                 # Bounded backoff, interruptible; fresh process and updated prompt each cycle.
-                until=time.monotonic()+min(8,2**min(self.state['no_progress'],3),self.remaining())
+                delay = min(8,2**min(self.state['no_progress'],3))
+                if 'rate_limited' in categories: delay = max(delay, min(120, 15 * (2 ** min(task['attempts']-1,3))))
+                until=time.monotonic()+min(delay,self.remaining())
                 while time.monotonic()<until and not self.budget_reason():time.sleep(.1)
             return self.finish(self.budget_reason() or 'blocked')
         finally:

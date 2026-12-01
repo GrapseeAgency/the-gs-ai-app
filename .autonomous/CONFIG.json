@@ -26,6 +26,11 @@
       "--sandbox",
       "workspace-write",
       "-"
+    ],
+    "auth_check_argv": [
+      "codex",
+      "login",
+      "status"
     ]
   },
   "checks": [

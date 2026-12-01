@@ -7,3 +7,6 @@
 
 - OpenAI non-interactive mode: https://developers.openai.com/codex/noninteractive — official JSONL schema includes `turn.completed` usage input/output tokens and `turn.failed` / `error`.
 - OpenAI CLI command reference: https://developers.openai.com/codex/cli/reference — `codex exec ... -` reads the prompt from stdin; `codex login status` checks existing authorization without logging credentials.
+
+- OpenAI, Codex as a platform: https://developers.openai.com/blog/codex-as-a-platform — distinguishes non-interactive CLI, SDK and app-server; the CLI is appropriate for this external bounded supervisor. The Agents API also requires authorized platform access; neither that access nor a live CLI is available here.
+- OpenAI, Agents API overview: https://developers.openai.com/api/docs/guides/agents-api/overview — confirms a managed agent interface exists but needs authenticated API access and SDK setup. Do not infer authorization from the ChatGPT subscription or GitHub connector.

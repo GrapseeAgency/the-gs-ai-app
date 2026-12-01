@@ -138,4 +138,79 @@ class ControllerTests(unittest.TestCase):
         self.cfg.update(max_rss_mb=64,max_retries=1,max_sessions=2);self.cfg['agent']['argv'][-1]='slow';self.write()
         self.fixture.write_text(FIXTURE.replace("if mode=='slow': time.sleep(60)","if mode=='slow':\n    payload=bytearray(128*1024*1024);time.sleep(10)"))
         x=self.runit();self.assertEqual(x.returncode,2,x.stderr+x.stdout);self.assertIn('memory_limit',(self.control/'ERRORS.md').read_text())
+    def test_unsupported_blocker_cannot_prevent_required_repair(self):
+        self.fixture.write_text(FIXTURE.replace("report={'done':True,", "report={'blocked':[{'id':'repair-result','reason':'claimed impossible','evidence':'unsupported'}],'done':True,"))
+        x=self.runit();self.assertEqual(x.returncode,0,x.stderr+x.stdout)
+        self.assertEqual(self.state()['sessions'],2)
+        self.assertIn('Agent-reported blocker (unverified)',(self.control/'ERRORS.md').read_text())
+
+    def test_project_auth_error_does_not_block_agent(self):
+        self.fixture.write_text(FIXTURE.replace("report={'done':True,", "print(json.dumps({'type':'item.completed','item':{'type':'command_execution','exit_code':1,'aggregated_output':'HTTP 401 Unauthorized'}}),flush=True)\nreport={'done':True,"))
+        x=self.runit();self.assertEqual(x.returncode,0,x.stderr+x.stdout)
+        self.assertEqual(self.state()['sessions'],2)
+
+    def test_diagnostic_retains_location_not_secret(self):
+        from controller import diagnostic
+        source=self.project/'example.kt';source.write_text('fixture')
+        record=diagnostic(b'example.kt:12:4: error: unresolved reference secret=fixture-private-value',self.project,'stderr')
+        self.assertEqual(record['category'],'unresolved_symbol')
+        self.assertEqual(record['source'],'example.kt');self.assertEqual(record['line'],12)
+        self.assertEqual(record['column'],4);self.assertNotIn('fixture-private-value',json.dumps(record))
+
+    def test_auth_preflight_does_not_launch_agent(self):
+        self.cfg['agent']['auth_check_argv']=[sys.executable,'-c','raise SystemExit(1)'];self.write()
+        x=self.runit();self.assertEqual(x.returncode,2,x.stderr+x.stdout)
+        self.assertEqual(self.state()['sessions'],0)
+        self.assertIn('authorization check failed',(self.control/'ERRORS.md').read_text())
+
+    def test_agent_authentication_failure_not_retried(self):
+        self.fixture.write_text("import json;print(json.dumps({'type':'turn.failed','error':{'message':'Authentication failed: invalid API key sk-secret-example-DO-NOT-LOG'}}))")
+        x=self.runit();self.assertEqual(x.returncode,2,x.stderr+x.stdout)
+        self.assertEqual(self.state()['sessions'],1)
+        self.assertEqual(self.state()['last_result']['reason'],'agent_turn_failed')
+        logs=(self.control/'ERRORS.md').read_text()
+        self.assertIn('authentication_failed',logs);self.assertNotIn('sk-secret-example',logs)
+
+    def test_gate_source_mutation_stops_next_gate(self):
+        self.cfg['checks']=[{'id':'result','argv':[sys.executable,'-c',"from pathlib import Path;Path('outside.txt').write_text('mutation')"]},
+            {'id':'later','argv':[sys.executable,'-c',"from pathlib import Path;Path('result.txt').write_text('must not run')"]}]
+        self.write();x=self.runit();self.assertEqual(x.returncode,2,x.stderr+x.stdout)
+        self.assertEqual(self.state()['sessions'],0)
+        self.assertFalse((self.project/'result.txt').exists())
+        self.assertFalse(self.state()['checks']['result']['passed'])
+
+    def test_scope_rejects_new_symlink(self):
+        self.fixture.write_text("import pathlib; pathlib.Path('result.txt').symlink_to('/etc/hosts')")
+        x=self.runit();self.assertEqual(x.returncode,2,x.stderr+x.stdout)
+        self.assertEqual(self.state()['status'],'blocked');self.assertTrue((self.project/'result.txt').is_symlink())
+        self.assertEqual(self.state()['sessions'],1)
+
+    def test_silent_productive_cpu_not_stalled(self):
+        self.cfg.update(idle_seconds=1,session_seconds=8);self.cfg['agent']['argv'][-1]='immediate';self.write()
+        self.fixture.write_text(FIXTURE.replace("if mode=='slow': time.sleep(60)","if mode=='immediate':\n    until=time.process_time()+2.0\n    while time.process_time()<until: pass"))
+        x=self.runit();self.assertEqual(x.returncode,0,x.stderr+x.stdout)
+        self.assertEqual(self.state()['sessions'],1)
+
+    @unittest.skipUnless(sys.platform.startswith('linux'),'Linux process table fixture')
+    def test_killed_worker_cleans_up_agent_before_restarting(self):
+        self.cfg['agent']['argv'][-1]='immediate';self.write()
+        worker_pid=self.base/'worker.pid'
+        self.fixture.write_text(FIXTURE.replace("if mode=='slow': time.sleep(60)",f"if n==1:\n    import os\n    pathlib.Path({str(worker_pid)!r}).write_text(str(os.getppid()))\n    time.sleep(5)\n    (p/'orphan.txt').write_text('leaked')"))
+        process=subprocess.Popen(self.args(),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        try:
+            self.wait_active();deadline=time.monotonic()+5;worker=None
+            while time.monotonic()<deadline:
+                if worker_pid.exists():
+                    value=worker_pid.read_text().strip()
+                    if value.isdigit(): worker=int(value);break
+                time.sleep(.05)
+            self.assertIsNotNone(worker)
+            os.kill(worker,9)
+            out,err=process.communicate(timeout=15)
+            self.assertEqual(process.returncode,0,(out,err));self.assertEqual(self.state()['sessions'],2)
+            time.sleep(5.1)
+            self.assertFalse((self.project/'orphan.txt').exists())
+        finally:
+            if process.poll() is None:process.kill();process.communicate()
+
 if __name__=='__main__':unittest.main(verbosity=2)
