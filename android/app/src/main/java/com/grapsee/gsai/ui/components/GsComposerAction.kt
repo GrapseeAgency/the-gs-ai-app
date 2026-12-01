@@ -92,7 +92,7 @@ fun GsComposerAction(
 
     Box(
         modifier = modifier
-            .size(38.dp)
+            .size(44.dp)
             .graphicsLayer {
                 val scale = 1f - 0.05f * press
                 scaleX = scale
@@ -115,16 +115,16 @@ fun GsComposerAction(
         if (showSend || morph > 0f) {
             GsMetalSendRing(
                 enabled = showSend && hasContent,
-                modifier = Modifier.matchParentSize().alpha(
+                modifier = Modifier.size(40.dp).alpha(
                     morph * if (hasContent) 1f else 0.55f
                 ),
             )
         }
-        // --- the voice disc: elevated glass on the real composer ------------
+        // --- the voice disc: compact glass inside a stable hit target --------
         if (onVoice != null) {
             Box(
                 modifier = Modifier
-                    .matchParentSize()
+                    .size(40.dp)
                     .alpha(1f - morph)
                     .gsGlass(GsGlassRole.CompactControl, CircleShape)
             )
@@ -133,8 +133,8 @@ fun GsComposerAction(
         if (onVoice != null) {
             NexlyGlyph(
                 name = "microphone",
-                size = 17.dp,
-                color = colors.textSecondary,
+                size = 20.dp,
+                color = colors.textPrimary,
                 modifier = Modifier.graphicsLayer {
                     alpha = 1f - morph
                     val s = 1f - 0.40f * morph
@@ -148,7 +148,7 @@ fun GsComposerAction(
         // --- the arrow, arriving --------------------------------------------
         NexlyGlyph(
             name = "arrow-up",
-            size = 17.dp,
+            size = 20.dp,
             color = colors.textPrimary,
             modifier = Modifier.graphicsLayer {
                 alpha = morph

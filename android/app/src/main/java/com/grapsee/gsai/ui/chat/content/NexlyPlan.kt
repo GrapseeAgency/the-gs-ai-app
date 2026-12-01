@@ -1166,8 +1166,13 @@ private fun timeLabelForPlan(iso: String): String? {
 @Composable
 fun Modifier.nexlyPearlBackdrop(): Modifier {
     val dark = LocalGsIsDark.current
+    val style = SettingsStore.backgroundStyle
+    if (SettingsStore.highContrast || style == "Solid") {
+        return background(GsTheme.colors.appBackground)
+    }
     val context = LocalContext.current
-    val lotus = remember(context) {
+    val lotus = remember(context, style) {
+        if (style == "Gradient") return@remember null
         runCatching {
             BitmapFactory.decodeResource(context.resources, com.grapsee.gsai.R.drawable.gs_home_lotus_new)
                 .asImageBitmap()
@@ -1207,6 +1212,7 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
                 radius = w * 0.9f
             )
         )
+        if (style == "Gradient") return@drawBehind
         fun bubble(cx: Float, cy: Float, radius: Float, alpha: Float) {
             // Defined pearl: clear body, a warm/cool refraction band, a crisp
             // white rim and a specular crescent. The previous wash was so soft
@@ -1297,10 +1303,14 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
                     filterQuality = FilterQuality.Medium
                 )
                 drawRect(
+                    // Explicit local gradient coordinates: the draw scope's
+                    // default gradient spans the entire screen, not the lotus.
                     brush = Brush.verticalGradient(
                         0f to Color.Transparent,
                         0.30f to Color.Black,
-                        1f to Color.Black
+                        1f to Color.Black,
+                        startY = top,
+                        endY = top + targetH,
                     ),
                     topLeft = Offset(left, top),
                     size = Size(targetW, targetH),

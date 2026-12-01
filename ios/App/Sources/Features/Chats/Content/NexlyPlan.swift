@@ -1290,22 +1290,36 @@ enum NexlyClock {
 /// illustration.
 struct NexlyChatBackdrop: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
+        Group {
+            if settings.highContrast || contrast == .increased || reduceTransparency {
+                Aero.background
+            } else {
+                decorativeBackdrop
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var decorativeBackdrop: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
             ZStack {
                 LinearGradient(
                     colors: scheme == .dark
-                        ? [Color(red: 0.10, green: 0.07, blue: 0.065),
-                           Color(red: 0.15, green: 0.10, blue: 0.09),
-                           Color(red: 0.11, green: 0.075, blue: 0.07)]
+                        ? [Color(red: 0.090, green: 0.071, blue: 0.063),
+                           Color(red: 0.106, green: 0.078, blue: 0.071)]
                         : [Color(red: 0.949, green: 0.875, blue: 0.953),
-                           Color(red: 0.969, green: 0.894, blue: 0.957),
                            Color(red: 0.984, green: 0.878, blue: 0.941)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
                 // Daylight entering from the upper-left, as in the sheet.
                 RadialGradient(
@@ -1327,15 +1341,22 @@ struct NexlyChatBackdrop: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: w * 1.18)
+                    // Fade the asset itself, not a screen-wide overlay. The
+                    // photograph's upper alpha ramp must not leave a seam.
+                    .mask {
+                        LinearGradient(stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.30),
+                            .init(color: .black, location: 1)
+                        ], startPoint: .top, endPoint: .bottom)
+                    }
                     .opacity(scheme == .dark ? 0.16 : 0.72)
                     .offset(x: -w * 0.34, y: h * 0.40)
                     .allowsHitTesting(false)
             }
             .frame(width: w, height: h)
+            .clipped()
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     /// A glass sphere, not a flat pastel disc: the body stays almost

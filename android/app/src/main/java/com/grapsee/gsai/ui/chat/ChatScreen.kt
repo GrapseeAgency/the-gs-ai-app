@@ -2334,68 +2334,96 @@ internal fun ComposerRow(
                     }
                 }
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .kineticPress()
-                        .gsGlass(GsGlassRole.CompactControl, CircleShape)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Nexly tools and attachments",
-                            onClick = onAttach
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val split = maxWidth < 260.dp || (canQueue && maxWidth < 328.dp) ||
+                    LocalDensity.current.fontScale > 1.25f
+                val attachControl: @Composable () -> Unit = {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .kineticPress()
+                            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Nexly tools and attachments",
+                                onClick = onAttach
+                            )
+                            .semantics { contentDescription = "Nexly tools and attachments" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            GsIcons.Plus,
+                            contentDescription = null,
+                            tint = if (LocalGsIsDark.current) Color(0xFFBAA8FF) else Color(0xFF6854D8),
+                            modifier = Modifier.size(20.dp)
                         )
-                        .semantics { contentDescription = "Nexly tools and attachments" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        GsIcons.Plus,
-                        contentDescription = null,
-                        tint = GsTheme.colors.accentStrong,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                // A task shortcut edits the draft; it never sends automatically
-                // or implies a separate backend agent that the API does not offer.
-                ComposerChoiceMenu(
-                    label = "Agent",
-                    description = "Agent tasks",
-                    choices = listOf(
-                        "Web Search" to "Search the web for ",
-                        "Code" to "Help me code ",
-                        "Write" to "Help me write ",
-                        "Analyze" to "Analyze "
-                    ),
-                    onChoice = { prefix ->
-                        val existing = draftText()
-                        if (!existing.startsWith(prefix)) onDraftChange(prefix + existing)
                     }
-                )
-                ComposerChoiceMenu(
-                    label = when (selectedMode) {
-                        "flash" -> "Flash"
-                        "thinking" -> "Thinking"
-                        else -> "Auto"
-                    },
-                    description = "Response mode",
-                    choices = listOf("Auto" to "auto", "Flash" to "flash", "Thinking" to "thinking"),
-                    selected = selectedMode,
-                    onChoice = onModeSelected
-                )
-                if (canQueue) GsQueueSendButton(onQueue = onQueue)
-                if (isStreaming) {
-                    StopGeneratingButton(onStop = onStop)
+                }
+                val modeControls: @Composable () -> Unit = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        // A task shortcut edits the draft; it never sends automatically
+                        // or implies a separate backend agent that the API does not offer.
+                        ComposerChoiceMenu(
+                            label = "Agent",
+                            description = "Agent tasks",
+                            choices = listOf(
+                                "Web Search" to "Search the web for ",
+                                "Code" to "Help me code ",
+                                "Write" to "Help me write ",
+                                "Analyze" to "Analyze "
+                            ),
+                            onChoice = { prefix ->
+                                val existing = draftText()
+                                if (!existing.startsWith(prefix)) onDraftChange(prefix + existing)
+                            }
+                        )
+                        ComposerChoiceMenu(
+                            label = when (selectedMode) {
+                                "flash" -> "Flash"
+                                "thinking" -> "Thinking"
+                                else -> "Auto"
+                            },
+                            description = "Response mode",
+                            choices = listOf("Auto" to "auto", "Flash" to "flash", "Thinking" to "thinking"),
+                            selected = selectedMode,
+                            onChoice = onModeSelected
+                        )
+                    }
+                }
+                val trailingControls: @Composable () -> Unit = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (canQueue) GsQueueSendButton(onQueue = onQueue)
+                        if (isStreaming) {
+                            StopGeneratingButton(onStop = onStop)
+                        } else {
+                            GsComposerAction(
+                                hasContent = canSend,
+                                onSend = { onSend(draftText().trim()) },
+                                onVoice = onVoice
+                            )
+                        }
+                    }
+                }
+                if (split) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            attachControl()
+                            Spacer(Modifier.weight(1f))
+                            modeControls()
+                        }
+                        Box(Modifier.align(Alignment.End)) { trailingControls() }
+                    }
                 } else {
-                    GsComposerAction(
-                        hasContent = canSend,
-                        onSend = { onSend(draftText().trim()) },
-                        onVoice = onVoice
-                    )
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        attachControl()
+                        Spacer(Modifier.weight(1f))
+                        modeControls()
+                        trailingControls()
+                    }
                 }
             }
         }
@@ -2416,19 +2444,19 @@ private fun ComposerChoiceMenu(
     Box {
         Row(
             modifier = Modifier
-                .height(36.dp)
-                .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(18.dp))
-                .clip(RoundedCornerShape(18.dp))
+                .heightIn(min = 44.dp)
+                .kineticPress()
+                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
                 .clickable(role = Role.Button, onClick = { expanded = true })
                 .semantics { contentDescription = "$description, $label" }
                 .padding(horizontal = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(label, fontSize = 11.sp, fontFamily = GsFonts.Product,
+            Text(label, fontSize = 12.sp, fontFamily = GsFonts.Product,
                 color = colors.textPrimary, maxLines = 1)
             Icon(GsIcons.ChevronDown, contentDescription = null,
-                tint = colors.textSecondary, modifier = Modifier.size(12.dp))
+                tint = colors.textPrimary, modifier = Modifier.size(14.dp))
         }
         GsDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             choices.forEach { (title, value) ->
@@ -2694,16 +2722,14 @@ private fun GsQueueSendButton(onQueue: () -> Unit) {
     )
     Box(
         modifier = Modifier
-            .padding(end = 4.dp, bottom = 2.dp)
-            .size(36.dp)
+            .size(44.dp)
             .graphicsLayer {
                 val scale = 1f - 0.04f * press
                 scaleX = scale
                 scaleY = scale
                 translationY = press * 1.dp.toPx()
             }
-            .clip(CircleShape)
-            .background(colors.textPrimary)
+            .gsGlass(GsGlassRole.CompactControl, CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -2716,23 +2742,22 @@ private fun GsQueueSendButton(onQueue: () -> Unit) {
         Icon(
             GsIcons.ArrowUp,
             contentDescription = null,
-            tint = colors.appBackground,
+            tint = colors.textPrimary,
             modifier = Modifier.size(20.dp)
         )
         // The "later" badge — the one pixel of difference from a live send.
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(14.dp)
-                .clip(CircleShape)
-                .background(colors.appBackground),
+                .size(18.dp)
+                .gsGlass(GsGlassRole.CompactControl, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 GsIcons.Clock,
                 contentDescription = null,
-                tint = colors.textPrimary,
-                modifier = Modifier.size(10.dp)
+                tint = colors.accentStrong,
+                modifier = Modifier.size(12.dp)
             )
         }
     }
@@ -2795,9 +2820,10 @@ private fun QueuedDraftRow(text: String, onCancel: () -> Unit) {
 private fun StopGeneratingButton(onStop: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .background(GsTheme.colors.error)
+            .size(44.dp)
+            .kineticPress()
+            .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = false)
+            .border(1.dp, GsTheme.colors.error.copy(alpha = 0.75f), CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -2809,9 +2835,9 @@ private fun StopGeneratingButton(onStop: () -> Unit) {
     ) {
         Box(
             Modifier
-                .size(12.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(GsTheme.colors.onError)
+                .size(15.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(GsTheme.colors.error)
         )
     }
 }
