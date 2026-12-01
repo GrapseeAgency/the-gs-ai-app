@@ -77,10 +77,11 @@ struct BillingView: View {
                 }
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(Aero.text)
-                    .frame(width: 34, height: 34)
-                    .gsGlass(.floatingControl, corner: 17)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Circle())
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Close")

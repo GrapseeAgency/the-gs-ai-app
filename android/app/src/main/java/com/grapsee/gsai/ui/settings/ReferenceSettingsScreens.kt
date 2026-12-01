@@ -13,6 +13,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import com.grapsee.gsai.ui.components.GsIconButton
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -961,6 +968,7 @@ private fun ModelChoiceRow(
 // Memory
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MemorySettingsScreen(
     onBack: () -> Unit,
@@ -972,7 +980,8 @@ fun MemorySettingsScreen(
     var items by remember { mutableStateOf<List<com.grapsee.gsai.data.local.SavedItemEntity>>(emptyList()) }
     var showClearAll by remember { mutableStateOf(false) }
     var showItems by remember { mutableStateOf(false) }
-    var memoryOn by remember { mutableStateOf(SettingsStore.memory) }
+    val memoryOn = SettingsStore.memory
+    var pendingDelete by remember { mutableStateOf<com.grapsee.gsai.data.local.SavedItemEntity?>(null) }
 
     LaunchedEffect(Unit) {
         dao.observeAll().collect { items = it }
@@ -1006,14 +1015,14 @@ fun MemorySettingsScreen(
                     Box(
                         Modifier
                             .size(46.dp)
-                            .background(Color.White.copy(alpha = 0.30f), CircleShape),
+                            .gsGlass(GsGlassRole.CompactControl, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             GsIcons.Brain,
                             contentDescription = null,
-                            tint = Color(0xFF5A50D6),
-                            modifier = Modifier.size(22.dp),
+                            tint = colors.accentStrong,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
@@ -1035,34 +1044,26 @@ fun MemorySettingsScreen(
                         color = colors.textTertiary,
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         Row(
-                            Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFC3DCCB).copy(alpha = 0.60f))
-                                .clickable(role = Role.Button, onClickLabel = "Toggle memory") {
-                                    memoryOn = !memoryOn
-                                    SettingsStore.updateMemory(memoryOn)
-                                }
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            Modifier.heightIn(min = 44.dp).kineticPress()
+                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp), metalEdge = !memoryOn)
+                                .toggleable(value = memoryOn, role = Role.Switch, onValueChange = SettingsStore::updateMemory)
+                                .padding(horizontal = 9.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            Icon(
-                                GsIcons.Info,
+                            Icon(if (memoryOn) GsIcons.Check else GsIcons.Info,
                                 contentDescription = null,
-                                tint = Color(0xFF177A50),
-                                modifier = Modifier.size(10.dp),
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                if (memoryOn) "Memory is ON" else "Memory is OFF",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                fontFamily = GsFonts.Product,
-                                color = Color(0xFF177A50),
-                            )
+                                tint = if (memoryOn) colors.accentStrong else colors.textSecondary,
+                                modifier = Modifier.size(17.dp))
+                            Text(if (memoryOn) "Memory is ON" else "Memory is OFF",
+                                fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                                fontFamily = GsFonts.Product, color = colors.textPrimary)
                         }
-                        Spacer(Modifier.width(8.dp))
                         RefInlinePill(label = "Manage", icon = GsIcons.ChevronRight) { showItems = true }
                     }
                 }
@@ -1184,7 +1185,7 @@ fun MemorySettingsScreen(
     }
 
     if (showItems) {
-        GsDialogShell(onDismiss = { showItems = false }) {
+        GsDialogShell(onDismiss = { showItems = false; pendingDelete = null }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1217,13 +1218,11 @@ fun MemorySettingsScreen(
                         color = colors.textTertiary,
                     )
                 } else {
-                    Column(
-                        modifier = Modifier
-                            .heightIn(max = 300.dp)
-                            .verticalScroll(rememberScrollState()),
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 300.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        items.take(40).forEach { item ->
+                        items(items, key = { it.id }) { item ->
                             Row(
                                 Modifier
                                     .fillMaxWidth()
@@ -1259,18 +1258,11 @@ fun MemorySettingsScreen(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
-                                        .clickable(role = Role.Button, onClickLabel = "Delete memory") {
-                                            scope.launch { dao.delete(item.id) }
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(GsIcons.Trash2, contentDescription = "Delete memory",
-                                        tint = colors.textTertiary, modifier = Modifier.size(16.dp))
-                                }
+                                GsIconButton(
+                                    GsIcons.Trash2, "Delete memory: ${item.title}",
+                                    onClick = { pendingDelete = item },
+                                    iconTint = colors.error,
+                                )
                             }
                         }
                     }
@@ -1281,8 +1273,10 @@ fun MemorySettingsScreen(
                     text = "Done",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp))
-                        .clickable(role = Role.Button, onClick = { showItems = false })
+                        .heightIn(min = 44.dp)
+                        .kineticPress()
+                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
+                        .clickable(role = Role.Button, onClick = { showItems = false; pendingDelete = null })
                         .padding(vertical = 13.dp),
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
@@ -1292,6 +1286,17 @@ fun MemorySettingsScreen(
                 )
             }
         }
+    }
+    pendingDelete?.let { item ->
+        GsConfirmDialog(
+            title = "Delete saved memory?",
+            message = "Remove “${item.title}” from saved items on this device?",
+            confirmLabel = "Delete",
+            dismissLabel = "Cancel",
+            destructive = true,
+            onConfirm = { scope.launch { dao.delete(item.id) } },
+            onDismiss = { pendingDelete = null },
+        )
     }
 }
 

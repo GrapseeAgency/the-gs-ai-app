@@ -5,6 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import com.grapsee.gsai.ui.theme.kineticPress
 import com.grapsee.gsai.data.SettingsStore
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -368,39 +372,18 @@ fun RefInlinePill(
 ) {
     val colors = GsTheme.colors
     Row(
-        modifier = modifier
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(16.dp),
-                ambientColor = Color(0x2EEDBEA4),
-                spotColor = Color(0x59EB9E72),
-            )
-            .background(
-                Brush.horizontalGradient(listOf(colors.accentSoft, colors.accentStrong)),
-                RoundedCornerShape(16.dp),
-            )
-            .border(
-                1.dp,
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.85f),
-                    1f to Color.White.copy(alpha = 0.30f),
-                ),
-                RoundedCornerShape(16.dp),
-            )
+        modifier = modifier.heightIn(min = 44.dp)
+            .kineticPress()
+            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = GsFonts.Product,
-            color = Color.White,
-        )
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            fontFamily = GsFonts.Product, color = colors.textPrimary)
         if (icon != null) {
-            Spacer(Modifier.width(6.dp))
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+            Icon(icon, contentDescription = null, tint = colors.accentStrong, modifier = Modifier.size(17.dp))
         }
     }
 }
@@ -420,45 +403,29 @@ data class RefStripTile(
 @Composable
 fun RefTileStrip(tiles: List<RefStripTile>, modifier: Modifier = Modifier) {
     val colors = GsTheme.colors
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        tiles.forEachIndexed { index, tile ->
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 2.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Top,
-            ) {
-                RefWellTile(icon = tile.icon, tone = tile.tone, size = 34.dp)
-                Spacer(Modifier.height(7.dp))
-                Text(
-                    tile.title,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = GsFonts.Product,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    tile.caption,
-                    fontSize = 10.5.sp,
-                    lineHeight = 12.sp,
-                    fontFamily = GsFonts.Product,
-                    color = colors.textTertiary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (index < tiles.lastIndex) {
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .height(64.dp)
-                        .padding(vertical = 14.dp)
-                        .background(colors.divider),
-                )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 300.dp && LocalDensity.current.fontScale <= 1.15f) 4 else 2
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            tiles.chunked(columns).forEach { group ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    group.forEach { tile ->
+                        Column(
+                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            RefWellTile(icon = tile.icon, tone = tile.tone, size = 36.dp)
+                            Text(tile.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                fontFamily = GsFonts.Product, color = colors.textPrimary,
+                                textAlign = TextAlign.Center)
+                            Text(tile.caption, fontSize = 11.sp, lineHeight = 15.sp,
+                                fontFamily = GsFonts.Product, color = colors.textSecondary,
+                                textAlign = TextAlign.Center)
+                        }
+                    }
+                    repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -477,14 +444,12 @@ fun RefInfoCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.glassSurface.copy(alpha = if (LocalGsIsDark.current) 0.50f else 0.55f))
-            .argentComponentBorder(RoundedCornerShape(20.dp), colors.glassBorder)
+            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(20.dp))
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = colors.accentStrong, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = colors.accentStrong, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
         }
         // Weighted only when a trailing slot competes for the row; otherwise

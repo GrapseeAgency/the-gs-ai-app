@@ -120,10 +120,9 @@ struct MemoryManagementView: View {
                         .scaledToFill()
                         .frame(width: 84, height: 84)
                         .clipped()
-                    Circle()
-                        .fill(.white.opacity(0.30))
+                    NexlyGlyph(name: "brain", size: 24, color: Aero.accentStrong)
                         .frame(width: 46, height: 46)
-                    NexlyGlyph(name: "brain", size: 22, color: Color(red: 0.353, green: 0.314, blue: 0.839))
+                        .gsCapsuleGlass(.compactControl)
                 }
                 .frame(width: 84, height: 84)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -140,27 +139,14 @@ struct MemoryManagementView: View {
                         .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 8) {
-                        Button {
-                            settings.memory.toggle()
-                            GSHaptics.select()
-                        } label: {
-                            HStack(spacing: 5) {
-                                NexlyGlyph(name: "info-circle", size: 10,
-                                           color: Color(red: 0.090, green: 0.478, blue: 0.314))
-                                Text(settings.memory ? "Memory is ON" : "Memory is OFF")
-                                    .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
-                                    .foregroundStyle(Color(red: 0.090, green: 0.478, blue: 0.314))
-                            }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(Color(red: 0.765, green: 0.863, blue: 0.796).opacity(0.60)))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            memoryToggle.fixedSize()
+                            managePill.fixedSize()
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(settings.memory ? "Memory is on. Turn off." : "Memory is off. Turn on.")
-
-                        GsInlinePill(label: "Manage", trailingGlyph: "chevron-right") {
-                            showItemsSheet = true
+                        VStack(alignment: .leading, spacing: 6) {
+                            memoryToggle
+                            managePill
                         }
                     }
                     .padding(.top, 2)
@@ -169,6 +155,34 @@ struct MemoryManagementView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
+        }
+    }
+
+    private var managePill: some View {
+        GsInlinePill(label: "Manage", trailingGlyph: "chevron-right") { showItemsSheet = true }
+    }
+
+    private var memoryToggle: some View {
+        Button {
+            settings.memory.toggle()
+            GSHaptics.select()
+        } label: {
+            HStack(spacing: 5) {
+                NexlyGlyph(name: settings.memory ? "check" : "info-circle", size: 17,
+                           color: settings.memory ? Aero.accentStrong : Aero.textSecondary)
+                Text(settings.memory ? "Memory is ON" : "Memory is OFF")
+                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+                    .foregroundStyle(Aero.text)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 7)
+            .frame(minHeight: 44)
+            .gsCapsuleGlass(.compactControl, metalEdge: !settings.memory)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(KineticPressStyle())
+        .accessibilityRepresentation {
+            Toggle("Memory", isOn: $settings.memory)
         }
     }
 
@@ -280,6 +294,7 @@ private struct MemoryItemsDialog: View {
     let items: [LibraryItem]
     let onDelete: (String) -> Void
     var onDismiss: () -> Void
+    @State private var pendingDelete: LibraryItem?
 
     var body: some View {
         GsDialogFrame(onDismiss: onDismiss) {
@@ -301,8 +316,8 @@ private struct MemoryItemsDialog: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     ScrollView(showsIndicators: false) {
-                        VStack(spacing: 2) {
-                            ForEach(items.prefix(40)) { item in
+                        LazyVStack(spacing: 2) {
+                            ForEach(items) { item in
                                 HStack(spacing: 10) {
                                     GsWellTile(glyph: Self.glyph(item.kind), tone: Self.tone(item.kind), size: 28)
                                     VStack(alignment: .leading, spacing: 1) {
@@ -318,15 +333,15 @@ private struct MemoryItemsDialog: View {
                                     }
                                     Spacer(minLength: 6)
                                     Button {
-                                        onDelete(item.id)
-                                        GSHaptics.warning()
+                                        pendingDelete = item
                                     } label: {
-                                        NexlyGlyph(name: "trash", size: 14, color: Aero.textTertiary)
-                                            .frame(width: 30, height: 30)
-                                            .gsGlass(.floatingControl, corner: 15)
+                                        NexlyGlyph(name: "trash", size: 20, color: Aero.danger)
+                                            .frame(width: 44, height: 44)
+                                            .gsCapsuleGlass(.compactControl)
+                                            .contentShape(Circle())
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel("Delete memory")
+                                    .buttonStyle(KineticPressStyle())
+                                    .accessibilityLabel("Delete memory: \(item.title)")
                                 }
                                 .padding(.vertical, 6)
                             }
@@ -341,13 +356,27 @@ private struct MemoryItemsDialog: View {
                         .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
-                        .gsCapsuleGlass(.floatingControl)
+                        .frame(minHeight: 44)
+                        .gsCapsuleGlass(.compactControl)
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 22)
+        }
+        .alert("Delete saved memory?", isPresented: Binding(
+            get: { pendingDelete != nil },
+            set: { if !$0 { pendingDelete = nil } }
+        ), presenting: pendingDelete) { item in
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+            Button("Delete", role: .destructive) {
+                onDelete(item.id)
+                GSHaptics.warning()
+                pendingDelete = nil
+            }
+        } message: { item in
+            Text("Remove “\(item.title)” from saved items on this device?")
         }
     }
 

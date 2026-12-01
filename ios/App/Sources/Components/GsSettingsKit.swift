@@ -332,33 +332,19 @@ struct GsInlinePill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(label)
-                    .font(Aero.caption().weight(.semibold))
-                    .foregroundStyle(.white)
+                    .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
+                    .foregroundStyle(Aero.text)
                 if let trailingGlyph {
-                    NexlyGlyph(name: trailingGlyph, size: 11, color: .white)
+                    NexlyGlyph(name: trailingGlyph, size: 17, color: Aero.accentStrong)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(
-                Capsule().fill(
-                    LinearGradient(
-                        colors: [ExplorePalette.peachDeep, ExplorePalette.peach],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                )
-            )
-            .overlay(
-                Capsule().strokeBorder(
-                    LinearGradient(
-                        colors: [.white.opacity(0.85), .white.opacity(0.30)],
-                        startPoint: .top, endPoint: .bottom
-                    ),
-                    lineWidth: 1
-                )
-            )
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .gsCapsuleGlass(.compactControl)
+            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
     }
 }
@@ -375,33 +361,30 @@ struct GsStripTile: Identifiable {
 /// Equal columns with vertical hairlines between them.
 struct GsTileStrip: View {
     let tiles: [GsStripTile]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 132 : 72),
+                                     spacing: 6)], alignment: .center, spacing: 6) {
             ForEach(tiles) { tile in
-                VStack(spacing: 6) {
-                    GsWellTile(glyph: tile.glyph, tone: tile.tone, size: 34)
+                VStack(spacing: 5) {
+                    GsWellTile(glyph: tile.glyph, tone: tile.tone, size: 36)
                     Text(tile.title)
-                        .font(.custom(Aero.productName(.semibold), size: 11.5, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
-                    Text(tile.caption)
-                        .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
-                        .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(tile.caption)
+                        .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                        .foregroundStyle(Aero.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                if tile.id != tiles.last?.id {
-                    Rectangle()
-                        .fill(Aero.divider.opacity(0.7))
-                        .frame(width: 1.0 / 3.0, height: 60)
-                        .padding(.top, 16)
-                }
             }
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 4)
     }
 }
 
@@ -412,7 +395,7 @@ struct GsInfoCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            NexlyGlyph(name: glyph, size: 15, color: ExplorePalette.apricotFg)
+            NexlyGlyph(name: glyph, size: 20, color: Aero.accentStrong)
             Text(text)
                 .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
                 .foregroundStyle(Aero.textTertiary)
@@ -421,11 +404,7 @@ struct GsInfoCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
-        .background(
-            RoundedRectangle(cornerRadius: 20)
-                .fill(Aero.glassSurface.opacity(0.55))
-        )
-        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: Color.white.opacity(0.55))
+        .gsGlass(.cardLight, corner: 20)
     }
 }
 
