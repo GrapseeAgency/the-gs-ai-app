@@ -81,6 +81,7 @@ import com.grapsee.gsai.ui.theme.LocalHighContrast
 import com.grapsee.gsai.ui.theme.LocalScreenReaderHints
 import com.grapsee.gsai.ui.theme.kineticPress
 import com.grapsee.gsai.ui.theme.skeletonSurface
+import com.grapsee.gsai.ui.theme.rememberGsDecorativeMotionActive
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -168,8 +169,8 @@ fun GsCard(
     }
     val base = modifier
         .fillMaxWidth()
-        .argentComponentBorder(RoundedCornerShape(GsMotion.radiusCard), hcColor(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.onSurface))
         .let { if (onClick != null || onLongClick != null) it.kineticPress(interaction) else it }
+        .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(GsMotion.radiusCard))
     if (onLongClick != null) {
         // Long-pressable card: one gesture pipeline handles tap AND hold
         // (no parallel pointerInput racing the click), and the hold is
@@ -184,26 +185,27 @@ fun GsCard(
                 onLongClick = onLongClick
             ),
             shape = RoundedCornerShape(GsMotion.radiusCard),
-            color = MaterialTheme.colorScheme.surface,
+            color = Color.Transparent,
             border = null
         ) {
             // The label rides the content node (a non-mergeable descendant) so the
             // action-key merge policy applies it over the Surface's unlabeled click.
             Column(modifier = Modifier.padding(GsMotion.spaceM).then(hintModifier), content = content)
         }
-    } else {
+    } else if (onClick != null) {
         Surface(
             modifier = base,
             shape = RoundedCornerShape(GsMotion.radiusCard),
-            color = MaterialTheme.colorScheme.surface,
-            border = null,
-            onClick = onClick ?: {},
-            enabled = onClick != null,
+            color = Color.Transparent,
+            onClick = onClick,
             interactionSource = interaction
         ) {
-            // The label rides the content node (a non-mergeable descendant) so the
-            // action-key merge policy applies it over the Surface's unlabeled click.
             Column(modifier = Modifier.padding(GsMotion.spaceM).then(hintModifier), content = content)
+        }
+    } else {
+        Surface(modifier = base, shape = RoundedCornerShape(GsMotion.radiusCard),
+            color = Color.Transparent) {
+            Column(modifier = Modifier.padding(GsMotion.spaceM), content = content)
         }
     }
 }
@@ -466,32 +468,31 @@ fun GsLoadingState(label: String = "Thinking", modifier: Modifier = Modifier) {
  */
 @Composable
 fun GsStaggeredLoader(modifier: Modifier = Modifier) {
+    val active = rememberGsDecorativeMotionActive()
+    // One transition owns all three staggered dots, and none is mounted
+    // when the app is inactive. Keep animated alpha in the layer phase.
+    val transition = if (active) rememberInfiniteTransition(label = "staggeredLoader") else null
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(3) { index ->
-            val alpha = if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion) {
-                0.65f
-            } else {
-                val transition = rememberInfiniteTransition(label = "staggeredLoader")
-                val pulse by transition.animateFloat(
+            val pulse = if (transition != null) {
+                transition.animateFloat(
                     initialValue = 0.25f,
                     targetValue = 0.9f,
                     animationSpec = infiniteRepeatable(
-                        animation = tween(600, easing = androidx.compose.animation.core.EaseInOut,
-                            delayMillis = index * 150),
-                        repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+                        animation = tween(600, easing = EaseInOut, delayMillis = index * 150),
+                        repeatMode = RepeatMode.Reverse
                     ),
                     label = "loaderDot$index"
                 )
-                pulse
-            }
+            } else null
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .graphicsLayer { this.alpha = alpha }
+                    .graphicsLayer { alpha = pulse?.value ?: 0.65f }
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
             )
         }

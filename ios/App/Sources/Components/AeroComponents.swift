@@ -464,20 +464,20 @@ struct OfflineBanner: View {
 
 struct SkeletonBlock: View {
     var height: CGFloat = 64
-    @State private var on: Bool = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
-        RoundedRectangle(cornerRadius: Aero.Radius.sm)
-            .fill(Aero.raisedSurface.opacity(on ? 0.9 : 0.45))
-            .frame(height: height)
-            .accessibilityHidden(true)
-            .onAppear {
-                // Reduce animations / Reduce motion: the shimmer holds a static frame.
-                guard !SettingsStore.shared.animationReduced else { return }
-                withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
-                    on = true
-                }
-            }
+        let active = scenePhase == .active && !reduceMotion && !settings.animationReduced
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !active)) { timeline in
+            let phase = timeline.date.timeIntervalSinceReferenceDate * .pi / 0.7
+            let alpha = active ? 0.675 + 0.225 * sin(phase) : 0.65
+            RoundedRectangle(cornerRadius: Aero.Radius.sm)
+                .fill(Aero.raisedSurface.opacity(alpha))
+                .frame(height: height)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -513,30 +513,25 @@ struct QuickActionTile: View {
 // MARK: - Aurora indicator (AI-active moments)
 
 struct AuroraIndicator: View {
-    @State private var shift: Bool = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<3, id: \.self) { i in
-                Circle()
-                    .fill(Aero.aurora[i % Aero.aurora.count])
-                    .frame(width: 8, height: 8)
-                    .opacity(shift ? 1 : 0.35)
-                    .animation(
-                        SettingsStore.shared.animationReduced
-                            ? nil
-                            : .easeInOut(duration: 0.6).repeatForever(autoreverses: true)
-                                .delay(Double(i) * 0.18),
-                        value: shift
-                    )
+        let active = scenePhase == .active && !reduceMotion && !settings.animationReduced
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !active)) { timeline in
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { i in
+                    let phase = (timeline.date.timeIntervalSinceReferenceDate - Double(i) * 0.18) * .pi / 0.6
+                    let alpha = active ? 0.675 + 0.325 * sin(phase) : 0.65
+                    Circle()
+                        .fill(Aero.aurora[i % Aero.aurora.count])
+                        .frame(width: 8, height: 8)
+                        .opacity(alpha)
+                }
             }
         }
         .accessibilityHidden(true)
-        .onAppear {
-            // Reduce animations / Reduce motion: the dots hold a static frame.
-            guard !SettingsStore.shared.animationReduced else { return }
-            shift = true
-        }
     }
 }
 

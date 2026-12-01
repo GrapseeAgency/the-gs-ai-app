@@ -1,6 +1,5 @@
 package com.grapsee.gsai.ui.components
 
-import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Matrix
@@ -26,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,10 +39,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
@@ -676,22 +670,8 @@ private fun Modifier.gsLiquidMetal(
 /** A native shader is decorative; it owns no clock or sensors off-screen in
  * the activity lifecycle, or while motion is reduced. */
 @Composable
-internal fun rememberGsMetalMotionActive(): Boolean {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val resumed = remember(lifecycle) {
-        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, _ ->
-            resumed.value = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        }
-        lifecycle.addObserver(observer)
-        resumed.value = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-    return resumed.value && !SettingsStore.reduceAnimations &&
-        !SettingsStore.reduceMotion && ValueAnimator.areAnimatorsEnabled()
-}
+internal fun rememberGsMetalMotionActive(): Boolean =
+    com.grapsee.gsai.ui.theme.rememberGsDecorativeMotionActive()
 
 @Composable
 private fun rememberMetalTime(): State<Float> {
