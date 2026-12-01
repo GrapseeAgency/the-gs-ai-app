@@ -175,14 +175,13 @@ struct NewChatView: View {
 
     private func composerButton(_ glyph: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            ZStack {
-                Circle().fill(.white.opacity(scheme == .dark ? 0.10 : 0.50))
-                NexlyGlyph(name: glyph, size: 14, color: Aero.textSecondary)
-            }
-            .frame(width: 32, height: 32)
-            .gsArgentComponentBorder(Circle(), fallback: Color.white.opacity(scheme == .dark ? 0.14 : 0.75))
+            NexlyGlyph(name: glyph, size: 18, color: Aero.text)
+                .frame(width: 36, height: 36)
+                .gsCapsuleGlass(.elevated, metalEdge: true)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
     }
 

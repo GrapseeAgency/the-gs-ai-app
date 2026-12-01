@@ -116,9 +116,11 @@ fun ReferenceBackdrop(
     val glowC = if (dark) Color(0xFFFFC98C).copy(alpha = 0.06f) else Color(0xFFFFE0B8).copy(alpha = 0.24f)
 
     Canvas(modifier.fillMaxSize()) {
+        if (style == "Solid") {
+            drawRect(colors.appBackground)
+            return@Canvas
+        }
         drawRect(Brush.verticalGradient(0f to top, 0.52f to middle, 1f to bottom))
-
-        if (style == "Solid") return@Canvas
 
         // 2. Out-of-focus light. These are the "camera" blooms: huge, soft,
         //    and placed so the brightest corner sits behind the status bar.

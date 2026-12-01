@@ -651,9 +651,10 @@ struct ChatDetailView: View {
                     proxy.scrollTo(liveEdgeID, anchor: .bottom)
                 }
             } label: {
-                GsIconView(GsIcons.arrowDown, size: 14, color: Aero.text)
-                    .frame(width: 36, height: 36)
-                    .gsGlass(.floatingControl, corner: 18)
+                GsIconView(GsIcons.arrowDown, size: 20, color: Aero.text)
+                    .frame(width: 44, height: 44)
+                    .gsCapsuleGlass(.elevated, metalEdge: true)
+                    .contentShape(Circle())
                     .accessibilityLabel("Jump to latest")
             }
             .buttonStyle(KineticPressStyle())

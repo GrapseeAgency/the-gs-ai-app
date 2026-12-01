@@ -312,7 +312,7 @@ private fun CompanionHeader(onOpenMenu: () -> Unit) {
         Spacer(Modifier.weight(1f))
         Box(
             Modifier
-                .size(36.dp)
+                .size(44.dp)
                 .gsGlassCircle()
                 .testTag("new-chat-menu")
                 .clickable(role = Role.Button, onClickLabel = "Open menu", onClick = onOpenMenu),
@@ -321,8 +321,8 @@ private fun CompanionHeader(onOpenMenu: () -> Unit) {
             androidx.compose.material3.Icon(
                 GsIcons.UserRound,
                 contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(16.dp),
+                tint = colors.textPrimary,
+                modifier = Modifier.size(19.dp),
             )
         }
     }
@@ -332,7 +332,7 @@ private fun CompanionHeader(onOpenMenu: () -> Unit) {
 private fun Modifier.gsGlassCircle(): Modifier = this
     // The measured material, not a white tint: the lit rim and the interior
     // luminance fall are what make a 36dp control read as glass at this size.
-    .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+    .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
 
 // ---------------------------------------------------------------------------
 // Composer
@@ -425,8 +425,8 @@ private fun ComposerButton(icon: androidx.compose.ui.graphics.vector.ImageVector
         androidx.compose.material3.Icon(
             icon,
             contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(14.dp),
+            tint = colors.textPrimary,
+            modifier = Modifier.size(18.dp),
         )
     }
 }

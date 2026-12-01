@@ -2340,8 +2340,8 @@ internal fun ComposerRow(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
-                        .clip(CircleShape)
+                        .kineticPress()
+                        .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
                         .clickable(
                             role = Role.Button,
                             onClickLabel = "Nexly tools and attachments",
@@ -2353,8 +2353,8 @@ internal fun ComposerRow(
                     Icon(
                         GsIcons.Plus,
                         contentDescription = null,
-                        tint = Color(0xFF8E7BFF),
-                        modifier = Modifier.size(17.dp)
+                        tint = GsTheme.colors.accentStrong,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -2769,12 +2769,19 @@ private fun QueuedDraftRow(text: String, onCancel: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onCancel, modifier = Modifier.size(28.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .kineticPress()
+                    .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+                    .clickable(role = Role.Button, onClickLabel = "Cancel queued message", onClick = onCancel),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
                     GsIcons.X,
                     contentDescription = "Cancel queued message",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
+                    tint = GsTheme.colors.textPrimary,
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
@@ -2812,14 +2819,15 @@ private fun StopGeneratingButton(onStop: () -> Unit) {
 private fun JumpToLatestPill(onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+            .size(44.dp)
+            .kineticPress()
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             .semantics { contentDescription = "Jump to latest" }
             .clickable(role = Role.Button, onClickLabel = "Jump to latest", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(GsIcons.ChevronDown, contentDescription = null,
-            tint = GsTheme.colors.textPrimary, modifier = Modifier.size(18.dp))
+            tint = GsTheme.colors.textPrimary, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -3490,17 +3498,19 @@ private fun FailedTurnNotice(hasPartial: Boolean, onRegenerate: () -> Unit) {
 private fun BubbleAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     // TASK 5: every interactive element gets a visible press state — the
     // icon-only buttons previously had only the default ripple, no scale.
-    IconButton(
-        onClick = onClick,
+    Box(
         modifier = Modifier
-            .size(28.dp)
+            .size(32.dp)
             .kineticPress()
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             contentDescription = label,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp)
+            tint = GsTheme.colors.textPrimary,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

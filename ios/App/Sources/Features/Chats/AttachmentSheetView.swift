@@ -151,7 +151,7 @@ struct AttachmentSheetView: View {
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(muted ? Aero.textTertiary : Aero.text)
                 .frame(width: 38, height: 38)
-                .gsGlass(.floatingControl, corner: 19)
+                .gsCapsuleGlass(.cardLight)
             Text(title)
                 .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
                 .foregroundStyle(muted ? Aero.textTertiary : Aero.text)
@@ -376,10 +376,14 @@ struct AttachmentSheetView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
                         .fill(selected ? Aero.accent.opacity(0.12) : Color.clear)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
-                        .stroke(selected ? Aero.accent.opacity(0.45) : Aero.outline, lineWidth: 1)
+                        .strokeBorder(selected ? Aero.accent.opacity(0.45) : Aero.outline, lineWidth: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 14))
             }
