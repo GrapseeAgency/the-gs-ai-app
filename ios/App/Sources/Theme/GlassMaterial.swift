@@ -271,7 +271,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled && !opaqueControl, overlayPanel: overlayRim)
+            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled && !opaqueControl,
+                                  overlayPanel: overlayRim, compact: role == .compactControl)
             // Cue: warm, non-grey shadow — this is depth, not darkness. Cast
             // from outside the glass rather than through it; see `castShadow`.
             .background {

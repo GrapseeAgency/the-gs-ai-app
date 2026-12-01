@@ -5,6 +5,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArgentRimTest {
+    @Test fun compactRimHasStrongerReflectionWithoutChangingPanelProfile() {
+        for (dark in listOf(false, true)) {
+            val compact = argentRimProfile(dark, compact = true)
+            val regular = argentRimProfile(dark, compact = false)
+            assertTrue(compact.light > regular.light)
+            assertTrue(compact.maxAlpha > regular.maxAlpha)
+            assertTrue(compact.minAlpha < compact.maxAlpha)
+            assertTrue(compact.maxAlpha <= 1f)
+        }
+    }
+
+    @Test fun staticRimTexturesReuseAspectAcrossDensities() {
+        assertTrue(argentTextureAspectKey(44f, 44f) == argentTextureAspectKey(132f, 132f))
+        assertTrue(argentTextureAspectKey(132f, 66f) == argentTextureAspectKey(88f, 44f))
+        assertTrue(argentTextureAspectKey(44f, 44f) != argentTextureAspectKey(88f, 44f))
+        assertTrue(argentTextureAspectKey(300f, 100f) == argentTextureAspectKey(500f, 100f))
+    }
+
     @Test fun compactGlassKeepsDepthWithoutPanelSizedShadows() {
         val compact = GsGlassRole.CompactControl
         assertTrue(compact.elevation < GsGlassRole.Elevated.elevation)

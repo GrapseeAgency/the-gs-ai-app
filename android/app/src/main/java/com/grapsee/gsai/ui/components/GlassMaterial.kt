@@ -24,7 +24,7 @@ import com.grapsee.gsai.ui.theme.GsColors
 import com.grapsee.gsai.ui.theme.GsTheme
 
 /*
- * THE GLASS — one material, seven semantic roles.
+ * THE GLASS — one material, eight semantic roles.
  *
  * The reference is a photograph of light through blossom, seen through frosted
  * glass, and the material carries four optical cues at once. Only the first was
@@ -223,6 +223,7 @@ fun Modifier.gsGlass(
             shape,
             enabled = argentEnabled,
             overlay = overlayRim,
+            compact = role == GsGlassRole.CompactControl,
         )
 }
 
