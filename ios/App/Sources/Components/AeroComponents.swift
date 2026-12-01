@@ -591,15 +591,45 @@ struct AeroIconButton: View {
     let action: () -> Void
     var variant: AeroButtonVariant = .secondary
     var enabled: Bool = true
+    @ObservedObject private var settings = SettingsStore.shared
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var usesGlass: Bool {
+        variant == .secondary && enabled && !settings.highContrast && contrast != .increased
+    }
+
+    private var backgroundFill: Color {
+        switch variant {
+        case .primary: return Aero.accent
+        case .secondary: return Aero.raisedSurface
+        case .tertiary: return .clear
+        case .destructive: return Aero.danger
+        }
+    }
+
+    private var foreground: Color {
+        switch variant {
+        case .primary, .destructive: return Aero.onAccent
+        case .secondary: return Aero.text
+        case .tertiary: return Aero.textSecondary
+        }
+    }
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: 19, weight: .medium))
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(variant == .primary ? AnyShapeStyle(Aero.accent) : AnyShapeStyle(Aero.raisedSurface)))
-                .modifier(AeroOptionalBorder(shape: Circle(), border: variant == .secondary ? Aero.outline : nil, enabled: enabled))
-                .foregroundStyle(variant == .primary ? Aero.onAccent : Aero.text)
+                .background {
+                    if usesGlass {
+                        Color.clear.gsCapsuleGlass(.elevated, metalEdge: true)
+                    } else {
+                        Circle().fill(backgroundFill)
+                            .modifier(AeroOptionalBorder(shape: Circle(), border: variant == .secondary ? Aero.outline : nil, enabled: enabled))
+                    }
+                }
+                .contentShape(Circle())
+                .foregroundStyle(foreground)
                 .opacity(enabled ? 1 : 0.45)
         }
         .buttonStyle(KineticPressStyle())

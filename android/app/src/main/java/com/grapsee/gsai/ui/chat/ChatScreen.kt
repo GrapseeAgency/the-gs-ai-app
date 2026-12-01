@@ -3523,15 +3523,16 @@ internal fun TurnActionIcon(
     Box(
         modifier = Modifier
             .size(30.dp)
-            .clip(CircleShape)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+            .kineticPress()
+            // The material owns its clip; clipping first cuts off its shadow.
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         NexlyGlyph(
             name = glyph,
-            size = 15.dp,
+            size = 17.dp,
             color = if (active) colors.accentStrong else colors.textSecondary,
         )
     }
@@ -3614,13 +3615,13 @@ private fun VerdictThumb(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(CircleShape)
-            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+            .kineticPress()
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        NexlyGlyph(name = glyph, size = 14.dp, color = tint)
+        NexlyGlyph(name = glyph, size = 16.dp, color = tint)
     }
 }
 

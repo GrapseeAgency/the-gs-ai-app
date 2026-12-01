@@ -1730,27 +1730,32 @@ struct MessageBubble: View, Equatable {
             // cannot take back is a trap, and the server accepts "" for that.
             onFeedback(active ? nil : value)
         } label: {
-            Image(uiImage: GsMenuGlyph.image(icon, side: 14))
-                .resizable().scaledToFit().frame(width: 14, height: 14)
-                .foregroundStyle(active ? Aero.accent : Aero.text.opacity(0.62))
-                .frame(width: 26, height: 26)
-                .background(
-                    Circle().fill(active ? Aero.accent.opacity(0.16) : Color.clear)
-                )
-                .gsArgentComponentBorder(Circle(),
-                    fallback: active ? Aero.accent.opacity(0.45) : Aero.text.opacity(0.10),
-                    preserveBorder: active)
+            Image(uiImage: GsMenuGlyph.image(icon, side: 16))
+                .resizable().scaledToFit().frame(width: 16, height: 16)
+                .foregroundStyle(active ? Aero.accent : Aero.text.opacity(0.72))
+                .frame(width: 28, height: 28)
+                .background {
+                    if active {
+                        Circle().fill(Aero.accent.opacity(0.16))
+                            .gsArgentComponentBorder(Circle(),
+                                fallback: Aero.accent.opacity(0.45), preserveBorder: true)
+                    } else {
+                        Color.clear.gsCapsuleGlass(.elevated, metalEdge: true)
+                    }
+                }
+                .contentShape(Circle())
                 .accessibilityLabel(active ? "\(title), selected" : title)
         }
         .buttonStyle(KineticPressStyle())
     }
 
     private func chipLabel(_ icon: GsIconPaths, _ title: String) -> some View {
-        Image(uiImage: GsMenuGlyph.image(icon, side: 15))
-            .resizable().scaledToFit().frame(width: 15, height: 15)
-            .foregroundStyle(Aero.text.opacity(0.72))
+        Image(uiImage: GsMenuGlyph.image(icon, side: 17))
+            .resizable().scaledToFit().frame(width: 17, height: 17)
+            .foregroundStyle(Aero.text.opacity(0.78))
             .frame(width: 30, height: 30)
-            .gsGlass(.floatingControl, corner: 15)
+            .gsCapsuleGlass(.elevated, metalEdge: true)
+            .contentShape(Circle())
             .accessibilityLabel(title)
     }
 }
