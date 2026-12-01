@@ -201,6 +201,41 @@ class BotAvatarNativeDeviceTest {
         return hasGreen
     }
 
+    @Test fun liveMotionPreferenceStopsAndResumesOriginalFrames() {
+        val previous = SettingsStore.reduceMotion
+        val previousAnimations = SettingsStore.reduceAnimations
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity {
+                    activity = it
+                    SettingsStore.updateReduceMotion(false)
+                    SettingsStore.updateReduceAnimations(false)
+                    SettingsStore.updateAssistantAvatar(AssistantAvatarStyle.CLOVER)
+                    it.setContent { NativeChat() }
+                }
+                Thread.sleep(1000)
+                val view = renderer()
+                awaitState(view, "working")
+                instrumentation.runOnMainSync { SettingsStore.updateReduceMotion(true) }
+                Thread.sleep(350)
+                val paused = frameCount(view)
+                Thread.sleep(600)
+                assertTrue("Reduced motion must stop native avatar frame presentation",
+                    frameCount(view) == paused)
+                assertTrue("A real original frame remains visible while paused", visible(view))
+                instrumentation.runOnMainSync { SettingsStore.updateReduceMotion(false) }
+                Thread.sleep(850)
+                assertTrue("Native avatar must resume without remounting", renderer() === view &&
+                    frameCount(view) > paused)
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                SettingsStore.updateReduceMotion(previous)
+                SettingsStore.updateReduceAnimations(previousAnimations)
+            }
+        }
+    }
+
     @Test fun authenticCanvasIsPaintedAndWorkingFramesMove() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity {

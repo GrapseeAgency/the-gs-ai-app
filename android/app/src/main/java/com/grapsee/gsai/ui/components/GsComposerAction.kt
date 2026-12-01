@@ -65,7 +65,7 @@ fun GsComposerAction(
     // The morph target. With a voice destination the control is a mic until
     // there is something to send; without one it is always a send button.
     val showSend = onVoice == null || hasContent
-    val morph by animateFloatAsState(
+    val morphState = animateFloatAsState(
         targetValue = if (showSend) 1f else 0f,
         animationSpec = if (reduced) snap() else spring(
             dampingRatio = 0.72f,
@@ -73,7 +73,7 @@ fun GsComposerAction(
         ),
         label = "composerMorph",
     )
-    val press by animateFloatAsState(
+    val pressState = animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
         animationSpec = if (reduced) {
             snap<Float>()
@@ -94,6 +94,7 @@ fun GsComposerAction(
         modifier = modifier
             .size(44.dp)
             .graphicsLayer {
+                val press = pressState.value.coerceIn(0f, 1f)
                 val scale = 1f - 0.05f * press
                 scaleX = scale
                 scaleY = scale
@@ -112,12 +113,17 @@ fun GsComposerAction(
         // Native GPU/CPU material port of the original metal-fx ring.
         // Mount only while send is visible, so an idle voice control never
         // keeps the sensor or material animation alive.
-        if (showSend || morph > 0f) {
+        // Only composition reads whether the exit animation is finished;
+        // the per-frame alpha lives in the layer phase.
+        val showRing by remember(showSend, morphState) {
+            androidx.compose.runtime.derivedStateOf { showSend || morphState.value > 0.001f }
+        }
+        if (showRing) {
             GsMetalSendRing(
                 enabled = showSend && hasContent,
-                modifier = Modifier.size(40.dp).alpha(
-                    morph * if (hasContent) 1f else 0.55f
-                ),
+                modifier = Modifier.size(40.dp).graphicsLayer {
+                    alpha = morphState.value.coerceIn(0f, 1f) * if (hasContent) 1f else 0.55f
+                },
             )
         }
         // --- the voice disc: compact glass inside a stable hit target --------
@@ -125,7 +131,7 @@ fun GsComposerAction(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .alpha(1f - morph)
+                    .graphicsLayer { alpha = 1f - morphState.value.coerceIn(0f, 1f) }
                     .gsGlass(GsGlassRole.CompactControl, CircleShape)
             )
         }
@@ -136,6 +142,7 @@ fun GsComposerAction(
                 size = 20.dp,
                 color = colors.textPrimary,
                 modifier = Modifier.graphicsLayer {
+                    val morph = morphState.value.coerceIn(0f, 1f)
                     alpha = 1f - morph
                     val s = 1f - 0.40f * morph
                     scaleX = s
@@ -151,6 +158,7 @@ fun GsComposerAction(
             size = 20.dp,
             color = colors.textPrimary,
             modifier = Modifier.graphicsLayer {
+                val morph = morphState.value.coerceIn(0f, 1f)
                 alpha = morph
                 val s = 0.55f + 0.45f * morph
                 scaleX = s

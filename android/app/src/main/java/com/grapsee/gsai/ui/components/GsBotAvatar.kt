@@ -91,6 +91,7 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
     private var lastFrame = -1
     private var request = 0
     private var loading = false
+    private var loadFailed = false
     internal var animationKey = ""
         private set
     internal var presentedFrames = 0
@@ -111,6 +112,7 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
             animationKey = key
             request++
             loading = false
+            loadFailed = false
             lastFrame = -1
             atlas = null
             // Preserve the original-library artwork even while loading. An
@@ -127,12 +129,13 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
             lastFrame = -1
             invalidate()
         }
-        if (!motionDisabled && atlas == null && !loading) {
+        if (!motionDisabled && atlas == null && !loading && !loadFailed) {
             loading = true
             val ticket = ++request
             OriginalAvatarAssets.load(context, key) { bitmap ->
                 if (ticket == request && animationKey == key) {
                     loading = false
+                    loadFailed = bitmap == null
                     atlas = bitmap
                     originMs = SystemClock.uptimeMillis()
                     invalidate()
@@ -190,6 +193,7 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
     fun release() {
         request++
         loading = false
+        loadFailed = false
         atlas = null
         poster = null
         animationKey = ""

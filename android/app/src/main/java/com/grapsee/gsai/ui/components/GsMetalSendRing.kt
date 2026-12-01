@@ -92,15 +92,18 @@ internal fun GsMetalSendRing(
         append(band, 2f)
         val canvas = drawContext.canvas.nativeCanvas
         val save = canvas.save()
-        canvas.translate((size.width - diameter) / 2, (size.height - diameter) / 2)
-        // Upstream theme surfaces and rim opacity.
-        paint.style = Paint.Style.FILL
-        paint.color = if (dark) 0xFF272727.toInt() else android.graphics.Color.WHITE
-        canvas.drawPath(outline, paint)
-        renderer.draw(canvas, diameter, diameter, diameter / 2f, time.toFloat(), density, dark, band)
-        paint.color = if (dark) 0x1AFFFFFF else 0x0F000000
-        canvas.drawPath(band, paint)
-        canvas.restoreToCount(save)
+        try {
+            canvas.translate((size.width - diameter) / 2, (size.height - diameter) / 2)
+            // Upstream theme surfaces and rim opacity.
+            paint.style = Paint.Style.FILL
+            paint.color = if (dark) 0xFF272727.toInt() else android.graphics.Color.WHITE
+            canvas.drawPath(outline, paint)
+            renderer.draw(canvas, diameter, diameter, diameter / 2f, time.toFloat(), density, dark, band)
+            paint.color = if (dark) 0x1AFFFFFF else 0x0F000000
+            canvas.drawPath(band, paint)
+        } finally {
+            canvas.restoreToCount(save)
+        }
     }
 }
 
