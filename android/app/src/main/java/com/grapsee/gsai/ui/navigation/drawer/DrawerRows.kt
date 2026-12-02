@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,7 +70,7 @@ fun DrawerSectionLabel(text: String, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Medium,
         ),
         color = drawerLabelInk(),
-        maxLines = 1,
+        maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
         modifier = modifier.padding(
             start = DrawerMetrics.contentInset,
             top = 10.dp,
@@ -110,7 +111,7 @@ fun DrawerSearchPill(onOpenSearch: () -> Unit, modifier: Modifier = Modifier) {
             text = "Search chats",
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = DrawerMetrics.searchText),
             color = drawerLabelInk(),
-            maxLines = 1,
+            maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
         )
     }
 }
@@ -175,7 +176,7 @@ fun DrawerHeroRow(label: String, onClick: () -> Unit, modifier: Modifier = Modif
             ),
             color = GsTheme.colors.textPrimary,
             modifier = Modifier.weight(1f),
-            maxLines = 1,
+            maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
         )
         DrawerChevron()
     }
@@ -219,7 +220,7 @@ fun DrawerDestinationRow(
             style = MaterialTheme.typography.titleSmall.copy(fontSize = DrawerMetrics.rowTitle),
             color = GsTheme.colors.textPrimary,
             modifier = Modifier.weight(1f),
-            maxLines = 1,
+            maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
             overflow = TextOverflow.Ellipsis,
         )
         DrawerChevron()
@@ -276,14 +277,14 @@ fun DrawerRecentRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = GsTheme.colors.textPrimary,
-                maxLines = 1,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = recent.timestamp,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = DrawerMetrics.timestamp),
                 color = drawerTimestampInk(),
-                maxLines = 1,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
             )
         }
         DrawerChevron()
@@ -323,7 +324,7 @@ fun DrawerFooter(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             RefAvatar(initials = identity.initials, size = DrawerMetrics.avatar)
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = identity.name,
                     style = MaterialTheme.typography.bodyMedium.copy(
@@ -331,14 +332,14 @@ fun DrawerFooter(
                         fontWeight = FontWeight.SemiBold,
                     ),
                     color = GsTheme.colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = identity.workspace,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = DrawerMetrics.footerSub),
                     color = drawerTimestampInk(),
-                    maxLines = 1,
+                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                 )
             }
         }

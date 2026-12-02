@@ -212,6 +212,7 @@ fun ActionsWidgetView(w: ActionsWidget, onSendPrompt: ((String) -> Unit)? = null
 
 // --- panel / popover / badges ----------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PanelWidgetView(w: PanelWidget) {
     val c = GsTheme.colors
@@ -233,8 +234,6 @@ fun PanelWidgetView(w: PanelWidget) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.textPrimary,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 if (w.body.isNotBlank()) {
@@ -245,9 +244,10 @@ fun PanelWidgetView(w: PanelWidget) {
             }
 
             if (w.badges.isNotEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 2.dp).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     w.badges.take(8).forEach { b ->
                         val tone = when (b.tone.lowercase()) {

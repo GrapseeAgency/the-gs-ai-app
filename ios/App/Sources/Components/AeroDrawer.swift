@@ -401,12 +401,13 @@ struct AeroDrawer: View {
                     Text(recent.title)
                         .font(Aero.specFont(DrawerMetrics.chatTitle, .semibold))
                         .foregroundColor(Aero.text)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Text(recent.timestamp)
                         .font(Aero.specFont(DrawerMetrics.timestamp))
-                        .foregroundColor(timestampInk)
-                        .lineLimit(1)
+                         .foregroundColor(timestampInk)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 }
+                .layoutPriority(1)
                 Spacer(minLength: 0)
                 chevron
             }
@@ -531,14 +532,15 @@ struct AeroDrawer: View {
                         Text(fixtureIdentity.name)
                             .font(Aero.specFont(DrawerMetrics.footerName, .semibold))
                             .foregroundColor(Aero.text)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                         Text(fixtureIdentity.workspace)
                             .font(Aero.specFont(DrawerMetrics.footerSub))
                             .foregroundColor(timestampInk)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     }
                     Spacer(minLength: 0)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
