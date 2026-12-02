@@ -402,8 +402,6 @@ private fun UsageRow(
                     fontWeight = FontWeight.Medium,
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     subtitle,
@@ -411,16 +409,15 @@ private fun UsageRow(
                     lineHeight = 10.sp,
                     fontFamily = GsFonts.Product,
                     color = colors.textTertiary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (used < 0) "—" else "$used / ${limitLabel(limit)}",
+                    fontSize = 10.5.sp,
+                    fontFamily = GsFonts.Product,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(top = 3.dp),
                 )
             }
-            Text(
-                if (used < 0) "—" else "$used / ${limitLabel(limit)}",
-                fontSize = 10.5.sp,
-                fontFamily = GsFonts.Product,
-                color = colors.textSecondary,
-            )
             Spacer(Modifier.width(3.dp))
             Icon(
                 GsIcons.ChevronRight,

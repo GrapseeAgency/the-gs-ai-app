@@ -393,7 +393,8 @@ data class RefStripTile(
 fun RefTileStrip(tiles: List<RefStripTile>, modifier: Modifier = Modifier) {
     val colors = GsTheme.colors
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= 300.dp && LocalDensity.current.fontScale <= 1.15f) 4 else 2
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val columns = ((maxWidth + 8.dp) / (76.dp * scale + 8.dp)).toInt().coerceIn(1, 4)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             tiles.chunked(columns).forEach { group ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,

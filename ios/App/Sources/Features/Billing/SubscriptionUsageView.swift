@@ -244,20 +244,23 @@ struct SubscriptionUsageView: View {
                     Text(title)
                         .font(GsSheetType.rowTitle())
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(detail)
                         .font(GsSheetType.rowDetail())
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(used < 0 ? "—" : "\(used) / \(grouped(limit))")
+                        .font(GsSheetType.rowValue())
+                        .foregroundStyle(Aero.textSecondary)
+                        .padding(.top, 3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
-                Text(used < 0 ? "—" : "\(used) / \(grouped(limit))")
-                    .font(GsSheetType.rowValue())
-                    .foregroundStyle(Aero.textSecondary)
                 Button {
                     usageDetail = kind
                 } label: {
-                    GsSheetChevron()
+                    GsSheetChevron().frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(title) details")
