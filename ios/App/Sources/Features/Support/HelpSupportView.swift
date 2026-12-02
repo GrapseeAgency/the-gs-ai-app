@@ -212,7 +212,7 @@ struct HelpSupportView: View {
     // MARK: Categories
 
     private func categoryRow(_ categories: [GsHelpCategory]) -> some View {
-        HStack(spacing: 8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(96, relativeTo: .caption)), spacing: 8, alignment: .top)], spacing: 8) {
             ForEach(categories, id: \.self) { category in
                 GsSheetTile(
                     title: category.label,
@@ -268,7 +268,7 @@ struct HelpSupportView: View {
                 }
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(96, relativeTo: .caption)), spacing: 8, alignment: .top)], spacing: 8) {
                 GsSheetTile(
                     title: "Contact Support",
                     caption: "Get in touch with our team",

@@ -200,7 +200,7 @@ struct ProfilePreferencesView: View {
                 Text(shown)
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if trailingChevron {

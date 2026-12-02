@@ -268,7 +268,7 @@ struct DataExportAccountDeletionView: View {
                 .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.top, 1)
-            HStack(spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(92, relativeTo: .caption2)), spacing: 6, alignment: .top)], spacing: 6) {
                 ForEach(DataExportFormat.allCases) { option in
                     formatTile(option)
                 }
@@ -300,11 +300,11 @@ struct DataExportAccountDeletionView: View {
                 Text(option.caption)
                     .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 3)
                 Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .padding(.horizontal, 9)
             .padding(.vertical, 9)
             .background(
