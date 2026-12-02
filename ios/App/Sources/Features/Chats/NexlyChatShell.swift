@@ -37,6 +37,10 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
         ViewThatFits(in: .horizontal) {
             headerRow(compact: false)
             headerRow(compact: true)
+            ScrollView(.horizontal, showsIndicators: false) {
+                headerRow(compact: true)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
@@ -83,7 +87,7 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
                 }
             }
             .lineLimit(1)
-            .fixedSize(horizontal: !compact, vertical: false)
+            .fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: compact ? 0 : 8)
 

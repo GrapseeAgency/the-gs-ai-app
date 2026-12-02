@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -372,6 +374,7 @@ private fun NodesEditorView(w: EditorWidgetData) {
 
 // --- site builder ------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SiteEditorView(w: EditorWidgetData) {
     val blocks = remember(w) {
@@ -397,7 +400,7 @@ private fun SiteEditorView(w: EditorWidgetData) {
                                 modifier = Modifier.background(seriesInk(0), RoundedCornerShape(999.dp)).padding(horizontal = 12.dp, vertical = 5.dp)
                             )
                             "image" -> Row(
-                                modifier = Modifier.fillMaxWidth().height(28.dp).background(seriesInk(i % 12).copy(alpha = 0.14f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).background(seriesInk(i % 12).copy(alpha = 0.14f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -407,12 +410,14 @@ private fun SiteEditorView(w: EditorWidgetData) {
                             else -> Text(text, style = MaterialTheme.typography.bodySmall, color = GsTheme.colors.textSecondary)
                         }
                     }
-                    TextButton(onClick = { if (i > 0) { blocks.add(i - 1, blocks.removeAt(i)) } }) { Text("↑") }
-                    TextButton(onClick = { if (i < blocks.size - 1) { blocks.add(i + 1, blocks.removeAt(i)) } }) { Text("↓") }
+                    Column {
+                        TextButton(enabled = i > 0, onClick = { blocks.add(i - 1, blocks.removeAt(i)) }) { Text("↑") }
+                        TextButton(enabled = i < blocks.size - 1, onClick = { blocks.add(i + 1, blocks.removeAt(i)) }) { Text("↓") }
+                    }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("hero", "text", "image", "button").forEach { kind ->
                 TextButton(onClick = { blocks.add(SiteBlock(kind, "$kind block")) }) { Text("+$kind") }
             }
@@ -422,6 +427,7 @@ private fun SiteEditorView(w: EditorWidgetData) {
 
 // --- css editor --------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CssEditorView(w: EditorWidgetData) {
     val directions = listOf("row", "column")
@@ -434,7 +440,7 @@ private fun CssEditorView(w: EditorWidgetData) {
     val hues = listOf(0, 1, 2, 9, 4)
     val css = "display: flex;\nflex-direction: $direction;\ngap: ${gap.toInt()}px;\njustify-content: $justify;\nalign-items: $align;"
     WidgetCardShell(w.title.ifEmpty { "CSS layout" }, "editor") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { direction = directions[(directions.indexOf(direction) + 1) % 2] }) { Text(direction) }
             TextButton(onClick = { justify = justifications[(justifications.indexOf(justify) + 1) % justifications.size] }) { Text(justify) }
             TextButton(onClick = { align = alignments[(alignments.indexOf(align) + 1) % alignments.size] }) { Text(align) }
@@ -442,7 +448,7 @@ private fun CssEditorView(w: EditorWidgetData) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(110.dp)
+                .heightIn(min = 110.dp)
                 .background(GsTheme.colors.appBackground, RoundedCornerShape(10.dp))
                 .padding(8.dp),
             horizontalArrangement = when (justify) {
@@ -459,11 +465,11 @@ private fun CssEditorView(w: EditorWidgetData) {
             }
         ) {
             if (direction == "row") {
-                Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap.coerceIn(0.0, 80.0).dp)) {
                     hues.take(4).forEach { Box(Modifier.size(width = 34.dp, height = 60.dp).background(seriesInk(it), RoundedCornerShape(6.dp))) }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(gap.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(gap.coerceIn(0.0, 80.0).dp)) {
                     hues.take(4).forEach { Box(Modifier.size(width = 120.dp, height = 14.dp).background(seriesInk(it), RoundedCornerShape(6.dp))) }
                 }
             }
@@ -532,6 +538,7 @@ private fun VideoEditorView(w: EditorWidgetData) {
 
 // --- audio (visual-only on Android, honestly labelled) -----------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioEditorView(w: EditorWidgetData) {
     val notes = listOf("C4", "D4", "E4", "G4", "A4", "C5")
@@ -560,7 +567,7 @@ private fun AudioEditorView(w: EditorWidgetData) {
             }
             drawPath(path, seriesInk(0), style = Stroke(1.4f))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             seq.forEachIndexed { i, note ->
                 Text(
                     note,
@@ -568,8 +575,9 @@ private fun AudioEditorView(w: EditorWidgetData) {
                     color = seriesInk(0),
                     modifier = Modifier
                         .border(1.dp, seriesInk(0).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                        .heightIn(min = 48.dp)
                         .clickable { seq[i] = notes[(notes.indexOf(note) + 1) % notes.size] }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
                 )
             }
         }

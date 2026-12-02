@@ -4649,36 +4649,38 @@ private struct EditorBodyView: View {
                     HStack(spacing: 4) {
                         NexlyGlyph(name: isPlaying ? "player-pause" : "player-play", size: 12, color: .white)
                         Text(isPlaying ? "Pause" : "Play")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.caption.bold())
                             .foregroundStyle(.white)
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
                     .background(accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
 
-                Slider(value: $playhead, in: 0...1)
-                    .tint(accent)
-
+                Spacer(minLength: 4)
                 Text(String(format: "00:%02d", Int(playhead * 60)))
-                    .font(Aero.mono(11))
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(Aero.textSecondary)
             }
+            Slider(value: $playhead, in: 0...1)
+                .tint(accent)
+                .accessibilityLabel("Timeline position")
             ForEach(Array(tracks.prefix(5).enumerated()), id: \.offset) { tIdx, tr in
                 let tLbl = NexlyIcons.cleanPlainText(str(tr, "label", "title", "name").ifEmptyIOS("Track \(tIdx + 1)"))
-                HStack {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(tLbl)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Aero.text)
-                        .frame(width: 84, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(WidgetPalette.at(tIdx).opacity(0.22))
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(WidgetPalette.at(tIdx).opacity(0.65))
-                                .frame(width: max(12, geo.size.width * CGFloat(playhead)))
+                                .frame(width: min(geo.size.width, max(12, geo.size.width * CGFloat(playhead))))
                         }
                     }
                     .frame(height: 18)
