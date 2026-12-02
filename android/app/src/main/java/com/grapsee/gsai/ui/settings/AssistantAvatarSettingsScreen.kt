@@ -6,6 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,7 +57,10 @@ fun AssistantAvatarSettingsScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
-                AssistantAvatarStyle.entries.chunked(2).forEach { rowStyles ->
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth >= 260.dp && LocalDensity.current.fontScale <= 1.3f) 2 else 1
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AssistantAvatarStyle.entries.chunked(columns).forEach { rowStyles ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -61,12 +70,10 @@ fun AssistantAvatarSettingsScreen(onBack: () -> Unit) {
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(
-                                        if (selected) colors.accentSoft.copy(alpha = 0.18f)
-                                        else colors.raisedSurface,
-                                    )
-                                    .then(if (selected) Modifier.border(1.5.dp, colors.accentStrong, RoundedCornerShape(18.dp)) else Modifier.argentComponentBorder(RoundedCornerShape(18.dp), colors.borderStrong))
+                                    .heightIn(min = 138.dp)
+                                    .kineticPress()
+                                    .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(18.dp))
+                                    .then(if (selected) Modifier.border(2.dp, colors.accentStrong, RoundedCornerShape(18.dp)) else Modifier)
                                     .selectable(
                                         selected = selected,
                                         role = Role.RadioButton,
@@ -81,15 +88,19 @@ fun AssistantAvatarSettingsScreen(onBack: () -> Unit) {
                                     text = style.label,
                                     style = MaterialTheme.typography.titleSmall,
                                     color = colors.textPrimary,
+                                    textAlign = TextAlign.Center,
                                 )
                                 Text(
                                     text = if (selected) "Selected" else "Tap to select",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (selected) colors.accentStrong else colors.textSecondary,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                         }
                     }
+                }
+                }
                 }
             }
         }

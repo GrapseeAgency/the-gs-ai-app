@@ -369,6 +369,7 @@ struct GsSheetToggle<Leading: View>: View {
     var detail: String?
     @Binding var isOn: Bool
     var enabled: Bool = true
+    @Environment(\.isEnabled) private var environmentEnabled
     /// Forwarded to `GsSheetSwitch`; nil keeps the kit's peach ON track.
     var onColors: [Color]? = nil
     @ViewBuilder var leading: () -> Leading
@@ -398,12 +399,12 @@ struct GsSheetToggle<Leading: View>: View {
         .frame(minHeight: 52)
         .contentShape(Rectangle())
         .onTapGesture {
-            guard enabled else { return }
+            guard enabled && environmentEnabled else { return }
             isOn.toggle()
             GSHaptics.select()
         }
         .accessibilityRepresentation {
-            Toggle(title, isOn: $isOn).toggleStyle(.switch).disabled(!enabled)
+            Toggle(title, isOn: $isOn).toggleStyle(.switch).disabled(!enabled || !environmentEnabled)
         }
     }
 }

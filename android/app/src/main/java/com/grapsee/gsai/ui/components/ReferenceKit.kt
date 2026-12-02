@@ -463,16 +463,9 @@ fun RefChoiceRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 62.dp)
-            .background(
-                if (selected) colors.accentSoft.copy(alpha = 0.6f) else Color.Transparent
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Checkbox,
-                onClickLabel = title,
-                onClick = onClick
-            )
+            .kineticPress()
+            .then(if (selected) Modifier.gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(12.dp)) else Modifier)
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -489,15 +482,14 @@ fun RefChoiceRow(
                     subtitle,
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
-                    maxLines = 2
                 )
             }
         }
         Box(
             modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(if (selected) colors.accent else Color.Transparent)
+                .size(26.dp)
+                .then(if (selected) Modifier.background(colors.accent, CircleShape)
+                    else Modifier.gsGlass(GsGlassRole.InlineLabel, CircleShape))
                 .border(1.5.dp, if (selected) colors.accent else colors.borderStrong, CircleShape),
             contentAlignment = Alignment.Center
         ) {
@@ -506,7 +498,7 @@ fun RefChoiceRow(
                     GsIcons.Check,
                     contentDescription = null,
                     tint = colors.onAccent,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }

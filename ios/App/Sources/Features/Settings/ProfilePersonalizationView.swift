@@ -22,7 +22,10 @@ struct ProfilePersonalizationView: View {
     @ObservedObject private var onboarding = OnboardingProfileStore.shared
     @Environment(\.dismiss) private var dismiss
 
-    private let chipColumns = [GridItem(.adaptive(minimum: 104), spacing: Aero.Spacing.xs)]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var chipColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 190 : 104), spacing: Aero.Spacing.xs)]
+    }
 
     var body: some View {
         GsSheetPage(
@@ -55,7 +58,7 @@ struct ProfilePersonalizationView: View {
                     Text("With nothing picked, Home leads with the six starting tools rather than a guess.")
                         .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                         .lineSpacing(3)
-                        .foregroundStyle(Aero.textTertiary)
+                        .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -93,31 +96,31 @@ struct ProfilePersonalizationView: View {
                                     .foregroundStyle(Aero.text)
                                 Text(option.caption)
                                     .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
-                                    .foregroundStyle(Aero.textTertiary)
-                                    .lineLimit(2)
+                                    .foregroundStyle(Aero.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer(minLength: 6)
                             // A lit ring when pinned, an empty one when not —
                             // the same language the wizard's rows use.
                             ZStack {
-                                Circle()
-                                    .strokeBorder(
-                                        onboarding.capabilities.contains(option.title)
-                                            ? Aero.accentStrong : Aero.outline,
-                                        lineWidth: onboarding.capabilities.contains(option.title) ? 0 : 1)
                                 if onboarding.capabilities.contains(option.title) {
-                                    Circle().fill(Aero.accentStrong)
-                                    NexlyGlyph(name: "check", size: 10, color: .white)
+                                    Circle().fill(Aero.accent)
+                                    NexlyGlyph(name: "check", size: 17, color: Aero.onAccent)
+                                } else {
+                                    Color.clear.gsCapsuleGlass(.inlineLabel)
+                                    Circle().strokeBorder(Aero.outline, lineWidth: 1)
                                 }
                             }
-                            .frame(width: 18, height: 18)
+                            .frame(width: 26, height: 26)
+                            .accessibilityHidden(true)
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                     .accessibilityLabel("\(option.title): \(option.caption)")
                     .accessibilityAddTraits(
                         onboarding.capabilities.contains(option.title) ? [.isSelected] : [])
@@ -129,7 +132,7 @@ struct ProfilePersonalizationView: View {
             Text("These shape the first suggestions and the quick actions on Home. They are not a hidden instruction to the model, and they never override an answer.")
                 .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                 .lineSpacing(3)
-                .foregroundStyle(Aero.textTertiary)
+                .foregroundStyle(Aero.textSecondary)
                 .padding(.horizontal, 6)
             Spacer().frame(height: 10)
         }

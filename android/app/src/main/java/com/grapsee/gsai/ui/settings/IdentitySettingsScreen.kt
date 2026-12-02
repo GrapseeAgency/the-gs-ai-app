@@ -111,6 +111,7 @@ fun IdentitySettingsScreen(onBack: () -> Unit) {
                     onBack()
                 }
             },
+            enabled = emailError == null,
             icon = GsIcons.Check,
         )
     }

@@ -473,7 +473,7 @@ fun RefSheetToggle(
             }
         }
         Spacer(Modifier.width(8.dp))
-        RefSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        GsGlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
