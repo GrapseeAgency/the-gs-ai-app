@@ -63,6 +63,7 @@ import com.grapsee.gsai.ui.theme.GsTheme
  * Opening the page is still what marks the notice read — the same rule the
  * inbox had, because it is the truth: you have now seen it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NotificationDetailScreen(
     noticeId: Long,
@@ -139,7 +140,6 @@ fun NotificationDetailScreen(
                         color = colors.textPrimary,
                     )
                     Spacer(Modifier.height(3.dp))
-                    @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         RefTagPill(style.label, style.tone.ink)

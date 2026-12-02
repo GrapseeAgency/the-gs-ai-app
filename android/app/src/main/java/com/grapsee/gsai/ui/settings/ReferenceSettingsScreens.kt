@@ -886,6 +886,7 @@ private fun ResetToDefaultRow(onClick: () -> Unit) {
  * The copy and the Recommended chip are the mock's own
  * (docs/reference/pending/model-selection.png).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ModelChoiceRow(
     title: String,
@@ -905,6 +906,7 @@ private fun ModelChoiceRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -912,17 +914,15 @@ private fun ModelChoiceRow(
         RefWellTile(icon, tone, 28.dp)
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
-                    maxLines = 1,
                 )
                 if (badge != null) {
-                    Spacer(Modifier.width(8.dp))
                     Text(
                         badge,
                         fontSize = 11.sp,
@@ -940,8 +940,6 @@ private fun ModelChoiceRow(
                 lineHeight = 16.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -1257,7 +1255,7 @@ fun MemorySettingsScreen(
                                         fontSize = 12.sp,
                                         fontFamily = GsFonts.Product,
                                         color = colors.textPrimary,
-                                        maxLines = 1,
+                                        maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
@@ -1266,7 +1264,7 @@ fun MemorySettingsScreen(
                                         lineHeight = 14.sp,
                                         fontFamily = GsFonts.Product,
                                         color = colors.textTertiary,
-                                        maxLines = 2,
+                                        maxLines = if (LocalDensity.current.fontScale > 1.15f) 4 else 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }

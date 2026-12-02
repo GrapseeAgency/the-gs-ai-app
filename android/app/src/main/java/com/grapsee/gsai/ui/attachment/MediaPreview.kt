@@ -3,6 +3,7 @@ package com.grapsee.gsai.ui.attachment
 import com.grapsee.gsai.ui.components.gsOverlayGlass
 import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.GsDialogShell
 
 import androidx.compose.ui.graphics.asImageBitmap
 import android.media.MediaPlayer
@@ -35,9 +36,8 @@ import androidx.compose.foundation.verticalScroll
  */
 @Composable
 internal fun MediaPreview(file: File, video: Boolean, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Box(Modifier.gsOverlayGlass(RoundedCornerShape(24.dp))) {
-            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    GsDialogShell(onDismiss = onDismiss) {
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(file.name, style = MaterialTheme.typography.titleMedium)
                 if (video) NativeVideoPreview(file) else NativeAudioPreview(file)
                 TextButton(
@@ -47,7 +47,6 @@ internal fun MediaPreview(file: File, video: Boolean, onDismiss: () -> Unit) {
                         .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)),
                 ) { Text("Close preview") }
             }
-        }
     }
 }
 
@@ -219,9 +218,8 @@ internal fun ImagePreview(file: File, title: String, onDismiss: () -> Unit) {
         }
         loaded = true
     }
-    Dialog(onDismissRequest = onDismiss) {
-        Box(Modifier.gsOverlayGlass(RoundedCornerShape(24.dp))) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+    GsDialogShell(onDismiss = onDismiss) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 val image = bitmap
@@ -240,6 +238,5 @@ internal fun ImagePreview(file: File, title: String, onDismiss: () -> Unit) {
                         .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)),
                 ) { Text("Close preview") }
             }
-        }
     }
 }
