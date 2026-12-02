@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
@@ -71,8 +72,19 @@ internal fun FoldAwarePane(activity: Activity, content: @Composable () -> Unit) 
         val density = LocalDensity.current
         val width = with(density) { maxWidth.roundToPx() }
         val height = with(density) { maxHeight.roundToPx() }
-        val pane = remember(folds, width, height, origin) {
-            largestUnobstructedPane(width, height, origin, folds)
+        // A tabletop fold can leave the physically larger pane completely
+        // behind the IME. Choose by usable area, not raw display area.
+        val usableBounds = if (folds.isEmpty()) Rect(0, 0, width, height) else {
+            val insets = WindowInsets.safeDrawing
+            val direction = LocalLayoutDirection.current
+            val safeLeft = insets.getLeft(density, direction).coerceIn(0, width)
+            val safeTop = insets.getTop(density).coerceIn(0, height)
+            Rect(safeLeft, safeTop,
+                (width - insets.getRight(density, direction)).coerceIn(safeLeft, width),
+                (height - insets.getBottom(density)).coerceIn(safeTop, height))
+        }
+        val pane = remember(folds, width, height, origin, usableBounds) {
+            largestUnobstructedPane(width, height, origin, folds, usableBounds)
         }
         val left = pane.left
         val top = pane.top
@@ -101,7 +113,8 @@ private fun largestUnobstructedPane(
     width: Int,
     height: Int,
     origin: Offset,
-    folds: List<FoldingFeature>
+    folds: List<FoldingFeature>,
+    usableBounds: Rect,
 ): Rect {
     val full = Rect(0, 0, width.coerceAtLeast(0), height.coerceAtLeast(0))
     if (width <= 0 || height <= 0 || folds.isEmpty()) return full
@@ -134,5 +147,13 @@ private fun largestUnobstructedPane(
             ).filter { it.width() > 0 && it.height() > 0 }
         }
     }
-    return candidates.maxByOrNull { it.width().toLong() * it.height() } ?: full
+    return candidates.maxWithOrNull(
+        compareBy<Rect> { pane ->
+            val visibleWidth = (minOf(pane.right, usableBounds.right) -
+                maxOf(pane.left, usableBounds.left)).coerceAtLeast(0)
+            val visibleHeight = (minOf(pane.bottom, usableBounds.bottom) -
+                maxOf(pane.top, usableBounds.top)).coerceAtLeast(0)
+            visibleWidth.toLong() * visibleHeight
+        }.thenBy { it.width().toLong() * it.height() }
+    ) ?: full
 }
