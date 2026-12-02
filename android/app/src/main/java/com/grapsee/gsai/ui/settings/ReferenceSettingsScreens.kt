@@ -654,17 +654,16 @@ fun AiIntelligenceScreen(
         }
 
         RefSection(label = "Model source") {
-            Row(
-                Modifier.padding(12.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            BoxWithConstraints(Modifier.padding(12.dp).fillMaxWidth()) {
+                val stacked = maxWidth < 250.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val choices: @Composable (Modifier) -> Unit = { tileModifier ->
                 RefChoiceTile(
                     title = "Nexly Cloud",
                     subtitle = "Full-quality answers through the GS backend",
                     selected = !local,
                     onClick = { SettingsStore.updatePreferLocal(false) },
                     icon = GsIcons.Globe,
-                    modifier = Modifier.weight(1f)
+                    modifier = tileModifier
                 )
                 RefChoiceTile(
                     title = "On-device",
@@ -678,8 +677,14 @@ fun AiIntelligenceScreen(
                         if (installed) SettingsStore.updatePreferLocal(true) else onLocalAiRequested()
                     },
                     icon = GsIcons.Cpu,
-                    modifier = Modifier.weight(1f)
+                    modifier = tileModifier
                 )
+                }
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { choices(Modifier.fillMaxWidth()) }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { choices(Modifier.weight(1f)) }
+                }
             }
         }
 
