@@ -67,19 +67,20 @@ struct HomeDashboardView: View {
     var body: some View {
         GeometryReader { viewport in
         let contentWidth = min(viewport.size.width, 800)
+        let compactHeight = viewport.size.height < 480
         ScrollViewReader { proxy in
-            ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     // The sheet's rhythm, measured: 52 above the greeting, 46 to
                     // the pills, 40 to the bento, 10 to Today's Used, 18 to its row.
                     VStack(alignment: .leading, spacing: 0) {
                         header
                         HomeResumeCard(onOpenConversation: onOpenConversation)
-                        Spacer().frame(height: 52)
+                        Spacer().frame(height: compactHeight ? 12 : 52)
                         greeting
-                        Spacer().frame(height: 46)
+                        Spacer().frame(height: compactHeight ? 12 : 46)
                         pills
-                        Spacer().frame(height: 40)
+                        Spacer().frame(height: compactHeight ? 16 : 40)
                         bento(availableWidth: max(0, contentWidth - HomeMetrics.margin * 2))
                         Spacer().frame(height: 10)
                         VStack(alignment: .leading, spacing: 18) {
@@ -93,10 +94,7 @@ struct HomeDashboardView: View {
                                 onNewChat: onNewChat)
                             suggestionsCard
                         }
-                        // Clear the floating dock so the last card is reachable —
-                        // derived from the dock's own height, not a 140 that
-                        // happened to be enough the day it was written.
-                        Spacer(minLength: HomeMetrics.dockHeight + HomeMetrics.dockClearance)
+                        Spacer(minLength: HomeMetrics.dockClearance)
                     }
                     .padding(.horizontal, HomeMetrics.margin)
                     .padding(.top, 8)
@@ -104,14 +102,29 @@ struct HomeDashboardView: View {
                     .frame(maxWidth: .infinity)
                     .id(Self.topAnchorID)
                 }
-                dock(compact: contentWidth < 360 || dynamicTypeSize.isAccessibilitySize, scrollToTop: {
-                    withAnimation(.easeOut(duration: 0.25)) {
-                        proxy.scrollTo(Self.topAnchorID, anchor: .top)
+                // The dock participates in layout, reserving its measured
+                // height in every split window and orientation.
+                Group {
+                    if contentWidth < 244 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            dock(compact: true, scrollToTop: {
+                                withAnimation(Aero.motion(.easeOut(duration: 0.25))) {
+                                    proxy.scrollTo(Self.topAnchorID, anchor: .top)
+                                }
+                            })
+                            .frame(width: 244)
+                        }
+                    } else {
+                        dock(compact: contentWidth < 360 || dynamicTypeSize.isAccessibilitySize, scrollToTop: {
+                            withAnimation(Aero.motion(.easeOut(duration: 0.25))) {
+                                proxy.scrollTo(Self.topAnchorID, anchor: .top)
+                            }
+                        })
                     }
-                })
-                .padding(.horizontal, 12)
+                }
+                .padding(.horizontal, contentWidth < 244 ? 0 : 12)
                 .frame(maxWidth: 560)
-                .padding(.bottom, 10)
+                .padding(.bottom, compactHeight ? 4 : 10)
             }
         }
         }

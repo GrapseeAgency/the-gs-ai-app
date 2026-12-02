@@ -2,6 +2,7 @@ package com.grapsee.gsai.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -224,7 +225,8 @@ internal fun HomeContent(
         .filter { it.conversation.updatedAt.take(10) == todayIso }
         .take(3)
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compactHeight = maxHeight < 480.dp
         // Hoisted so the dock's Home button can scroll this page back to its top.
         // It used to be `onHome = {}` — a labelled, focusable, accessibility-
         // announced control whose action was an empty lambda, which is worse than
@@ -259,7 +261,7 @@ internal fun HomeContent(
                     .verticalScroll(scrollState)
                     .padding(horizontal = 16.dp)
             ) {
-                Spacer(Modifier.height(52.dp))
+                Spacer(Modifier.height(if (compactHeight) 12.dp else 52.dp))
                 // Reference order: the thread you were just in sits ABOVE the
                 // greeting, as a readable glass preview — the fastest way back
                 // into real work. Hidden when nothing has been said yet.
@@ -271,14 +273,14 @@ internal fun HomeContent(
                     Spacer(Modifier.height(16.dp))
                 }
                 GreetingBlock(greeting = greeting, firstName = firstName)
-                Spacer(Modifier.height(46.dp))
+                Spacer(Modifier.height(if (compactHeight) 12.dp else 46.dp))
                 QuickPills(
                     onNewChat = onNewChat,
                     onExplore = onOpenAgent,
                     onCreate = { onStartPrompt(CREATE_PROMPT) },
                     onMore = onOpenDrawer,
                 )
-                Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.height(if (compactHeight) 16.dp else 40.dp))
                 Bento(
                     onVideo = { onStartPrompt(CREATE_PROMPT) },
                     onMindGuide = {
@@ -311,34 +313,22 @@ internal fun HomeContent(
                     subtitle = "Try suggested questions first.",
                     onClick = { suggestions.firstOrNull()?.let { onStartPrompt(it.prompt) } },
                 )
-                Spacer(Modifier.height(140.dp))
+                Spacer(Modifier.height(20.dp))
             }
+            // Give the dock real layout space. The scroll viewport ends above
+            // the dock at its actual height; no guessed clearance can hide
+            // the final card when the window or system font size changes.
+            HomeDock(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 12.dp, vertical = if (compactHeight) 4.dp else 10.dp),
+                onHome = { scrollScope.launch { scrollState.animateScrollTo(0) } },
+                onChats = onOpenChats,
+                onGenerate = onNewChat,
+                onSettings = onOpenSettings,
+            )
         }
-        // Content scrolls under the floating dock. A canvas-coloured fade
-        // below it keeps the last heading ("Today's Used") from being read
-        // through the glass — the dock floats over atmosphere, not over text.
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(150.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, GsTheme.colors.appBackground)
-                    )
-                )
-        )
-        HomeDock(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                .widthIn(max = 560.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            onHome = { scrollScope.launch { scrollState.animateScrollTo(0) } },
-            onChats = onOpenChats,
-            onGenerate = onNewChat,
-            onSettings = onOpenSettings,
-        )
     }
 }
 
@@ -1081,6 +1071,20 @@ private fun HomeDock(
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
     val compact = maxWidth < 328.dp || LocalDensity.current.fontScale > 1.3f
+    if (maxWidth < 220.dp) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .gsGlass(GsGlassRole.FloatingControl, GsRadius.pill)
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DockCircle(FilledHouse, "Home", selected = true, onClick = onHome)
+            DockCircle(FilledBook, "Chats", onClick = onChats)
+            DockCircle(GsIcons.Sparkles, "Generate", onClick = onGenerate)
+            DockCircle(FilledGear, "Settings", onClick = onSettings)
+        }
+    } else {
     Row(
         modifier = Modifier.fillMaxWidth()
             .gsGlass(GsGlassRole.FloatingControl, GsRadius.pill, metalEdge = false)
@@ -1145,6 +1149,7 @@ private fun HomeDock(
             )
         }
         DockCircle(FilledGear, "Settings", onClick = onSettings)
+    }
     }
     }
 }

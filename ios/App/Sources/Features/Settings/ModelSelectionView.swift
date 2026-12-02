@@ -68,8 +68,7 @@ struct ModelSelectionView: View {
     // MARK: Tabs
 
     private var tabBar: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4),
-                                  count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 140 : 72), spacing: 4)], spacing: 4) {
             ForEach(tabs, id: \.id) { item in
                 let active = item.id == tab
                 Button { tab = item.id } label: {
@@ -308,25 +307,8 @@ struct ModelSelectionView: View {
     }
 
     private var effortSegments: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 4) {
-                    HStack(spacing: 4) { ForEach(efforts.prefix(2), id: \.id) { effortButton($0) } }
-                    HStack(spacing: 4) { ForEach(efforts.suffix(2), id: \.id) { effortButton($0) } }
-                }
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) {
-                        ForEach(efforts, id: \.id) { option in
-                            effortButton(option)
-                        }
-                    }
-                    VStack(spacing: 4) {
-                        HStack(spacing: 4) { ForEach(efforts.prefix(2), id: \.id) { effortButton($0) } }
-                        HStack(spacing: 4) { ForEach(efforts.suffix(2), id: \.id) { effortButton($0) } }
-                    }
-                }
-            }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 160 : 84), spacing: 4)], spacing: 4) {
+            ForEach(efforts, id: \.id) { effortButton($0) }
         }
         .padding(4)
         .gsGlass(.cardLight, corner: 22)
@@ -338,7 +320,8 @@ struct ModelSelectionView: View {
             Text(option.label)
                 .font(.custom(Aero.productName(active ? .semibold : .regular), size: 12, relativeTo: .caption))
                 .foregroundStyle(active ? Aero.onAccent : Aero.text)
-                .fixedSize(horizontal: true, vertical: false)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background {
