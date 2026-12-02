@@ -35,6 +35,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -67,10 +77,12 @@ internal fun CanvasWidgetView(w: CanvasWidgetData) {
 
 // --- whiteboard --------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WhiteboardSurface(w: CanvasWidgetData) {
-    val strokes = remember(w) { mutableStateListOf<MutableList<Offset>>() }
-    var pen by remember { mutableStateOf(0) }
+    val strokes = remember(w) { mutableStateListOf<BoardStroke>() }
+    var pen by remember(w) { mutableStateOf(0) }
+    val currentPen by rememberUpdatedState(pen)
     WidgetCardShell(w.title.ifEmpty { "Whiteboard" }, "canvas") {
         Canvas(
             Modifier
@@ -79,37 +91,39 @@ private fun WhiteboardSurface(w: CanvasWidgetData) {
                 .pointerInput(w) {
                     detectDragGestures(
                         onDragStart = { p ->
-                            strokes.add(mutableStateListOf(p))
+                            if (size.width > 0 && size.height > 0) strokes.add(BoardStroke(currentPen,
+                                mutableStateListOf(p.normalizedIn(size))))
                         },
                         onDrag = { change, _ ->
                             change.consume()
-                            strokes.lastOrNull()?.add(change.position)
+                            if (size.width > 0 && size.height > 0) strokes.lastOrNull()?.points?.add(change.position.normalizedIn(size))
                         }
                     )
                 }
         ) {
             strokes.forEach { stroke ->
-                if (stroke.size >= 2) {
+                if (stroke.points.size >= 2) {
                     val path = Path().apply {
-                        moveTo(stroke.first().x, stroke.first().y)
-                        stroke.drop(1).forEach { lineTo(it.x, it.y) }
+                        moveTo(stroke.points.first().x * size.width, stroke.points.first().y * size.height)
+                        stroke.points.drop(1).forEach { lineTo(it.x * size.width, it.y * size.height) }
                     }
-                    drawPath(path, seriesInk(PEN_HUES[pen]), style = Stroke(3f))
+                    drawPath(path, seriesInk(PEN_HUES[stroke.pen]), style = Stroke(2.dp.toPx()))
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PEN_HUES.forEachIndexed { i, hue ->
                 Box(
                     Modifier
-                        .size(width = 22.dp, height = 22.dp)
-                        .background(seriesInk(hue), RoundedCornerShape(11.dp))
+                        .size(48.dp)
+                        .clickable(role = Role.Button, onClickLabel = "Select pen ${i + 1}") { pen = i }
+                        .padding(10.dp)
+                        .background(seriesInk(hue), RoundedCornerShape(14.dp))
                         .border(
                             width = if (pen == i) 2.dp else 0.dp,
                             color = GsTheme.colors.textPrimary,
                             shape = RoundedCornerShape(11.dp)
                         )
-                        .clickable { pen = i }
                 )
             }
             TextButton(onClick = { strokes.clear() }) { Text("Clear") }
@@ -120,7 +134,26 @@ private fun WhiteboardSurface(w: CanvasWidgetData) {
 
 // --- mindmap -----------------------------------------------------------------
 
-private data class MapNodeState(var x: Float, var y: Float)
+private data class BoardStroke(val pen: Int, val points: MutableList<Offset>)
+
+private fun Offset.normalizedIn(size: IntSize): Offset =
+    Offset((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f), (y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f))
+
+private class MapNodeState(x: Float, y: Float) {
+    var x by mutableStateOf(x.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f)
+    var y by mutableStateOf(y.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f)
+}
+
+private fun boundedNodeOrigin(node: MapNodeState, viewport: IntSize, measured: IntSize): IntOffset {
+    val maxX = (viewport.width - measured.width).coerceAtLeast(0)
+    val maxY = (viewport.height - measured.height).coerceAtLeast(0)
+    return IntOffset((node.x * viewport.width - measured.width / 2f).roundToInt().coerceIn(0, maxX),
+        (node.y * viewport.height - measured.height / 2f).roundToInt().coerceIn(0, maxY))
+}
+private fun boundedNodeCenter(node: MapNodeState, viewport: IntSize, measured: IntSize): Offset {
+    val origin = boundedNodeOrigin(node, viewport, measured)
+    return Offset(origin.x + measured.width / 2f, origin.y + measured.height / 2f)
+}
 
 @Composable
 private fun MindMapSurface(w: CanvasWidgetData) {
@@ -129,7 +162,7 @@ private fun MindMapSurface(w: CanvasWidgetData) {
             *w.nodes.take(40).mapIndexed { i, n ->
                 MapNodeState(
                     (n.x.takeIf { it > 0f } ?: (0.18f + (i % 4) * 0.22f)),
-                    (n.y.takeIf { it > 0f } ?: (0.25f + (i / 4) * 0.25f))
+                    (n.y.takeIf { it > 0f } ?: ((i / 4 + 0.5f) / ((w.nodes.size.coerceIn(1, 40) + 3) / 4)))
                 )
             }.ifEmpty { listOf(MapNodeState(0.5f, 0.3f)) }.toTypedArray()
         )
@@ -141,21 +174,27 @@ private fun MindMapSurface(w: CanvasWidgetData) {
         )
     }
     var pxSize by remember { mutableStateOf(IntSize.Zero) }
+    val nodeSizes = remember(w) { mutableStateMapOf<Int, IntSize>() }
     WidgetCardShell(w.title.ifEmpty { "Mind map" }, "canvas") {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(maxOf(240, ((nodes.size + 2) / 3) * 72).dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
+                .clipToBounds()
                 .onSizeChanged { pxSize = it }
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 edges.forEach { e ->
+                    if (e.size < 2) return@forEach
                     val a = nodes.getOrNull(e[0]) ?: return@forEach
                     val b = nodes.getOrNull(e[1]) ?: return@forEach
-                    val ax = a.x * size.width
-                    val ay = a.y * size.height
-                    val bx = b.x * size.width
-                    val by = b.y * size.height
+                    val viewport = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                    val ac = boundedNodeCenter(a, viewport, nodeSizes[e[0]] ?: IntSize.Zero)
+                    val bc = boundedNodeCenter(b, viewport, nodeSizes[e[1]] ?: IntSize.Zero)
+                    val ax = ac.x
+                    val ay = ac.y
+                    val bx = bc.x
+                    val by = bc.y
                     val path = Path().apply {
                         moveTo(ax, ay)
                         cubicTo((ax + bx) / 2f, ay, (ax + bx) / 2f, by, bx, by)
@@ -167,14 +206,15 @@ private fun MindMapSurface(w: CanvasWidgetData) {
                 val label = labels.getOrElse(i) { "Idea ${i + 1}" }
                 Row(
                     Modifier
-                        .offset { IntOffset((node.x * pxSize.width).roundToInt(), (node.y * pxSize.height).roundToInt()) }
-                        .padding(top = (-12).dp)
+                        .offset { boundedNodeOrigin(node, pxSize, nodeSizes[i] ?: IntSize.Zero) }
+                        .widthIn(max = with(LocalDensity.current) { if (pxSize.width > 0) (pxSize.width * 0.55f).toDp() else 140.dp })
+                        .onSizeChanged { if (nodeSizes[i] != it) nodeSizes[i] = it }
                         .pointerInput(i, pxSize) {
                             detectDragGestures { change, dragAmount ->
                                 change.consume()
-                                if (pxSize.width > 0) {
-                                    node.x = (node.x + dragAmount.x / pxSize.width).coerceIn(0.04f, 0.96f)
-                                    node.y = (node.y + dragAmount.y / pxSize.height).coerceIn(0.05f, 0.95f)
+                                if (pxSize.width > 0 && pxSize.height > 0) {
+                                    node.x = (node.x + dragAmount.x / pxSize.width).coerceIn(0f, 1f)
+                                    node.y = (node.y + dragAmount.y / pxSize.height).coerceIn(0f, 1f)
                                 }
                             }
                         }
@@ -188,10 +228,11 @@ private fun MindMapSurface(w: CanvasWidgetData) {
                                 nodes.add(MapNodeState((node.x + 0.18f).coerceAtMost(0.9f), (node.y + if (id % 2 == 0) 0.14f else -0.14f).coerceIn(0.08f, 0.9f)))
                                 edges.add(arrayListOf(i, id))
                             }
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(label, style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textPrimary)
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textPrimary, modifier = Modifier.weight(1f, fill = false), maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text(
                             " +",
                             style = MaterialTheme.typography.labelMedium,
@@ -220,7 +261,7 @@ private fun DiagramSurface(w: CanvasWidgetData) {
             *w.nodes.take(40).mapIndexed { i, n ->
                 MapNodeState(
                     n.x.takeIf { it > 0f } ?: (0.15f + (i % 3) * 0.3f),
-                    n.y.takeIf { it > 0f } ?: (0.3f + (i / 3) * 0.32f)
+                    n.y.takeIf { it > 0f } ?: ((i / 3 + 0.5f) / ((w.nodes.size.coerceIn(1, 40) + 2) / 3))
                 )
             }.ifEmpty { listOf(MapNodeState(0.2f, 0.5f), MapNodeState(0.8f, 0.5f)) }.toTypedArray()
         )
@@ -229,21 +270,27 @@ private fun DiagramSurface(w: CanvasWidgetData) {
     val edges = remember(w) { mutableStateListOf(*w.edges.toTypedArray()) }
     var selected by remember { mutableStateOf(-1) }
     var pxSize by remember { mutableStateOf(IntSize.Zero) }
+    val nodeSizes = remember(w) { mutableStateMapOf<Int, IntSize>() }
     WidgetCardShell(w.title.ifEmpty { "Diagram" }, "canvas") {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(maxOf(240, ((nodes.size + 2) / 3) * 72).dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
+                .clipToBounds()
                 .onSizeChanged { pxSize = it }
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 edges.forEach { e ->
+                    if (e.size < 2) return@forEach
                     val a = nodes.getOrNull(e[0]) ?: return@forEach
                     val b = nodes.getOrNull(e[1]) ?: return@forEach
-                    val ax = a.x * size.width
-                    val ay = a.y * size.height
-                    val bx = b.x * size.width
-                    val by = b.y * size.height
+                    val viewport = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                    val ac = boundedNodeCenter(a, viewport, nodeSizes[e[0]] ?: IntSize.Zero)
+                    val bc = boundedNodeCenter(b, viewport, nodeSizes[e[1]] ?: IntSize.Zero)
+                    val ax = ac.x
+                    val ay = ac.y
+                    val bx = bc.x
+                    val by = bc.y
                     drawLine(seriesInk(0).copy(alpha = 0.8f), Offset(ax, ay), Offset(bx, by), strokeWidth = 2f)
                     // arrowhead
                     val ang = atan2(by - ay, bx - ax)
@@ -265,13 +312,15 @@ private fun DiagramSurface(w: CanvasWidgetData) {
                 val isDecision = label.contains("?")
                 Box(
                     Modifier
-                        .offset { IntOffset((node.x * pxSize.width).roundToInt(), (node.y * pxSize.height).roundToInt()) }
+                        .offset { boundedNodeOrigin(node, pxSize, nodeSizes[i] ?: IntSize.Zero) }
+                        .widthIn(max = with(LocalDensity.current) { if (pxSize.width > 0) (pxSize.width * 0.55f).toDp() else 140.dp })
+                        .onSizeChanged { if (nodeSizes[i] != it) nodeSizes[i] = it }
                         .pointerInput(i, pxSize) {
                             detectDragGestures { change, dragAmount ->
                                 change.consume()
-                                if (pxSize.width > 0) {
-                                    node.x = (node.x + dragAmount.x / pxSize.width).coerceIn(0.08f, 0.92f)
-                                    node.y = (node.y + dragAmount.y / pxSize.height).coerceIn(0.08f, 0.92f)
+                                if (pxSize.width > 0 && pxSize.height > 0) {
+                                    node.x = (node.x + dragAmount.x / pxSize.width).coerceIn(0f, 1f)
+                                    node.y = (node.y + dragAmount.y / pxSize.height).coerceIn(0f, 1f)
                                 }
                             }
                         }
@@ -297,10 +346,13 @@ private fun DiagramSurface(w: CanvasWidgetData) {
                                     selected = -1
                                 }
                             }
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Text(
                             label,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelMedium,
                             color = if (selected == i) GsTheme.colors.appBackground else GsTheme.colors.textPrimary
                         )

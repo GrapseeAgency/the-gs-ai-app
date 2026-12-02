@@ -38,6 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.draw.clipToBounds
+import com.grapsee.gsai.ui.components.gsFullWindowSafeInsets
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -536,7 +539,7 @@ private fun MermaidCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
-                    maxLines = 1,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 GsIconButton(
@@ -555,7 +558,9 @@ private fun MermaidCard(
                     .padding(bottom = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.height(340.dp)) { content() }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().height((maxWidth * 0.85f).coerceIn(160.dp, 340.dp))) { content() }
+                }
             }
         }
     }
@@ -895,54 +900,40 @@ private fun MermaidViewerDialog(title: String, description: String, onDismiss: (
     var offset by remember { mutableStateOf(Offset.Zero) }
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim)
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+            .windowInsetsPadding(gsFullWindowSafeInsets())) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                TextButton(onClick = onDismiss,
+                    modifier = Modifier.gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(99.dp))) {
+                    Text("Close", color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         scale = (scale * zoom).coerceIn(1f, 6f)
-                        offset += pan
+                        val dx = size.width * (scale - 1f) / 2f
+                        val dy = size.height * (scale - 1f) / 2f
+                        offset = Offset((offset.x + pan.x).coerceIn(-dx, dx),
+                            (offset.y + pan.y).coerceIn(-dy, dy))
                     }
                 }
                 .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = {
-                            scale = 1f
-                            offset = Offset.Zero
-                        }
-                    )
-                }
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-            )
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
-                    .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(99.dp))
-            ) {
-                Text("Close", color = MaterialTheme.colorScheme.onSurface)
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = offset.x
-                        translationY = offset.y
-                    }
-                    .semantics { contentDescription = description }
-            ) {
-                content()
+                    detectTapGestures(onDoubleTap = { scale = 1f; offset = Offset.Zero })
+                }) {
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    val dx = size.width * (scale - 1f) / 2f
+                    val dy = size.height * (scale - 1f) / 2f
+                    translationX = offset.x.coerceIn(-dx, dx)
+                    translationY = offset.y.coerceIn(-dy, dy)
+                }.semantics { contentDescription = description }) { content() }
             }
         }
     }

@@ -5100,79 +5100,111 @@ private struct Stage3DBodyView: View {
 private struct CanvasBodyView: View {
     let obj: [String: Any]
     let accent: Color
-    @State private var nodeOffsets: [Int: CGSize] = [:]
-    @State private var selectedNode: Int? = nil
+    @State private var nodePositions: [Int: CGPoint] = [:]
+    @State private var dragOrigins: [Int: CGPoint] = [:]
+    @State private var selectedNode: Int?
     @State private var strokes: [[CGPoint]] = []
     @State private var currentStroke: [CGPoint] = []
+    @State private var viewportWidth: CGFloat = 300
+    @ScaledMetric(relativeTo: .subheadline) private var cellWidth: CGFloat = 108
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 70
+
+    private func normalized(_ point: CGPoint, size: CGSize) -> CGPoint {
+        CGPoint(x: min(1, max(0, point.x / max(1, size.width))),
+                y: min(1, max(0, point.y / max(1, size.height))))
+    }
 
     var body: some View {
         let nodes = ((obj["nodes"] ?? obj["items"] ?? obj["entities"] ?? obj["shapes"]) as? [[String: Any]]) ?? []
+        let shown = Array(nodes.prefix(40).enumerated())
+        let columns = max(1, min(4, Int(viewportWidth / max(1, cellWidth))))
+        let rows = max(1, (shown.count + columns - 1) / columns)
+        let height = max(220, CGFloat(rows) * rowHeight)
         VStack(alignment: .leading, spacing: 8) {
-            ZStack {
-                Canvas { ctx, size in
-                    for stroke in strokes + [currentStroke] where stroke.count > 1 {
-                        var p = Path()
-                        p.move(to: stroke[0])
-                        for pt in stroke.dropFirst() { p.addLine(to: pt) }
-                        ctx.stroke(p, with: .color(accent), lineWidth: 2.2)
-                    }
-                }
-                .gesture(
-                    DragGesture(minimumDistance: 1)
-                        .onChanged { g in
-                            currentStroke.append(g.location)
-                        }
-                        .onEnded { _ in
-                            strokes.append(currentStroke)
-                            currentStroke = []
-                        }
-                )
-
-                ForEach(Array(nodes.prefix(8).enumerated()), id: \.offset) { idx, node in
-                    let lbl = NexlyIcons.cleanPlainText(str(node, "label", "title", "name", "id").ifEmptyIOS("Node \(idx + 1)"))
-                    let baseX = CGFloat(60 + (idx % 3) * 95)
-                    let baseY = CGFloat(34 + (idx / 3) * 52)
-                    let off = nodeOffsets[idx] ?? .zero
-                    Button {
-                        GSHaptics.select()
-                        selectedNode = idx
-                    } label: {
-                        Text(lbl)
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(selectedNode == idx ? .white : Aero.text)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(selectedNode == idx ? accent : Color.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(accent.opacity(0.45), lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .position(x: baseX + off.width, y: baseY + off.height)
-                    .gesture(
-                        DragGesture()
-                            .onChanged { g in
-                                nodeOffsets[idx] = g.translation
+            GeometryReader { geo in
+                let size = geo.size
+                let chipWidth = max(1, size.width / CGFloat(columns) - 8)
+                let halfX = min(0.5, (chipWidth / 2 + 4) / max(1, size.width))
+                let halfY = min(0.5, rowHeight / 2 / max(1, size.height))
+                ZStack {
+                    Canvas { ctx, canvasSize in
+                        for stroke in strokes + [currentStroke] where stroke.count > 1 {
+                            var p = Path()
+                            p.move(to: CGPoint(x: stroke[0].x * canvasSize.width, y: stroke[0].y * canvasSize.height))
+                            for pt in stroke.dropFirst() {
+                                p.addLine(to: CGPoint(x: pt.x * canvasSize.width, y: pt.y * canvasSize.height))
                             }
-                    )
+                            ctx.stroke(p, with: .color(accent), lineWidth: 2.2)
+                        }
+                    }
+                    .gesture(DragGesture(minimumDistance: 1)
+                        .onChanged { currentStroke.append(normalized($0.location, size: size)) }
+                        .onEnded { _ in
+                            if !currentStroke.isEmpty { strokes.append(currentStroke) }
+                            currentStroke = []
+                        })
+
+                    ForEach(shown, id: \.offset) { idx, node in
+                        let lbl = NexlyIcons.cleanPlainText(str(node, "label", "title", "name", "id").ifEmptyIOS("Node \(idx + 1)"))
+                        let initial = CGPoint(x: (CGFloat(idx % columns) + 0.5) / CGFloat(columns),
+                                              y: (CGFloat(idx / columns) + 0.5) / CGFloat(rows))
+                        let pos = nodePositions[idx] ?? initial
+                        let x = min(1 - halfX, max(halfX, pos.x))
+                        let y = min(1 - halfY, max(halfY, pos.y))
+                        Button {
+                            GSHaptics.select()
+                            selectedNode = idx
+                        } label: {
+                            Text(lbl)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(selectedNode == idx ? .white : Aero.text)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(3)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 4)
+                                .frame(width: chipWidth)
+                                .frame(minHeight: 44)
+                                .background(selectedNode == idx ? accent : Color.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(accent.opacity(0.45), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(lbl)
+                        .position(x: x * size.width, y: y * size.height)
+                        .simultaneousGesture(DragGesture()
+                            .onChanged { g in
+                                if dragOrigins[idx] == nil { dragOrigins[idx] = CGPoint(x: x, y: y) }
+                                let start = dragOrigins[idx] ?? initial
+                                nodePositions[idx] = CGPoint(
+                                    x: min(1 - halfX, max(halfX, start.x + g.translation.width / max(1, size.width))),
+                                    y: min(1 - halfY, max(halfY, start.y + g.translation.height / max(1, size.height))))
+                            }
+                            .onEnded { _ in dragOrigins[idx] = nil })
+                    }
                 }
             }
-            .frame(height: 146)
+            .frame(height: height)
             .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if width.isFinite && width > 0 { viewportWidth = width }
+            }
             .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
             .clipped()
 
-            HStack {
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Drag nodes or sketch directly on the canvas")
-                    .font(.system(size: 10.5))
+                    .font(.caption)
                     .foregroundStyle(Aero.textSecondary)
-                Spacer()
-                if !strokes.isEmpty || !nodeOffsets.isEmpty {
+                if !strokes.isEmpty || !nodePositions.isEmpty {
                     Button("Clear") {
                         GSHaptics.select()
                         strokes.removeAll()
-                        nodeOffsets.removeAll()
+                        currentStroke.removeAll()
+                        nodePositions.removeAll()
+                        dragOrigins.removeAll()
                     }
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(accent)
+                    .frame(minHeight: 44)
                     .buttonStyle(.plain)
                 }
             }
