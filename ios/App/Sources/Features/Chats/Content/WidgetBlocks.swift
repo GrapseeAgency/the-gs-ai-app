@@ -3750,6 +3750,30 @@ private struct CalcBodyView: View {
     @State private var drafts: [String: String] = [:]
     @FocusState private var focusedField: String?
 
+    private var sourceIdentity: Data {
+        (try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])) ?? Data()
+    }
+
+    private func fieldKey(_ field: [String: Any], index: Int) -> String {
+        str(field, "id", "key", "name").ifEmptyIOS("x\(index + 1)")
+    }
+
+    private func accepts(_ value: Double, field: [String: Any]) -> Bool {
+        guard value.isFinite,
+              value >= calcNumberIOS(field, "min", fallback: -.greatestFiniteMagnitude),
+              value <= calcNumberIOS(field, "max", fallback: .greatestFiniteMagnitude) else { return false }
+        let choices = (field["choices"] ?? field["options"]) as? [[String: Any]] ?? []
+        return choices.isEmpty || choices.contains { calcNumberIOS($0, "value") == value }
+    }
+
+    private func inputsAreValid(_ fields: [[String: Any]], vars: [String: Double]) -> Bool {
+        let keys = fields.enumerated().map { fieldKey($0.element, index: $0.offset) }
+        guard Set(keys.map { $0.lowercased() }).count == keys.count else { return false }
+        return fields.enumerated().allSatisfy { idx, field in
+            accepts(vars[fieldKey(field, index: idx)] ?? .nan, field: field)
+        }
+    }
+
     private var calcFields: [[String: Any]] {
         ((obj["fields"] ?? obj["sliders"] ?? obj["inputs"] ?? obj["variables"] ?? obj["parameters"] ?? obj["params"]) as? [[String: Any]]) ?? []
     }
@@ -3769,13 +3793,16 @@ private struct CalcBodyView: View {
     private func computeActiveVars(fields: [[String: Any]]) -> [String: Double] {
         var map: [String: Double] = [:]
         for (idx, f) in fields.enumerated() {
-            let rawKey = str(f, "id", "key", "name")
-            let key = rawKey.isEmpty ? "x\(idx + 1)" : rawKey
-            let initial = calcInitialValueIOS(f)
-            let cur = vals[key] ?? initial
+            let key = fieldKey(f, index: idx)
+            let cur = vals[key] ?? calcInitialValueIOS(f)
             map[key] = cur
             map[key.lowercased()] = cur
-            map["x\(idx + 1)"] = cur
+        }
+        // Positional aliases are a convenience, not permission to overwrite
+        // an explicitly named field.
+        for (idx, f) in fields.enumerated() {
+            let alias = "x\(idx + 1)"
+            if map[alias] == nil { map[alias] = map[fieldKey(f, index: idx)] }
         }
         return map
     }
@@ -3786,7 +3813,7 @@ private struct CalcBodyView: View {
         let activeVars = computeActiveVars(fields: fields)
 
         VStack(alignment: .leading, spacing: 10) {
-            if !vals.isEmpty {
+            if !vals.isEmpty || !drafts.isEmpty {
                 HStack {
                     Spacer()
                     Button("Reset") {
@@ -3794,25 +3821,36 @@ private struct CalcBodyView: View {
                         vals.removeAll()
                         drafts.removeAll()
                     }
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .buttonStyle(.plain)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Aero.text)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .buttonStyle(KineticPressStyle())
                 }
             }
             ForEach(Array(fields.enumerated()), id: \.offset) { idx, f in
                 calcFieldRow(idx: idx, f: f, activeVars: activeVars)
             }
+            if !inputsAreValid(fields, vars: activeVars) {
+                Text("Check the calculator input values and limits.")
+                    .font(.caption).foregroundStyle(Aero.textSecondary)
+            }
             ForEach(Array(outputs.enumerated()), id: \.offset) { _, out in
                 calcOutputRow(out: out, activeVars: activeVars)
             }
+        }
+        .onChange(of: sourceIdentity) { _ in
+            vals.removeAll()
+            drafts.removeAll()
+            focusedField = nil
         }
     }
 
     @ViewBuilder
     private func calcFieldRow(idx: Int, f: [String: Any], activeVars: [String: Double]) -> some View {
         let label = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
-        let rawKey = str(f, "id", "key", "name")
-        let key = rawKey.isEmpty ? "x\(idx + 1)" : rawKey
+        let key = fieldKey(f, index: idx)
         let minV = calcNumberIOS(f, "min")
         let maxV = calcNumberIOS(f, "max")
         let hasRange = minV.isFinite && maxV.isFinite && maxV > minV && (maxV - minV).isFinite
@@ -3830,21 +3868,25 @@ private struct CalcBodyView: View {
                     ForEach(Array(choices.enumerated()), id: \.offset) { _, ch in
                         let cLbl = NexlyIcons.cleanPlainText(str(ch, "label", "title", "name"))
                         let cVal = calcNumberIOS(ch, "value")
-                        let selected = abs(cur - cVal) < 1e-6
+                        let selected = cur == cVal
                         Button {
                             GSHaptics.select()
                             vals[key] = cVal
                         } label: {
                             Text(cLbl)
                                 .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(selected ? .white : Aero.text)
+                                .foregroundStyle(selected ? Aero.onAccent : Aero.text)
                                 .padding(.horizontal, 8)
-                                .padding(.vertical, 5)
-                                .frame(maxWidth: .infinity)
-                                .background(selected ? accent : Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background {
+                                    if selected { RoundedRectangle(cornerRadius: 8).fill(Aero.accent) }
+                                    else { Color.clear.gsGlass(.compactControl, corner: 8) }
+                                }
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
                         }
-                        .buttonStyle(.plain)
-                        .disabled(!cVal.isFinite)
+                        .buttonStyle(KineticPressStyle())
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .disabled(!accepts(cVal, field: f))
                     }
                 }
             } else {
@@ -3867,13 +3909,14 @@ private struct CalcBodyView: View {
                     .focused($focusedField, equals: key)
                     .submitLabel(.done)
                     .onSubmit { focusedField = nil }
-                    .font(Aero.mono(11.5))
-                    .foregroundStyle(accent)
+                    .font(Aero.mono(14))
+                    .foregroundStyle(Aero.text)
                     .multilineTextAlignment(.trailing)
-                    .frame(width: 72)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 6))
+                    .frame(minWidth: 96, idealWidth: 110, maxWidth: 160)
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 44)
+                    .gsGlass(.sunken, corner: 8)
+                    .accessibilityLabel(label)
                     if !unit.isEmpty {
                         Text(unit).font(Aero.mono(11)).foregroundStyle(Aero.textSecondary)
                     }
@@ -3883,14 +3926,18 @@ private struct CalcBodyView: View {
                     value: Binding(
                         get: { cur.isFinite ? min(max(cur, minV), maxV) : minV },
                         set: { (newVal: Double) in
-                            let snapped = round((newVal - minV) / effStep) * effStep + minV
-                            vals[key] = min(max(snapped, minV), maxV)
+                            let ticks = (newVal - minV) / effStep
+                            let snapped = ticks.isFinite ? round(ticks) * effStep + minV : newVal
+                            if newVal <= minV { vals[key] = minV }
+                            else if newVal >= maxV { vals[key] = maxV }
+                            else { vals[key] = min(max(snapped.isFinite ? snapped : newVal, minV), maxV) }
                             drafts.removeValue(forKey: key)
                         }
                     ),
                     in: minV...maxV
                 )
                 .tint(accent)
+                .accessibilityLabel(label)
                 }
             }
         }
@@ -3904,15 +3951,7 @@ private struct CalcBodyView: View {
         let fmt = str(out, "format")
         let evaluated: String = {
             if expr.isEmpty { return "Missing formula" }
-            for (index, field) in calcFields.enumerated() {
-                let rawKey = str(field, "id", "key", "name")
-                let key = rawKey.isEmpty ? "x\(index + 1)" : rawKey
-                let value = activeVars[key] ?? .nan
-                if !value.isFinite || value < calcNumberIOS(field, "min", fallback: -.greatestFiniteMagnitude)
-                    || value > calcNumberIOS(field, "max", fallback: .greatestFiniteMagnitude) {
-                    return "Enter valid inputs"
-                }
-            }
+            guard inputsAreValid(calcFields, vars: activeVars) else { return "Enter valid inputs" }
             if let literal = Double(expr) { return formatCalcResultIOS(literal, unit: unit, format: fmt) }
             let val = CalcExprIOS.eval(expr, vars: activeVars)
             return formatCalcResultIOS(val, unit: unit, format: fmt)
@@ -3924,12 +3963,12 @@ private struct CalcBodyView: View {
             Spacer()
             Text(evaluated)
                 .font(.system(size: 14, weight: .bold, design: .monospaced))
-                .foregroundStyle(accent)
+                .foregroundStyle(Aero.text)
+                .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(accent.opacity(0.22), lineWidth: 1))
+        .padding(.vertical, 12)
+        .gsGlass(.cardLight, corner: 10)
     }
 }
 
