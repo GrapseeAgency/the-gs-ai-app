@@ -1026,8 +1026,10 @@ private struct WidgetBodyView: View {
             FlashcardsBodyView(obj: obj, accent: accent)
         case "checklist":
             ChecklistBodyView(obj: obj, accent: accent)
-        case "menu", "chips", "followups", "actions":
+        case "menu", "chips", "followups":
             ChoicesBodyView(obj: obj, accent: accent)
+        case "actions":
+            ActionsBodyViewIOS(obj: obj)
         case "panel":
             PanelBodyView(obj: obj, accent: accent)
         case "form":
@@ -2890,11 +2892,76 @@ private struct ChecklistBodyView: View {
     }
 }
 
+/// Only explicit HTTP(S) destinations may be opened from generated data.
+private func widgetWebURLIOS(_ raw: String) -> URL? {
+    guard let parts = URLComponents(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
+          let scheme = parts.scheme?.lowercased(), ["https", "http"].contains(scheme),
+          let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil else { return nil }
+    return parts.url
+}
+
+private struct ActionsBodyViewIOS: View {
+    @Environment(\.gsWidgetAction) private var widgetAction
+    @Environment(\.openURL) private var openURL
+    let obj: [String: Any]
+    @State private var notice: String?
+
+    var body: some View {
+        let items = ((obj["buttons"] ?? obj["items"] ?? obj["actions"]) as? [Any]) ?? []
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(items.prefix(8).enumerated()), id: \.offset) { _, item in
+                let data = item as? [String: Any] ?? [:]
+                let label = NexlyIcons.cleanPlainText((item as? String) ?? str(data, "label", "title", "text"))
+                let kind = str(data, "kind").ifEmptyIOS("prompt").lowercased()
+                let value = str(data, "value", "prompt").ifEmptyIOS(label)
+                let link = kind == "open" ? widgetWebURLIOS(str(data, "value")) : nil
+                let style = str(data, "style").lowercased()
+                let primary = style != "text" && style != "tonal"
+                let enabled = kind == "copy" ? !value.isEmpty :
+                    kind == "open" ? link != nil : kind == "prompt" && widgetAction != nil && !value.isEmpty
+                if !label.isEmpty {
+                    Button {
+                        notice = nil
+                        switch kind {
+                        case "copy":
+                            UIPasteboard.general.string = value
+                            notice = "Copied"
+                        case "open":
+                            if let link { openURL(link) { accepted in
+                                if !accepted { DispatchQueue.main.async { notice = "Unable to open this link." } }
+                            } }
+                        case "prompt": widgetAction?(value)
+                        default: break
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if kind == "copy" { Image(systemName: "doc.on.doc").font(.system(size: 18)) }
+                            if kind == "open" { Image(systemName: "arrow.up.right").font(.system(size: 18)) }
+                            Text(label).font(.system(.subheadline, weight: .semibold))
+                        }
+                        .foregroundStyle(primary && enabled ? Aero.onAccent : Aero.text)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background {
+                            if primary && enabled { RoundedRectangle(cornerRadius: 12).fill(Aero.accent) }
+                            else if style != "text" { Color.clear.gsGlass(.compactControl, corner: 12) }
+                        }
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(KineticPressStyle())
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1 : 0.6)
+                }
+            }
+            if let notice { Text(notice).font(.caption).foregroundStyle(Aero.textSecondary) }
+        }
+    }
+}
+
 private struct ChoicesBodyView: View {
     @Environment(\.gsWidgetAction) private var widgetAction
     let obj: [String: Any]
     let accent: Color
-    @State private var selected: Set<Int> = []
 
     var body: some View {
         let items = ((obj["options"] ?? obj["prompts"] ?? obj["buttons"] ?? obj["items"] ?? obj["choices"] ?? obj["suggestions"]) as? [Any]) ?? []
@@ -2904,28 +2971,26 @@ private struct ChoicesBodyView: View {
                 let promptText = str((item as? [String: Any]) ?? [:], "prompt", "value", "label", "title", "text")
                 let (icon, stripped) = NexlyIcons.extractLeadingIcon(rawLabel)
                 let label = NexlyIcons.cleanPlainText(stripped)
-                let active = selected.contains(idx)
+                let dispatch = promptText.isEmpty ? label : promptText
                 Button {
                     GSHaptics.select()
-                    if active { selected.remove(idx) } else { selected.insert(idx) }
-                    let dispatch = promptText.isEmpty ? label : promptText
-                    if !dispatch.isEmpty {
-                        widgetAction?(dispatch)
-                    }
+                    widgetAction?(dispatch)
                 } label: {
                     HStack(spacing: 6) {
                         if let icon {
-                            NexlyGlyph(name: icon, size: 13, color: active ? accent : Aero.textSecondary)
+                            NexlyGlyph(name: icon, size: 18, color: Aero.textSecondary)
                         }
                         Text(label)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(active ? accent : Aero.text)
+                            .foregroundStyle(Aero.text)
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(active ? accent.opacity(0.16) : Color.white.opacity(0.55), in: Capsule())
+                    .frame(minHeight: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
+                .disabled(widgetAction == nil || dispatch.isEmpty)
             }
         }
     }
