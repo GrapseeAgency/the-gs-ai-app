@@ -3,6 +3,7 @@ import CoreFoundation
 import SwiftUI
 import WebKit
 import UIKit
+import MapKit
 
 /// iOS twin of `android/.../WidgetBlocks.kt` + `WidgetsV2.kt` + `ContentBlocks.kt`
 /// widget catalogue. Accepts all 36 `WIDGET_KINDS` and every sub-type alias
@@ -943,70 +944,9 @@ struct HtmlBlockView: View {
                     .background(WidgetPalette.at(5).opacity(0.14), in: Capsule())
                 Spacer()
             }
-            if kind == "map", let obj = parseRelaxedJSONObject(kind: "map", raw: source) {
-                let title = NexlyIcons.cleanPlainText(str(obj, "title", "label", "name"))
-                let mode = str(obj, "mode")
-                let rawPins = ((obj["pins"] ?? obj["markers"] ?? obj["locations"] ?? obj["places"]) as? [[String: Any]]) ?? []
-                let rawStops = ((obj["stops"] ?? obj["waypoints"] ?? obj["itinerary"]) as? [[String: Any]]) ?? []
-                let rawSteps = ((obj["steps"] ?? obj["directions"]) as? [Any]) ?? []
-                if !title.isEmpty {
-                    HStack {
-                        Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Aero.text)
-                        if !mode.isEmpty {
-                            Spacer()
-                            Text(mode.uppercased()).font(Aero.mono(10)).foregroundStyle(Aero.textSecondary)
-                        }
-                    }
-                }
-                let places = rawPins.isEmpty ? rawStops : rawPins
-                if !places.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(Array(places.prefix(12).enumerated()), id: \.offset) { idx, p in
-                                let lbl = NexlyIcons.cleanPlainText(str(p, "label", "title", "name", "place"))
-                                let det = NexlyIcons.cleanPlainText(str(p, "detail", "description", "address"))
-                                let pLat = dbl(p, "lat", "latitude")
-                                let pLng = dbl(p, "lng", "lon", "longitude")
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(lbl.isEmpty ? "Stop \(idx + 1)" : lbl)
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(Aero.text)
-                                    if !det.isEmpty {
-                                        Text(det).font(.system(size: 11)).foregroundStyle(Aero.textSecondary).lineLimit(2)
-                                    }
-                                    Text(String(format: "%.4f, %.4f", pLat, pLng))
-                                        .font(Aero.mono(10))
-                                        .foregroundStyle(WidgetPalette.at(5))
-                                }
-                                .padding(9)
-                                .frame(minWidth: 140, alignment: .leading)
-                                .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
-                            }
-                        }
-                    }
-                } else {
-                    let lat = dbl(obj, "lat", "latitude")
-                    let lng = dbl(obj, "lng", "lon", "longitude")
-                    Text(String(format: "Coordinates: %.4f, %.4f", lat, lng))
-                        .font(Aero.mono(12))
-                        .foregroundStyle(Aero.textSecondary)
-                }
-                if !rawSteps.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(rawSteps.prefix(15).enumerated()), id: \.offset) { idx, st in
-                            let instruction = (st as? String) ?? str((st as? [String: Any]) ?? [:], "instruction", "text", "step", "title")
-                            let dist = str((st as? [String: Any]) ?? [:], "distance", "dist", "duration")
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("\(idx + 1).").font(.system(size: 11, weight: .bold)).foregroundStyle(WidgetPalette.at(5))
-                                Text(NexlyIcons.cleanPlainText(instruction)).font(.system(size: 12)).foregroundStyle(Aero.text)
-                                Spacer()
-                                if !dist.isEmpty {
-                                    Text(dist).font(Aero.mono(10)).foregroundStyle(Aero.textSecondary)
-                                }
-                            }
-                        }
-                    }
-                }
+            if kind == "map", !open, let obj = parseRelaxedJSONObject(kind: "map", raw: source) {
+                NativeResponseMapIOS(payload: obj)
+                    .id(source)
             } else if open {
                 HStack(spacing: 8) {
                     ProgressView().scaleEffect(0.8)
@@ -1034,6 +974,145 @@ struct HtmlBlockView: View {
             if width.isFinite, width > 0 { viewportWidth = width }
         }
         .onChange(of: source) { _, _ in webHeight = 180; expanded = false }
+    }
+}
+
+// Only supplied, validated coordinates are rendered. Missing coordinates
+// never become a marker at (0, 0), and waypoints do not invent a route.
+private struct ResponseMapPinIOS: Identifiable {
+    let id: Int
+    let title: String
+    let detail: String
+    let coordinate: CLLocationCoordinate2D
+}
+
+private struct NativeResponseMapIOS: View {
+    let payload: [String: Any]
+    @ScaledMetric(relativeTo: .body) private var minimumCardWidth: CGFloat = 200
+
+    private var comparison: [[String: Any]] { payload["compare"] as? [[String: Any]] ?? [] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            let title = str(payload, "title", "label", "name")
+            if !title.isEmpty { Text(title).font(.headline).foregroundStyle(Aero.text) }
+            if comparison.isEmpty {
+                ResponseMapPanelIOS(payload: payload)
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumCardWidth), spacing: 10)], alignment: .leading, spacing: 10) {
+                    ForEach(Array(comparison.enumerated()), id: \.offset) { index, panel in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(str(panel, "title").ifEmptyIOS("Map \(index + 1)")).font(.subheadline.weight(.semibold))
+                            ResponseMapPanelIOS(payload: panel)
+                        }
+                    }
+                }
+            }
+            let steps = (payload["steps"] ?? payload["directions"]) as? [Any] ?? []
+            if !steps.isEmpty {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    let item = step as? [String: Any] ?? [:]
+                    let instruction = (step as? String) ?? str(item, "instruction", "text", "step", "title")
+                    let distance = str(item, "distance", "dist", "duration")
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("\(index + 1).").font(.caption.bold()).foregroundStyle(Aero.accent)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(instruction).font(.subheadline)
+                            if !distance.isEmpty { Text(distance).font(.caption).foregroundStyle(Aero.textSecondary) }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct ResponseMapPanelIOS: View {
+    let payload: [String: Any]
+    @State private var position: MapCameraPosition = .automatic
+    @State private var width: CGFloat = 300
+    @State private var expanded = false
+
+    private func coordinate(_ object: [String: Any]) -> CLLocationCoordinate2D? {
+        let lat = dbl(object, "lat", "latitude", fallback: .nan)
+        let lon = dbl(object, "lng", "lon", "longitude", fallback: .nan)
+        guard lat.isFinite, lon.isFinite, (-90...90).contains(lat), (-180...180).contains(lon) else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
+    private var pins: [ResponseMapPinIOS] {
+        let keys = ["pins", "markers", "locations", "places", "stops", "waypoints", "itinerary"]
+        let arrays = keys.compactMap { payload[$0] as? [[String: Any]] }.filter { !$0.isEmpty }
+        let raw = arrays.flatMap { $0 } + (coordinate(payload) == nil ? [] : [payload])
+        var seen = Set<String>()
+        return raw.enumerated().compactMap { index, item in
+            guard let coord = coordinate(item) else { return nil }
+            let label = str(item, "label", "title", "name", "place").ifEmptyIOS("Place \(index + 1)")
+            let identity = "\(coord.latitude):\(coord.longitude):\(label)"
+            guard seen.insert(identity).inserted else { return nil }
+            return ResponseMapPinIOS(id: index, title: label,
+                detail: str(item, "detail", "description", "address"), coordinate: coord)
+        }
+    }
+
+    private var route: [CLLocationCoordinate2D] {
+        (payload["route"] as? [[Any]] ?? []).compactMap { pair in
+            guard pair.count >= 2, let lat = chartValueIOS(pair[0]), let lon = chartValueIOS(pair[1]),
+                  lat.isFinite, lon.isFinite, (-90...90).contains(lat), (-180...180).contains(lon) else { return nil }
+            return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        }
+    }
+
+    var body: some View {
+        let markers = pins
+        let line = route
+        VStack(alignment: .leading, spacing: 8) {
+            if markers.isEmpty && line.isEmpty {
+                Text("No valid supplied coordinates to display.").font(.caption).foregroundStyle(Aero.textSecondary)
+            } else {
+                Map(position: $position) {
+                    ForEach(markers) { pin in
+                        Marker(pin.title, coordinate: pin.coordinate).tint(Aero.accent)
+                    }
+                    if line.count > 1 {
+                        MapPolyline(coordinates: line).stroke(Aero.accent, lineWidth: 4)
+                    }
+                }
+                .mapControls { MapCompass(); MapScaleView() }
+                .frame(height: min(expanded ? 620 : 340, max(180, width * (expanded ? 1.4 : 0.82))))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityLabel("Map with \(markers.count) supplied locations")
+                HStack(spacing: 8) {
+                    Button("Fit locations") { position = .automatic }
+                        .frame(minHeight: 44)
+                    Spacer(minLength: 4)
+                    Button(expanded ? "Compact" : "Expand") { expanded.toggle() }
+                        .frame(minHeight: 44)
+                }
+                .font(.subheadline)
+                ForEach(markers) { pin in
+                    Button {
+                        position = .region(MKCoordinateRegion(center: pin.coordinate,
+                            latitudinalMeters: 1500, longitudinalMeters: 1500))
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(pin.title).font(.subheadline.weight(.semibold)).foregroundStyle(Aero.text)
+                            if !pin.detail.isEmpty { Text(pin.detail).font(.caption).foregroundStyle(Aero.textSecondary) }
+                            Text(String(format: "%.4f, %.4f", pin.coordinate.latitude, pin.coordinate.longitude))
+                                .font(.caption.monospacedDigit()).foregroundStyle(Aero.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
+            if measured.isFinite, measured > 0 { width = measured }
+        }
     }
 }
 
