@@ -16,6 +16,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.semantics.Role
+import com.grapsee.gsai.ui.components.GsIconButton
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -2670,6 +2676,7 @@ private fun extractExplicitTaskTag(text: String): String? {
     return m?.groupValues?.get(1)?.ifEmpty { m.groupValues[2] }?.trim()
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InteractiveChecklistItemRow(
     initialChecked: Boolean,
@@ -2695,106 +2702,72 @@ private fun InteractiveChecklistItemRow(
         else -> statusOptions[statusIdx % statusOptions.size]
     }
 
-    Column {
+    val colors = GsTheme.colors
+    val taskName = NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans))
+    val canCycleStatus = !checked && explicitTag == null
+    Column(Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(9.dp))
-                .clickable {
-                    val next = !checked
+            modifier = Modifier.fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = { next ->
                     checked = next
                     onCheckedChange?.invoke(next)
-                }
-                .padding(vertical = 3.dp, horizontal = 2.dp)
+                })
+                .padding(vertical = 6.dp, horizontal = 2.dp)
         ) {
+            val shape = RoundedCornerShape(7.dp)
             Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(if (checked) Color(0xFF6C4CF6) else Color.White.copy(alpha = 0.85f))
-                    .border(
-                        width = if (checked) 0.dp else 1.5.dp,
-                        color = if (checked) Color.Transparent else Color(0xFF9C88F8),
-                        shape = RoundedCornerShape(5.dp)
-                    ),
+                modifier = Modifier.size(24.dp)
+                    .then(if (checked) Modifier.background(colors.accent, shape)
+                        else Modifier.gsGlass(GsGlassRole.InlineLabel, shape)
+                            .border(1.dp, colors.borderStrong, shape)),
                 contentAlignment = Alignment.Center
             ) {
                 if (checked) {
-                    Icon(
-                        imageVector = GsIcons.Check,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(12.dp)
-                    )
+                    Icon(GsIcons.Check, contentDescription = null, tint = colors.onAccent,
+                        modifier = Modifier.size(17.dp))
                 }
             }
             Spacer(Modifier.width(9.dp))
             val checklistInlineContent = rememberNexlyInlineContent(
-                styled = styled,
-                requestedFontSize = bodyStyle.fontSize,
-                requestedGlyphColor = ink
+                styled = styled, requestedFontSize = bodyStyle.fontSize, requestedGlyphColor = ink
             )
             FluidResponseText(
                 text = styled,
-                style = bodyStyle.copy(
-                    textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None
-                ),
+                style = bodyStyle.copy(textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None),
                 color = ink,
                 inlineContent = checklistInlineContent,
                 modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.width(6.dp))
+        }
+        // Separate actions from the checkbox: clicking status, edit or delete
+        // must never be interpreted as completing the task.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(start = 33.dp, bottom = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        when {
-                            checked -> Color(0xFFE6F9F0)
-                            statusLabel.equals("High", true) || statusLabel.equals("Urgent", true) -> Color(0xFFFDECEC)
-                            statusLabel == "In Progress" -> Color(0xFFFEF3C7)
-                            else -> Color(0xFFF3EEFF)
+                    .then(if (canCycleStatus) Modifier.heightIn(min = 44.dp)
+                        .kineticPress()
+                        .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "Change task status") {
+                            statusIdx = (statusIdx + 1) % statusOptions.size
                         }
-                    )
-                    .clickable(enabled = !checked && explicitTag == null) {
-                        statusIdx = (statusIdx + 1) % statusOptions.size
-                    }
-                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                    else Modifier.gsGlass(GsGlassRole.InlineLabel, CircleShape))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = statusLabel,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = when {
-                        checked -> Color(0xFF129A5A)
-                        statusLabel.equals("High", true) || statusLabel.equals("Urgent", true) -> Color(0xFFE04F5F)
-                        statusLabel == "In Progress" -> Color(0xFFB45309)
-                        else -> Color(0xFF5B3DF5)
-                    }
-                )
+                Text(statusLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (checked) colors.textSecondary else colors.textPrimary)
             }
             if (onEdit != null) {
-                Box(Modifier.clip(CircleShape).clickable(onClick = onEdit)
-                    .semantics { contentDescription = "Edit task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)) }
-                    .padding(5.dp)) {
-                    NexlyGlyph(name = "pencil", size = 12.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                GsIconButton(GsIcons.Pencil, "Edit task: $taskName", onEdit)
             }
             if (onRemove != null) {
-                Spacer(Modifier.width(4.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { onRemove() }
-                        .semantics { contentDescription = "Delete task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)) }
-                        .padding(3.dp)
-                ) {
-                    NexlyGlyph(
-                        name = "x",
-                        size = 11.dp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                GsIconButton(GsIcons.X, "Delete task: $taskName", onRemove, iconTint = colors.error)
             }
         }
         if (item.children.isNotEmpty()) {

@@ -2605,73 +2605,63 @@ private struct InteractiveChecklistItemRowView: View {
     var body: some View {
         let extractedMeta = extractRealTaskMeta(plainTextOfSpans(item.spans))
         let statusTag = checked ? "Done" : (extractedMeta ?? "Pending")
+        let taskName = NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans))
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .center, spacing: 9) {
-                Button {
-                    GSHaptics.select()
-                    withAnimation(.easeOut(duration: 0.15)) { onToggle() }
-                } label: {
-                    HStack(alignment: .center, spacing: 9) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 5)
-                                .fill(checked ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.white.opacity(0.85))
-                                .frame(width: 18, height: 18)
-                            if !checked {
-                                RoundedRectangle(cornerRadius: 5)
-                                    .stroke(Color(red: 0.612, green: 0.533, blue: 0.973), lineWidth: 1.5)
-                                    .frame(width: 18, height: 18)
-                            } else {
-                                NexlyGlyph(name: "check", size: 11, color: .white)
-                            }
+            Button {
+                GSHaptics.select()
+                onToggle()
+            } label: {
+                HStack(alignment: .center, spacing: 9) {
+                    ZStack {
+                        if checked {
+                            RoundedRectangle(cornerRadius: 7).fill(Aero.accent)
+                            NexlyGlyph(name: "check", size: 17, color: Aero.onAccent)
+                        } else {
+                            Color.clear.gsGlass(.inlineLabel, corner: 7)
+                            RoundedRectangle(cornerRadius: 7).strokeBorder(Aero.outline, lineWidth: 1)
                         }
-
-                        ParagraphView(spans: item.spans, citations: citations)
-                            .strikethrough(checked)
-                            .opacity(checked ? 0.68 : 1.0)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Text(statusTag)
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(checked ? Color(red: 0.071, green: 0.604, blue: 0.353) : Color(red: 0.408, green: 0.369, blue: 0.565))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(
-                                Capsule().fill(
-                                    checked
-                                        ? Color(red: 0.902, green: 0.976, blue: 0.941)
-                                        : Color(red: 0.945, green: 0.929, blue: 1.0)
-                                )
-                            )
                     }
-                    .contentShape(Rectangle())
+                    .frame(width: 24, height: 24)
+                    .accessibilityHidden(true)
+                    ParagraphView(spans: item.spans, citations: citations)
+                        .strikethrough(checked)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(KineticPressStyle())
+            .accessibilityLabel(taskName)
+            .accessibilityValue(checked ? "Completed" : "Not completed")
+            .accessibilityAddTraits(checked ? .isSelected : [])
 
+            // Keep status and destructive/edit controls separate from the
+            // completion action. The text gets the entire available width.
+            HStack(spacing: 6) {
+                Text(statusTag)
+                    .font(.system(.caption, weight: .semibold))
+                    .foregroundStyle(checked ? Aero.textSecondary : Aero.text)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .gsCapsuleGlass(.inlineLabel)
+                Spacer(minLength: 0)
                 if let onEdit {
-                    Button(action: onEdit) { NexlyGlyph(name: "pencil", size: 12, color: Aero.textTertiary) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Edit task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)))
+                    AeroIconButton(systemImage: "pencil", accessibilityLabel: "Edit task: " + taskName,
+                                   action: onEdit)
                 }
                 if let onDelete {
-                    Button {
-                        GSHaptics.select()
-                        onDelete()
-                    } label: {
-                        NexlyGlyph(name: "x", size: 12, color: Aero.textTertiary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Delete task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)))
+                    AeroIconButton(systemImage: "xmark", accessibilityLabel: "Delete task: " + taskName,
+                                   action: { GSHaptics.select(); onDelete() })
                 }
             }
-            .padding(.vertical, 3)
-
+            .padding(.leading, 33)
             if !item.children.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(item.children.enumerated()), id: \.offset) { _, child in
                         NestedChildView(block: child, citations: citations)
                     }
                 }
-                .padding(.leading, 26)
+                .padding(.leading, 33)
             }
         }
     }
