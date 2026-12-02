@@ -72,7 +72,7 @@ struct NotificationDetailView: View {
                     GsWellTile(glyph: style.glyph, tone: style.tone, size: 38)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(notice.title)
-                            .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                            .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                             .foregroundStyle(Aero.text)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 6) {
@@ -88,7 +88,7 @@ struct NotificationDetailView: View {
                 Divider().overlay(Aero.outline.opacity(0.5))
                 Spacer().frame(height: 12)
                 Text(notice.body)
-                    .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
+                    .font(Aero.specFont(13, .regular, relativeTo: .body))
                     .lineSpacing(5)
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -176,10 +176,10 @@ struct NotificationDetailView: View {
             VStack(spacing: 10) {
                 GsWellTile(glyph: "bell", tone: .blue, size: 40)
                 Text("It was deleted, or the inbox rotated it out.")
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 Button("Back to notifications") { dismiss() }
-                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
             }
             .frame(maxWidth: .infinity)
             .padding(18)

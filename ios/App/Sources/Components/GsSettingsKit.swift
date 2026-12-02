@@ -115,7 +115,7 @@ struct GsSettingsHeader: View {
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -170,7 +170,7 @@ struct GsGroupHeader: View {
 
     private var heading: some View {
         Text(title)
-            .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
+            .font(Aero.specFont(17, .semibold, relativeTo: .headline))
             .foregroundStyle(Aero.text)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
@@ -260,12 +260,12 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
             leading()
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
+                    .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail)
-                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -366,7 +366,7 @@ struct GsInlinePill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(label)
-                    .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
+                    .font(Aero.specFont(12, .semibold, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
                 if let trailingGlyph {
                     NexlyGlyph(name: trailingGlyph, size: 17, color: Aero.accentStrong)
@@ -404,7 +404,7 @@ struct GsTileStrip: View {
                 VStack(spacing: 5) {
                     GsWellTile(glyph: tile.glyph, tone: tile.tone, size: 36)
                     Text(tile.title)
-                        .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
+                        .font(Aero.specFont(12, .semibold, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -431,7 +431,7 @@ struct GsInfoCard: View {
         HStack(alignment: .top, spacing: 10) {
             NexlyGlyph(name: glyph, size: 20, color: Aero.accentStrong)
             Text(text)
-                .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
+                .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
                 .foregroundStyle(Aero.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }

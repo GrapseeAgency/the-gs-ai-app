@@ -21,37 +21,37 @@ struct GsSheetKit {}
 
 enum GsSheetType {
     static func pageTitle() -> Font {
-        .custom(Aero.productName(.semibold), size: 16, relativeTo: .headline)
+        Aero.specFont(16, .semibold, relativeTo: .headline)
     }
     static func pageSubtitle() -> Font {
-        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
+        Aero.specFont(12, .regular, relativeTo: .caption)
     }
     static func groupTitle() -> Font {
-        .custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline)
+        Aero.specFont(13, .semibold, relativeTo: .subheadline)
     }
     static func groupCaption() -> Font {
-        .custom(Aero.productName(.regular), size: 11, relativeTo: .caption)
+        Aero.specFont(11, .regular, relativeTo: .caption)
     }
     static func rowTitle() -> Font {
-        .custom(Aero.productName(.medium), size: 14, relativeTo: .subheadline)
+        Aero.specFont(14, .medium, relativeTo: .subheadline)
     }
     static func rowDetail() -> Font {
-        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
+        Aero.specFont(12, .regular, relativeTo: .caption)
     }
     static func rowValue() -> Font {
-        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
+        Aero.specFont(12, .regular, relativeTo: .caption)
     }
     static func tileTitle() -> Font {
-        .custom(Aero.productName(.medium), size: 13, relativeTo: .subheadline)
+        Aero.specFont(13, .medium, relativeTo: .subheadline)
     }
     static func tileCaption() -> Font {
-        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
+        Aero.specFont(12, .regular, relativeTo: .caption)
     }
     static func button() -> Font {
-        .custom(Aero.productName(.semibold), size: 12, relativeTo: .caption)
+        Aero.specFont(12, .semibold, relativeTo: .caption)
     }
     static func factRow() -> Font {
-        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
+        Aero.specFont(12, .regular, relativeTo: .caption)
     }
 }
 

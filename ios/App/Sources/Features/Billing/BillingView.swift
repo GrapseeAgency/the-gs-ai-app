@@ -104,7 +104,7 @@ struct BillingView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 7) {
                         Text(plan.planName)
-                            .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .headline))
+                            .font(Aero.specFont(14, .semibold, relativeTo: .headline))
                             .foregroundStyle(Aero.text)
                         if plan.isActive {
                             GsTagPill(text: "Active", tone: GsWellTone.mint.ink)
@@ -150,10 +150,10 @@ struct BillingView: View {
 
     private func factRow(_ label: String, _ value: String) -> some View {
         let labelText = Text(label)
-            .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+            .font(Aero.specFont(12, .regular, relativeTo: .caption))
             .foregroundStyle(Aero.textSecondary)
         let valueText = Text(value)
-            .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+            .font(Aero.specFont(12, .medium, relativeTo: .caption))
             .foregroundStyle(Aero.text)
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: 10) {

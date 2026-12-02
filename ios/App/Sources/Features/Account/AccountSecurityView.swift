@@ -259,7 +259,7 @@ struct AccountSecurityView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 4) {
                         Text(account.displayName.isEmpty ? "Grapsee account" : account.displayName)
-                            .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline))
+                            .font(Aero.specFont(13, .semibold, relativeTo: .subheadline))
                             .foregroundStyle(Aero.text)
                             .fixedSize(horizontal: false, vertical: true)
                         NexlyGlyph(name: "rosette-discount-check", size: 12, color: GsWellTone.blue.ink)
@@ -287,7 +287,7 @@ struct AccountSecurityView: View {
         HStack(spacing: 3) {
             NexlyGlyph(name: "crown", size: 14, color: Aero.text)
             Text(plan.planName)
-                .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+                .font(Aero.specFont(12, .medium, relativeTo: .caption))
                 .foregroundStyle(Aero.text)
         }
         .padding(.horizontal, 7)
@@ -378,7 +378,7 @@ struct GsFactDialog: View {
                 HStack(spacing: 10) {
                     GsWellTile(glyph: glyph, tone: tone, size: 40)
                     Text(title)
-                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                 }
                 Spacer().frame(height: 12)
@@ -386,10 +386,10 @@ struct GsFactDialog: View {
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
                         let label = Text(fact.0)
-                            .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                            .font(Aero.specFont(11, .regular, relativeTo: .caption))
                             .foregroundStyle(Aero.textSecondary)
                         let value = Text(fact.1)
-                            .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                            .font(Aero.specFont(11, .regular, relativeTo: .caption))
                             .foregroundStyle(Aero.text)
                         ViewThatFits(in: .horizontal) {
                             HStack(alignment: .top, spacing: 10) {
@@ -410,7 +410,7 @@ struct GsFactDialog: View {
                 Spacer().frame(height: 16)
                 Button(action: onDismiss) {
                     Text("Done")
-                        .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .footnote))
+                        .font(Aero.specFont(12.5, .medium, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)

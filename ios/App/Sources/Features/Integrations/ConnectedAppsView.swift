@@ -200,7 +200,7 @@ struct ConnectedAppsView: View {
                 GsWellTile(glyph: "link", tone: .lilac, size: 44)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("More possibilities together")
-                        .font(.custom(Aero.productName(.semibold), size: 11, relativeTo: .caption))
+                        .font(Aero.specFont(11, .semibold, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                     Text("No integration is wired in this build yet — connecting an app starts with a provider adapter.")
                         .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
@@ -292,7 +292,7 @@ struct GsIntegrationSheetView: View {
 
     private func header(_ title: String) -> some View {
         Text(title)
-            .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+            .font(Aero.specFont(15, .semibold, relativeTo: .headline))
             .foregroundStyle(Aero.text)
     }
 }

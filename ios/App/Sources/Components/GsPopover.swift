@@ -115,7 +115,7 @@ struct GsPopoverRow: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
-                    .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
+                    .font(Aero.specFont(14.5, .medium, relativeTo: .body))
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
@@ -254,7 +254,7 @@ private struct GsReflectiveMenuButtonStyle: PrimitiveButtonStyle {
             configuration.trigger()
         } label: {
             configuration.label
-                .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
+                .font(Aero.specFont(14.5, .medium, relativeTo: .body))
                 .foregroundStyle(configuration.role == .destructive ? Aero.danger : Aero.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

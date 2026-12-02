@@ -135,7 +135,7 @@ struct NotificationsAlertsView: View {
                     .frame(width: 38, height: 38)
                     .clipShape(Circle())
                 Text("You're in control. Notifications help you stay connected, without getting in the way.")
-                    .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
+                    .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -219,7 +219,7 @@ private struct QuietHoursSheet: View {
                     GsWellTile(glyph: "moon", tone: .lilac, size: 38)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Quiet Hours")
-                            .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                            .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                             .foregroundStyle(Aero.text)
                         Text(enabled
                              ? "Holding notices \(NotificationsAlertsView.clockLabel(start)) – \(NotificationsAlertsView.clockLabel(end))"
@@ -242,7 +242,7 @@ private struct QuietHoursSheet: View {
                     onMinus: { end = step(end, -30) },
                     onPlus: { end = step(end, 30) })
                 Text("Nexly holds every notice back inside this window. Messages you miss are still there when it ends.")
-                    .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
+                    .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
@@ -280,7 +280,7 @@ private struct QuietHoursSheet: View {
     ) -> some View {
         HStack {
             Text(label)
-                .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
+                .font(Aero.specFont(13, .regular, relativeTo: .body))
                 .foregroundStyle(Aero.textSecondary)
             Spacer()
             Button(action: onMinus) {
@@ -294,7 +294,7 @@ private struct QuietHoursSheet: View {
             .accessibilityLabel("\(label): earlier")
             .disabled(!enabled)
             Text(NotificationsAlertsView.clockLabel(value))
-                .font(.custom(Aero.productName(.medium), size: 14, relativeTo: .body))
+                .font(Aero.specFont(14, .medium, relativeTo: .body))
                 .foregroundStyle(Aero.text)
                 .frame(minWidth: 88)
             Button(action: onPlus) {

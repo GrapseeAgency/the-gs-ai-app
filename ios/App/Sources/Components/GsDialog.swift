@@ -108,12 +108,12 @@ struct GsDialog: View {
                         .padding(.bottom, 14)
                 }
                 Text(title)
-                    .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .headline))
+                    .font(Aero.specFont(16, .semibold, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                     .multilineTextAlignment(.center)
                 Spacer().frame(height: 7)
                 Text(message)
-                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
+                    .font(Aero.specFont(12.5, .regular, relativeTo: .footnote))
                     .lineSpacing(3)
                     .foregroundStyle(Aero.textSecondary)
                     .multilineTextAlignment(.center)
@@ -124,7 +124,7 @@ struct GsDialog: View {
                     onDismiss()
                 } label: {
                     Text(confirmLabel)
-                        .font(.custom(Aero.productName(.semibold), size: 13.5, relativeTo: .callout))
+                        .font(Aero.specFont(13.5, .semibold, relativeTo: .callout))
                         .foregroundStyle(destructive ? Aero.onError : Aero.onAccent)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +149,7 @@ struct GsDialog: View {
                 if let dismissLabel {
                     Button(action: onDismiss) {
                         Text(dismissLabel)
-                            .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
+                            .font(Aero.specFont(12.5, .regular, relativeTo: .footnote))
                             .foregroundStyle(Aero.textSecondary)
                             .padding(.horizontal, 18)
                             .padding(.vertical, 11)
@@ -194,7 +194,7 @@ struct GsChoiceDialog: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title)
-                            .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .subheadline))
+                            .font(Aero.specFont(14, .semibold, relativeTo: .subheadline))
                             .foregroundStyle(Aero.text)
                         if let subtitle {
                             Text(subtitle)
@@ -233,9 +233,7 @@ struct GsChoiceDialog: View {
                                     }
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(option.label)
-                                            .font(.custom(
-                                                Aero.productName(option.selected ? .semibold : .medium),
-                                                size: 12, relativeTo: .footnote))
+                                            .font(Aero.specFont(12, option.selected ? .semibold : .medium, relativeTo: .footnote))
                                             .foregroundStyle(Aero.text)
                                         if let detail = option.detail {
                                             Text(detail)
@@ -319,18 +317,18 @@ struct GsPromptDialog: View {
         GsDialogFrame(onDismiss: onDismiss) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .subheadline))
+                    .font(Aero.specFont(14, .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                 if let message {
                     Text(message)
-                        .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .padding(.top, 3)
                 }
                 Spacer().frame(height: 12)
 
                 TextField(placeholder.isEmpty ? fieldLabel : placeholder, text: $draft)
-                    .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
+                    .font(Aero.specFont(13, .regular, relativeTo: .body))
                     .foregroundStyle(Aero.text)
                     .focused($focused)
                     .submitLabel(.done)
@@ -367,7 +365,7 @@ struct GsPromptDialog: View {
     private var cancelButton: some View {
         Button(action: onDismiss) {
             Text("Cancel")
-                .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
+                .font(Aero.specFont(13, .regular, relativeTo: .body))
                 .foregroundStyle(Aero.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
@@ -382,7 +380,7 @@ struct GsPromptDialog: View {
         let valid = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return Button(action: submit) {
             Text(confirmLabel)
-                .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .body))
+                .font(Aero.specFont(13, .semibold, relativeTo: .body))
                 .foregroundStyle(Aero.onAccent)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)

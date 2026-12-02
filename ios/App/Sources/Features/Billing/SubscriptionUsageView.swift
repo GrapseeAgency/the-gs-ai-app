@@ -143,7 +143,7 @@ struct SubscriptionUsageView: View {
                     GsWellTile(glyph: "sparkles", tone: .lilac, size: 44)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Nexly Pro — everything included")
-                            .font(.custom(Aero.productName(.semibold), size: 11, relativeTo: .caption))
+                            .font(Aero.specFont(11, .semibold, relativeTo: .caption))
                             .foregroundStyle(Aero.text)
                         Text("One plan, $12.99/month: more usage, advanced models, exclusive features and priority support.")
                             .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
@@ -206,7 +206,7 @@ struct SubscriptionUsageView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 7) {
                         Text(plan.planName)
-                            .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
+                            .font(Aero.specFont(12, .semibold, relativeTo: .caption))
                             .foregroundStyle(Aero.text)
                         if plan.isActive {
                             GsTagPill(text: "Active", tone: GsWellTone.mint.ink)
