@@ -30,6 +30,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -369,7 +372,7 @@ fun VoiceScreen(
         VoicePhase.Error -> "That didn't come through, tap the mic and try again"
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             // No opaque appBackground: the global ReferenceBackdrop is the
@@ -377,17 +380,63 @@ fun VoiceScreen(
             // Voice mode is a full-bleed custom canvas (no GsScreenScaffold),
             // so it carries its own system-bar insets: safeDrawing covers the
             // status bar, gesture bar and display cutout around the 24dp rhythm.
-            .safeDrawingPadding()
+            .safeDrawingPadding(),
+        contentAlignment = Alignment.TopCenter
     ) {
+        val compactHeight = maxHeight < 480.dp
+        val padding = if (maxWidth < 320.dp || compactHeight) 8.dp else GsMotion.spaceL
+        val controlSize = if (maxWidth < 320.dp) 48 else 64
+        val ringDiameter = minOf(224.dp, (maxWidth - padding * 2).coerceAtLeast(0.dp),
+            if (compactHeight) 112.dp else 224.dp).value.toInt()
+        val voiceControls: @Composable () -> Unit = {
+            // Controls
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (maxWidth < 320.dp) 4.dp else 24.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                VoiceCircle(
+                    diameter = controlSize,
+                    icon = if (phase == VoicePhase.Listening || phase == VoicePhase.Processing)
+                        GsIcons.Mic else GsIcons.MicOff,
+                    container = GsTheme.colors.elevatedSurface,
+                    tint = if (phase == VoicePhase.Listening) GsTheme.colors.textPrimary else GsTheme.colors.textSecondary,
+                    contentDescription = if (phase == VoicePhase.Listening || phase == VoicePhase.Processing) "Pause listening" else "Start listening"
+                ) {
+                    toggleMute()
+                }
+                VoiceCircle(
+                    diameter = controlSize,
+                    icon = GsIcons.PhoneOff,
+                    container = GsTheme.colors.error.copy(alpha = 0.18f),
+                    tint = GsTheme.colors.error,
+                    contentDescription = "End voice session"
+                ) {
+                    onBack()
+                }
+                VoiceCircle(
+                    diameter = controlSize,
+                    icon = if (speakerOn) GsIcons.Volume2 else GsIcons.VolumeX,
+                    container = GsTheme.colors.elevatedSurface,
+                    tint = if (speakerOn) GsTheme.colors.textPrimary else GsTheme.colors.textSecondary,
+                    contentDescription = if (speakerOn) "Stop reading aloud" else "Read result aloud",
+                    enabled = ttsReady && phase == VoicePhase.Result && finalTranscript.isNotBlank()
+                ) {
+                    toggleSpeaker()
+                }
+            }
+
+        }
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(GsMotion.spaceL)
+                .widthIn(max = 680.dp).fillMaxSize()
+                .padding(padding)
+                .then(if (compactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier)
         ) {
             // Close — top start, the same bare chevron/cross the reference uses.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 RefIconButton(
@@ -396,8 +445,9 @@ fun VoiceScreen(
                     onClick = onBack,
                     tint = GsTheme.colors.textPrimary
                 )
+                Spacer(Modifier.weight(1f))
                 TextButton(
-                    modifier = Modifier.heightIn(min = 44.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                         .gsGlass(GsGlassRole.CompactControl, CircleShape),
                     onClick = {
                     // Position owns a different stereo capture. Release the
@@ -413,9 +463,12 @@ fun VoiceScreen(
                 }
             }
 
+            if (compactHeight) voiceControls()
+
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth()
-                    .verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (compactHeight) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    .padding(vertical = if (compactHeight) 4.dp else 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -426,7 +479,7 @@ fun VoiceScreen(
                     else -> RingPhase.Idle
                 },
                 level = { if (phase == VoicePhase.Listening && !playbackActive && rmsSeen.value) rmsLevel.value else 0f },
-                diameter = 224,
+                diameter = ringDiameter.coerceAtLeast(1),
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 label = "Voice ring"
             )
@@ -543,39 +596,7 @@ fun VoiceScreen(
 
             }
 
-            // Controls
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                VoiceCircle(
-                    icon = if (phase == VoicePhase.Listening || phase == VoicePhase.Processing)
-                        GsIcons.Mic else GsIcons.MicOff,
-                    container = GsTheme.colors.elevatedSurface,
-                    tint = if (phase == VoicePhase.Listening) GsTheme.colors.textPrimary else GsTheme.colors.textSecondary,
-                    contentDescription = if (phase == VoicePhase.Listening || phase == VoicePhase.Processing) "Pause listening" else "Start listening"
-                ) {
-                    toggleMute()
-                }
-                VoiceCircle(
-                    icon = GsIcons.PhoneOff,
-                    container = GsTheme.colors.error.copy(alpha = 0.18f),
-                    tint = GsTheme.colors.error,
-                    contentDescription = "End voice session"
-                ) {
-                    onBack()
-                }
-                VoiceCircle(
-                    icon = if (speakerOn) GsIcons.Volume2 else GsIcons.VolumeX,
-                    container = GsTheme.colors.elevatedSurface,
-                    tint = if (speakerOn) GsTheme.colors.textPrimary else GsTheme.colors.textSecondary,
-                    contentDescription = if (speakerOn) "Stop reading aloud" else "Read result aloud",
-                    enabled = ttsReady && phase == VoicePhase.Result && finalTranscript.isNotBlank()
-                ) {
-                    toggleSpeaker()
-                }
-            }
+            if (!compactHeight) voiceControls()
 
             Spacer(modifier = Modifier.height(GsMotion.spaceM))
 
@@ -598,6 +619,7 @@ private fun VoiceCircle(
     container: Color,
     tint: Color,
     contentDescription: String,
+    diameter: Int = 64,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
@@ -606,7 +628,7 @@ private fun VoiceCircle(
         enabled = enabled,
         shape = CircleShape,
         color = if (container == GsTheme.colors.elevatedSurface) Color.Transparent else container,
-        modifier = Modifier.size(64.dp).then(if (enabled) Modifier.kineticPress() else Modifier)
+        modifier = Modifier.size(diameter.dp).then(if (enabled) Modifier.kineticPress() else Modifier)
             .then(
                 if (container == GsTheme.colors.elevatedSurface)
                     Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape)

@@ -40,6 +40,8 @@ struct VoicePositionView: View {
                 .padding(.horizontal, Aero.Spacing.m)
                 .padding(.top, Aero.Spacing.s)
                 .padding(.bottom, Aero.Spacing.xl)
+                .frame(maxWidth: 680)
+                .frame(maxWidth: .infinity)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -278,6 +280,8 @@ struct VoicePositionView: View {
         }
     }
 
+    @ScaledMetric(relativeTo: .caption) private var calibrationCellWidth: CGFloat = 88
+
     private var calibrationCard: some View {
         AeroCard {
             VStack(alignment: .leading, spacing: Aero.Spacing.s) {
@@ -286,9 +290,14 @@ struct VoicePositionView: View {
                         .font(Aero.label())
                         .foregroundStyle(Aero.text)
                     Spacer()
-                    Button("Reset") { confirmReset = true }
-                        .font(Aero.caption())
-                        .foregroundStyle(Aero.textMuted)
+                    Button { confirmReset = true } label: {
+                        Text("Reset").font(Aero.caption())
+                            .foregroundStyle(Aero.text)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .gsCapsuleGlass(.compactControl)
+                    }
+                        .buttonStyle(KineticPressStyle())
                         .disabled(calibratingSide != nil || position.calibrations.values.allSatisfy { $0.points.isEmpty })
                 }
 
@@ -297,7 +306,7 @@ struct VoicePositionView: View {
                     .foregroundStyle(Aero.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: Aero.Spacing.xs) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: calibrationCellWidth), spacing: 6)], spacing: 6) {
                     calibrationButton(.left)
                     calibrationButton(.ahead)
                     calibrationButton(.right)

@@ -24,23 +24,44 @@ struct VoiceView: View {
     var body: some View {
         ZStack {
             Aero.background.ignoresSafeArea()
-            VStack(spacing: Aero.Spacing.m) {
-                topBar
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: Aero.Spacing.l) {
-                        status
-                        transcript
+            GeometryReader { viewport in
+                let short = viewport.size.height < 480
+                let padding: CGFloat = viewport.size.width < 320 || short ? 8 : Aero.Spacing.m
+                let width = min(680, max(0, viewport.size.width - padding * 2))
+                let ringSize = min(224, width, short ? 112 : 224)
+                let diameter: CGFloat = width < 280 ? 48 : 64
+                Group {
+                    if short {
+                        ScrollView {
+                            VStack(spacing: 8) {
+                                topBar
+                                controls(diameter: diameter)
+                                status(ringSize: ringSize)
+                                transcript
+                                engineCaption
+                            }
+                        }
+                    } else {
+                        VStack(spacing: Aero.Spacing.m) {
+                            topBar
+                            ScrollView(showsIndicators: false) {
+                                VStack(spacing: Aero.Spacing.l) {
+                                    status(ringSize: ringSize)
+                                    transcript
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, Aero.Spacing.m)
+                            }
+                            .frame(maxHeight: .infinity)
+                            controls(diameter: diameter)
+                            engineCaption
+                        }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Aero.Spacing.m)
                 }
-                .frame(maxHeight: .infinity)
-                controls
-                engineCaption
+                .frame(width: width)
+                .padding(.vertical, short ? 4 : Aero.Spacing.s)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .padding(.horizontal, Aero.Spacing.m)
-            .padding(.top, Aero.Spacing.s)
-            .padding(.bottom, Aero.Spacing.l)
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
@@ -85,7 +106,9 @@ struct VoiceView: View {
             Spacer()
             Text("Talk mode")
                 .font(Aero.caption())
-                .foregroundStyle(Aero.textMuted)
+                .foregroundStyle(Aero.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
             Button {
                 dictation.suspendForBackground()
@@ -128,14 +151,14 @@ struct VoiceView: View {
         }
     }
 
-    private var status: some View {
+    private func status(ringSize: CGFloat) -> some View {
         VStack(spacing: Aero.Spacing.xs) {
             VoiceRing(
                 .mono,
                 state: ringState,
                 source: .level { dictation.isListening ? Double(dictation.level) : 0 },
                 style: ringStyle,
-                size: 224
+                size: ringSize
             )
             .accessibilityLabel("Voice ring")
             Text(statusLine)
@@ -226,11 +249,22 @@ struct VoiceView: View {
 
     // MARK: Controls
 
-    private var controls: some View {
-        HStack(spacing: 24) {
+    private func controls(diameter: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            controlRow(diameter: diameter).fixedSize(horizontal: true, vertical: false)
+            ScrollView(.horizontal, showsIndicators: false) {
+                controlRow(diameter: 48)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func controlRow(diameter: CGFloat) -> some View {
+        HStack(spacing: diameter == 48 ? 6 : 24) {
             controlButton(
                 dictation.isListening || dictation.sessionState == .processing ? "mic" : "mic.slash",
                 dimmed: !dictation.isListening,
+                diameter: diameter,
                 accessibilityLabel: dictation.isListening || dictation.sessionState == .processing ? "Stop listening" : "Start listening"
             ) {
                 if dictation.isListening || dictation.sessionState == .processing {
@@ -244,6 +278,7 @@ struct VoiceView: View {
                 "phone.down.fill",
                 tint: Aero.onError,
                 background: Aero.danger,
+                diameter: diameter,
                 accessibilityLabel: "Close voice mode"
             ) {
                 dismiss()
@@ -251,6 +286,7 @@ struct VoiceView: View {
             controlButton(
                 "speaker.wave.2.fill",
                 dimmed: speech.speakingMessageID != "voice-result",
+                diameter: diameter,
                 accessibilityLabel: speech.speakingMessageID == "voice-result" ? "Stop reading aloud" : "Read result aloud",
                 enabled: dictation.sessionState == .result && !dictation.lastResult.isEmpty
             ) {
@@ -265,6 +301,7 @@ struct VoiceView: View {
         tint: Color = Aero.text,
         background: Color? = nil,
         dimmed: Bool = false,
+        diameter: CGFloat,
         accessibilityLabel: String,
         enabled: Bool = true,
         action: @escaping () -> Void
@@ -274,7 +311,7 @@ struct VoiceView: View {
                 .font(.system(size: 25, weight: .medium))
                 .foregroundStyle(tint)
                 .opacity(dimmed ? 0.55 : 1)
-                .frame(width: 64, height: 64)
+                .frame(width: diameter, height: diameter)
             if let background {
                 // Keep the destructive control's semantic fill intact.
                 glyph.background(Circle().fill(background))
