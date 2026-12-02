@@ -93,6 +93,8 @@ struct TravelAgentView: View {
             .padding(.horizontal, Aero.Spacing.m)
             .padding(.top, Aero.Spacing.s)
             .padding(.bottom, Aero.Spacing.l)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(LinearGradient(colors: [

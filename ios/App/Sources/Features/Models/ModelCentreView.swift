@@ -90,6 +90,8 @@ struct ModelCentreView: View {
             .padding(.horizontal, Aero.Spacing.m)
             .padding(.top, Aero.Spacing.s)
             .padding(.bottom, Aero.Spacing.xl)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
         }
         .background(Aero.background.ignoresSafeArea())
     }
@@ -166,7 +168,7 @@ struct ModelCentreView: View {
                             .font(Aero.caption())
                             .foregroundStyle(Aero.textMuted)
                     }
-                    Spacer()
+                    Spacer(minLength: 4)
                     if model.id == defaultID {
                         Image(systemName: "checkmark")
                             .font(.system(size: 13, weight: .semibold))
@@ -214,16 +216,20 @@ struct ModelCentreView: View {
     }
 
     private func detailLine(_ label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Aero.Spacing.s) {
-            Text(label)
-                .font(Aero.label())
-                .foregroundStyle(Aero.textMuted)
-                .frame(width: 110, alignment: .leading)
-            Text(value)
-                .font(Aero.caption())
-                .foregroundStyle(Aero.text)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        let labelView = Text(label).font(Aero.label()).foregroundStyle(Aero.textMuted)
+        let valueView = Text(value).font(Aero.caption()).foregroundStyle(Aero.text)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Aero.Spacing.s) {
+                labelView.frame(minWidth: 110, alignment: .leading)
+                valueView
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 4) {
+                labelView
+                valueView.fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
