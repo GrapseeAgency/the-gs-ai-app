@@ -133,7 +133,7 @@ fun ThemeCustomisationScreen(onBack: () -> Unit) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(190.dp)
+                .heightIn(min = 190.dp)
                 .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.linearGradient(
@@ -153,6 +153,7 @@ fun ThemeCustomisationScreen(onBack: () -> Unit) {
             Column(
                 Modifier
                     .align(Alignment.BottomStart)
+                    .padding(top = 112.dp)
                     .padding(16.dp)
             ) {
                 Text("GS AI", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)

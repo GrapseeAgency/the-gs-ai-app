@@ -110,7 +110,8 @@ struct SpeechEngineView: View {
                             .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .body))
                             .foregroundStyle(Aero.onAccent)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 46)
+                            .padding(.vertical, 10)
+                            .frame(minHeight: 46)
                             .background(Capsule().fill(Aero.accent))
                     }
                     .buttonStyle(KineticPressStyle())
@@ -144,16 +145,16 @@ struct SpeechEngineView: View {
                         ?? "No voice is installed for this language.")
                         .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 8)
-                Text(voice == nil ? "Unavailable" : "Ready")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(voice == nil ? "Unavailable" : "Ready")
                     .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(voice == nil ? Aero.danger : Aero.success)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(
                         Capsule().fill((voice == nil ? Aero.danger : Aero.success).opacity(0.12)))
+                }
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
@@ -184,7 +185,8 @@ struct SpeechEngineView: View {
                         .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .body))
                         .foregroundStyle(Aero.onAccent)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 42)
+                        .padding(.vertical, 10)
+                        .frame(minHeight: 44)
                         .background(Capsule().fill(Aero.accent))
                 }
                 .buttonStyle(KineticPressStyle())
@@ -195,7 +197,7 @@ struct SpeechEngineView: View {
     }
 
     private func chipRow(labels: [String], selected: Int, onSelect: @escaping (Int) -> Void) -> some View {
-        HStack(spacing: 6) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(92, relativeTo: .caption)), spacing: 6)], spacing: 6) {
             ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                 let on = index == selected
                 Button {
@@ -207,7 +209,8 @@ struct SpeechEngineView: View {
                             size: 12, relativeTo: .caption))
                         .foregroundStyle(on ? Aero.accentStrong : Aero.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 32)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 44)
                         .background(
                             Capsule().fill(on ? Aero.accent.opacity(0.14) : Aero.text.opacity(0.04)))
                         .gsArgentComponentBorder(Capsule(), fallback: on ? Aero.accent.opacity(0.42) : Aero.outline.opacity(0.7), preserveBorder: on)
