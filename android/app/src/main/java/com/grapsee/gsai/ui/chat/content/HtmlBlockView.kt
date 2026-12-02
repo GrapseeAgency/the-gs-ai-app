@@ -76,15 +76,19 @@ private val BRIDGE_SCRIPT = """
 (function(){
   if(window.__gsNativeHeightBridge)return;
   window.__gsNativeHeightBridge=true;
+  var last=0;
   function h(){
     var b=document.body,d=document.documentElement;
+    if(!b||!d)return;
     var attr=b&&b.getAttribute&&b.getAttribute('data-gs-height');
     if(attr&&parseInt(attr)>0){GsHost.setHeight(parseInt(attr));return;}
-    var v=Math.max(b?(b.scrollHeight||b.offsetHeight):0,d?d.scrollHeight:0);
+    var v=Math.max(b.scrollHeight||0,b.getBoundingClientRect().height||0);
+    if(d.scrollHeight>window.innerHeight+2)v=Math.max(v,d.scrollHeight);
     var svg=document.querySelector('svg');
     if(svg){var r=svg.getBoundingClientRect();if(r.height>0&&r.bottom>v)v=r.bottom;}
-    if(v>0){
-      window.__gsReportedHeight=Math.ceil(v);
+    if(v>0&&Math.abs(Math.ceil(v)-last)>=2){
+      last=Math.ceil(v);
+      window.__gsReportedHeight=last;
       try{GsHost.setHeight(Math.ceil(v));window.__gsHeightBridgeError=null;}
       catch(error){window.__gsHeightBridgeError=String(error);throw error;}
     }
@@ -97,7 +101,8 @@ private val BRIDGE_SCRIPT = """
   h();
   window.addEventListener('load',h);
   window.addEventListener('resize',h);
-  if(window.ResizeObserver){new ResizeObserver(h).observe(document.body||document.documentElement);}
+  if(window.ResizeObserver){var observer=new ResizeObserver(h);if(document.body)observer.observe(document.body);observer.observe(document.documentElement);}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(h);
   setTimeout(h,300);setTimeout(h,900);setTimeout(h,2500);
 })();
 """.trimIndent()
@@ -899,11 +904,11 @@ private fun createHarnessWebView(
         settings.setSupportZoom(false)
         settings.textZoom = 100
         settings.useWideViewPort = true
-        settings.loadWithOverviewMode = true
+        settings.loadWithOverviewMode = false
         setBackgroundColor(Color.Transparent.toArgb())
         overScrollMode = View.OVER_SCROLL_NEVER
-        isVerticalScrollBarEnabled = false
-        isHorizontalScrollBarEnabled = false
+        isVerticalScrollBarEnabled = true
+        isHorizontalScrollBarEnabled = true
         addJavascriptInterface(HeightBridge(onHeight), "GsHost")
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String?) {

@@ -244,7 +244,7 @@ internal fun HeatmapChart(w: ChartWidget, diverging: Boolean = false) {
     val span = (vmax - vmin).takeIf { it > 0f } ?: 1f
     Canvas(
         Modifier.fillMaxWidth()
-            .height(if (rows.size > 6) 220.dp else 160.dp)
+            .height(maxOf(160, rows.size.coerceAtMost(100) * 32).dp)
             .padding(top = 8.dp)
             .pointerInput(rows, cols) {
                 detectTapGestures { tap ->

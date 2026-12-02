@@ -717,17 +717,22 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        webView.scrollView.isScrollEnabled = false
+        // A document taller than the inline height cap must remain reachable.
+        webView.scrollView.isScrollEnabled = true
+        webView.scrollView.bounces = false
+        webView.scrollView.showsVerticalScrollIndicator = true
+        webView.scrollView.showsHorizontalScrollIndicator = true
         webView.navigationDelegate = context.coordinator
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
+        context.coordinator.parent = self
         let displayHTML = DOMDisplayPolicyIOS.script == nil
             ? "<p>Interactive preview unavailable: display policy could not be loaded.</p>" : html
         let head = """
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
         <style>
         :root {
           --gs-text: #1E1638;
@@ -752,7 +757,13 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         button, input, select {
           font-family: inherit;
         }
-        svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+        img, video, svg { max-width: 100%; height: auto; }
+        svg { display: block; margin: 0 auto; }
+        canvas, iframe { max-width: 100%; }
+        pre { overflow-x: auto; }
+        table { max-width: 100%; }
+        button, input, select, textarea { max-width: 100%; }
+        html, body { overflow-wrap: anywhere; min-width: 0; }
         </style>
         """
         let wrapped = HTMLDocumentIOS.withHead(displayHTML, head: head)
@@ -773,16 +784,37 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
     }
 
     private static let resizeScript = """
-    function reportHeight() {
-      var h = Math.max(document.body ? document.body.scrollHeight : 0, document.documentElement.scrollHeight || 0, 80);
-      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.gsResize) {
-        window.webkit.messageHandlers.gsResize.postMessage(h);
+    (function(){
+      var last = 0, pending = false;
+      function reportHeight() {
+        pending = false;
+        var b = document.body, d = document.documentElement;
+        if (!b || !d) return;
+        var rect = b.getBoundingClientRect();
+        var h = Math.max(b.scrollHeight, rect.height, 80);
+        if (d.scrollHeight > window.innerHeight + 2) h = Math.max(h, d.scrollHeight);
+        h = Math.ceil(h);
+        if (Math.abs(h-last) < 2) return;
+        last = h;
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.gsResize) {
+          window.webkit.messageHandlers.gsResize.postMessage(h);
+        }
       }
-    }
-    window.addEventListener('load', reportHeight);
-    window.addEventListener('click', function() { setTimeout(reportHeight, 50); });
-    window.addEventListener('input', function() { setTimeout(reportHeight, 50); });
-    setTimeout(reportHeight, 120);
+      function schedule() {
+        if (!pending) { pending = true; requestAnimationFrame(reportHeight); }
+      }
+      window.addEventListener('load', schedule);
+      window.addEventListener('resize', schedule);
+      window.addEventListener('click', schedule);
+      window.addEventListener('input', schedule);
+      if (window.ResizeObserver) {
+        var observer = new ResizeObserver(schedule);
+        if (document.body) observer.observe(document.body);
+        observer.observe(document.documentElement);
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+      setTimeout(schedule,120); setTimeout(schedule,600); schedule();
+    })();
     """
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -796,11 +828,16 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             if let h = message.body as? CGFloat {
                 DispatchQueue.main.async {
-                    self.parent.dynamicHeight = min(max(h + 12, 90), 560)
+                    guard h.isFinite, h > 0 else { return }
+                    let next = min(max(h, 90), 2400)
+                    if abs(self.parent.dynamicHeight - next) >= 2 { self.parent.dynamicHeight = next }
                 }
             } else if let n = message.body as? NSNumber {
                 DispatchQueue.main.async {
-                    self.parent.dynamicHeight = min(max(CGFloat(truncating: n) + 12, 90), 560)
+                    let h = CGFloat(truncating: n)
+                    guard h.isFinite, h > 0 else { return }
+                    let next = min(max(h, 90), 2400)
+                    if abs(self.parent.dynamicHeight - next) >= 2 { self.parent.dynamicHeight = next }
                 }
             }
         }
@@ -1154,6 +1191,26 @@ private struct ChartAxisLabelIOS: View {
     }
 }
 
+/// A bounded horizontal viewport for plots, not their surrounding card or controls.
+/// Dense charts keep a readable plotting area and scroll rather than clipping.
+struct ResponsivePlotViewportIOS<Content: View>: View {
+    let minimumWidth: CGFloat
+    @ViewBuilder var content: () -> Content
+    @State private var viewportWidth: CGFloat = 0
+    @ScaledMetric(relativeTo: .body) private var referenceWidth: CGFloat = 280
+
+    var body: some View {
+        let readableWidth = minimumWidth * min(2, max(1, referenceWidth / 280))
+        ScrollView(.horizontal, showsIndicators: viewportWidth < readableWidth) {
+            content().frame(width: max(readableWidth, viewportWidth), alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            if width.isFinite && width > 0 { viewportWidth = width }
+        }
+    }
+}
+
 private struct ChartBodyView: View {
     let obj: [String: Any]
     let accent: Color
@@ -1320,7 +1377,9 @@ private struct ChartBodyView: View {
                 Text("No observations in this range.").font(Aero.caption()).foregroundStyle(Aero.textSecondary)
             } else {
                 chartTooltipRow(pts: pts, activeIdx: activeIdx, totalVal: totalVal, unit: unit)
-                chartVisualizationSurface(pts: pts, activeIdx: activeIdx, maxVal: maxVal, totalVal: totalVal, unit: unit)
+                ResponsivePlotViewportIOS(minimumWidth: currentType == "bar" ? max(280, CGFloat(min(pts.count, 80)) * 32) : 280) {
+                    chartVisualizationSurface(pts: pts, activeIdx: activeIdx, maxVal: maxVal, totalVal: totalVal, unit: unit)
+                }
                 chartSummaryFooter(pts: pts, peakIdx: peakIdx, totalVal: totalVal, unit: unit, rangeLabel: rangeLabel)
             }
         }
@@ -1594,7 +1653,7 @@ private struct ChartBodyView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .frame(height: 132)
+            .frame(minHeight: 132)
             .padding(.top, 4)
         } else if (currentType == "pie" || currentType == "donut") && !pts.isEmpty {
             HStack(spacing: 16) {

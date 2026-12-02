@@ -1659,6 +1659,16 @@ private fun ChartWidgetView(w: ChartWidget) {
         val effectiveWidget = remember(slicedWidget, activeType) {
             if (activeType == slicedWidget.type) slicedWidget else slicedWidget.copy(type = activeType)
         }
+        val observations = effectiveWidget.series.maxOfOrNull { it.data.size } ?: 0
+        val categoryCount = maxOf(effectiveWidget.labels.size, observations)
+        val denseCategories = effectiveWidget.type in setOf("bar", "grouped", "stacked", "histogram", "waterfall", "candlestick", "heatmap", "correlation")
+        val minimumPlotWidth = if (denseCategories) maxOf(280, categoryCount.coerceAtMost(80) * 28) else 280
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val readableWidth = minimumPlotWidth.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
+            val scrollable = readableWidth > maxWidth
+            val plotWidth = maxOf(readableWidth, maxWidth)
+            Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = scrollable)) {
+            Column(Modifier.width(plotWidth)) {
         when (effectiveWidget.type) {
             "bar", "histogram" -> BarChart(effectiveWidget)
             "pie" -> PieChart(effectiveWidget)
@@ -1693,6 +1703,9 @@ private fun ChartWidgetView(w: ChartWidget) {
             "dendrogram" -> DendrogramChart(effectiveWidget)
             "depth" -> DepthChart(effectiveWidget)
             else -> LineChart(effectiveWidget, filled = effectiveWidget.type == "area")
+        }
+            }
+            }
         }
         if (slicedWidget.series.size > 1 && activeType !in setOf(
                 "pie", "donut", "funnel", "radar", "hbar", "chord",

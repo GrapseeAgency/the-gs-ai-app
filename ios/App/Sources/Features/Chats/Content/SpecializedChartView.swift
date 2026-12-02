@@ -77,8 +77,11 @@ struct SpecializedChartViewIOS: View {
                 if let unit = obj["unit"] as? String, !unit.isEmpty {
                     Text("Unit: \(unit)").font(.caption).foregroundStyle(.secondary)
                 }
+                let categorical = ["grouped", "stacked", "waterfall", "heatmap", "correlation", "candlestick"].contains(type)
+                let categoryCount = Set(points.map(\.label)).count
+                ResponsivePlotViewportIOS(minimumWidth: categorical ? max(280, CGFloat(min(categoryCount, 80)) * 34) : 280) {
                 nativeChart(points)
-                    .frame(height: ["hbar", "gantt", "heatmap", "correlation"].contains(type) ? max(220, CGFloat(rowCount) * 28) : 260)
+                    .frame(height: ["hbar", "gantt", "heatmap", "correlation"].contains(type) ? max(220, CGFloat(min(rowCount, 100)) * 34) : 260)
                     .chartOverlay { proxy in
                         GeometryReader { geometry in
                             Rectangle().fill(.clear).contentShape(Rectangle())
@@ -108,6 +111,7 @@ struct SpecializedChartViewIOS: View {
                                 })
                         }
                     }
+                }
                 Picker("Inspect observation", selection: $selected) {
                     Text("Choose an observation").tag(Optional<Int>.none)
                     ForEach(points) { point in
