@@ -11,6 +11,10 @@ import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,13 +80,14 @@ private val BRIDGE_SCRIPT = """
 (function(){
   if(window.__gsNativeHeightBridge)return;
   window.__gsNativeHeightBridge=true;
-  var last=0;
-  function h(){
+  var last=0,pending=false;
+  function measure(){
+    pending=false;
     var b=document.body,d=document.documentElement;
     if(!b||!d)return;
-    var attr=b&&b.getAttribute&&b.getAttribute('data-gs-height');
-    if(attr&&parseInt(attr)>0){GsHost.setHeight(parseInt(attr));return;}
+    var attr=parseFloat(b.getAttribute('data-gs-height'));
     var v=Math.max(b.scrollHeight||0,b.getBoundingClientRect().height||0);
+    if(Number.isFinite(attr)&&attr>0)v=Math.max(v,attr);
     if(d.scrollHeight>window.innerHeight+2)v=Math.max(v,d.scrollHeight);
     var svg=document.querySelector('svg');
     if(svg){var r=svg.getBoundingClientRect();if(r.height>0&&r.bottom>v)v=r.bottom;}
@@ -93,6 +98,7 @@ private val BRIDGE_SCRIPT = """
       catch(error){window.__gsHeightBridgeError=String(error);throw error;}
     }
   }
+  function h(){if(!pending){pending=true;requestAnimationFrame(measure);}}
   document.addEventListener('submit',function(e){e.preventDefault();},true);
   document.addEventListener('click',function(e){
     var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
@@ -101,6 +107,9 @@ private val BRIDGE_SCRIPT = """
   h();
   window.addEventListener('load',h);
   window.addEventListener('resize',h);
+  document.addEventListener('input',h,true);
+  document.addEventListener('load',h,true);
+  if(window.MutationObserver){new MutationObserver(h).observe(document.body||document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true});}
   if(window.ResizeObserver){var observer=new ResizeObserver(h);if(document.body)observer.observe(document.body);observer.observe(document.documentElement);}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(h);
   setTimeout(h,300);setTimeout(h,900);setTimeout(h,2500);
@@ -180,8 +189,12 @@ private fun htmlCss(t: DocTokens): String {
 --gs-radius:14px;--gs-space:8px;--gs-font:Roboto,system-ui,-apple-system,sans-serif}
 html,body{margin:0;padding:0;background:transparent}
 body{padding:10px 12px;color:var(--gs-text);font-family:var(--gs-font);font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
-*{box-sizing:border-box;max-width:100%}
-img,video,canvas,svg,table{max-width:100%;height:auto}
+*{box-sizing:border-box}
+html,body{min-width:0;overflow-wrap:anywhere}
+img,video,svg{max-width:100%;height:auto}
+canvas,table{max-width:100%}
+pre{max-width:100%;overflow-x:auto}
+input,select,textarea,button{max-width:100%}
 iframe{max-width:100%;border:0}
 a{color:var(--gs-accent)}
 h1,h2,h3{margin:.4em 0}
@@ -243,10 +256,20 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     // DOM scrollHeight is CSS pixels (device-independent with our viewport),
     // NOT physical screen pixels. Dividing by Android density clips the app.
     var heightCss by remember(doc) { mutableStateOf(0) }
-    val heightDp = if (heightCss <= 0) DEFAULT_HEIGHT_DP.dp else heightCss.coerceIn(120, 2400).dp
+    var expanded by remember(doc) { mutableStateOf(false) }
+    val textZoom = (LocalDensity.current.fontScale * 100).toInt().coerceIn(80, 200)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val inlineCap = (maxWidth * 1.8f).coerceIn(320.dp, 760.dp)
+    val expandedCap = (maxWidth * 4f).coerceIn(600.dp, 2400.dp)
+    val measured = if (heightCss <= 0) DEFAULT_HEIGHT_DP.dp else heightCss.coerceIn(120, 6000).dp
+    val heightDp = minOf(measured, if (expanded) expandedCap else inlineCap)
+    Column(Modifier.fillMaxWidth()) {
+    if (measured > inlineCap || expanded) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(if (expanded) "Compact preview" else "Expand preview")
+    }
     // AndroidView may reuse its native View when doc changes. Its factory's
     // callback must write the CURRENT document's state, not a captured old one.
-    val reportHeight by rememberUpdatedState<(Int) -> Unit> { h -> heightCss = h }
+    val reportHeight by rememberUpdatedState<(Int) -> Unit> { h -> if (h > 0 && kotlin.math.abs(heightCss - h) >= 2) heightCss = h }
     AndroidView(
         factory = { ctx ->
             lateinit var web: WebView
@@ -264,6 +287,7 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
             view.destroy()
         },
         update = { view ->
+            if (view.settings.textZoom != textZoom) view.settings.textZoom = textZoom
             view.evaluateJavascript("window.__gsComposeHeight=" + heightCss + ";window.__gsNativeMeasuredHeight=" + view.height, null)
             if (view.tag != protectedDoc) {
                 view.tag = protectedDoc
@@ -275,13 +299,17 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
         },
         modifier = Modifier.fillMaxWidth().height(heightDp)
     )
+    }
+    }
 }
 
 /** Install before model scripts without rewriting their executable source. */
 internal fun withDOMDisplayPolicyAndroid(doc: String, policy: String): String {
     val head = Regex("<head(?:\\s[^>]*)?>", RegexOption.IGNORE_CASE)
     val match = head.find(doc)
-    val injection = "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><script>$policy</script>"
+    val hasViewport = Regex("""<meta\b[^>]*\bname\s*=\s*["']?viewport\b""", RegexOption.IGNORE_CASE).containsMatchIn(doc)
+    val viewport = if (hasViewport) "" else "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+    val injection = "$viewport<script>$policy</script>"
     return if (match != null) doc.replaceRange(match.range.last + 1, match.range.last + 1, injection)
     else injection + doc
 }
@@ -534,7 +562,7 @@ private fun buildMapDoc(code: String, textHex: String, accentHex: String): Strin
 <script src="leaflet.js"></script>
 <style>
 html,body{margin:0;background:transparent;color:$textHex;font-family:Roboto,system-ui,sans-serif}
-#map{width:100%;height:${height}px;border-radius:12px}
+#map{width:100%;height:clamp(160px,75vw,${height}px);border-radius:12px}
 .leaflet-popup-content{color:#222;font-size:13px}
 h3{margin:2px 0 8px;font-size:15px}
 .cards{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;-webkit-overflow-scrolling:touch}
@@ -625,6 +653,9 @@ function fitAll(){
 if(STOPS.length>=2){STOPS.forEach(function(s,i){addPin({lat:s.lat,lng:s.lng,label:s.label||('Stop '+(i+1)),detail:s.detail});});}
 if(ROUTE.length>=2){L.polyline(ROUTE,{color:ACCENT,weight:4,dashArray:'6 6'}).addTo(map);}
 fitAll();
+function resizeMap(){map.invalidateSize({pan:false,debounceMoveend:true});}
+if(window.ResizeObserver)new ResizeObserver(resizeMap).observe(document.getElementById('map'));
+window.addEventListener('resize',resizeMap);setTimeout(resizeMap,200);
 drawPins();
 map.on('zoomend',function(){if(CLUSTER)drawPins();});
 buildCards();
@@ -690,7 +721,7 @@ private fun buildCompareMapDoc(
 <style>
 html,body{margin:0;background:transparent;color:$textHex;font-family:Roboto,system-ui,sans-serif}
 h3{margin:2px 0 8px;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
 .mp{width:100%;height:${h}px;border-radius:12px}
 .cap{font-size:11.5px;opacity:.75;padding:4px 2px 0;font-weight:500}
 .leaflet-popup-content{color:#222;font-size:13px}
@@ -710,7 +741,9 @@ function initPanel(id,center,zoom,pins,route){
   var pts=pins.map(function(p){return [p.lat,p.lng];}).concat(route);
   if(center){map.setView(center,zoom);}
   else if(pts.length){try{map.fitBounds(L.latLngBounds(pts).pad(.15));}catch(e){}}
-  setTimeout(function(){map.invalidateSize();},250);
+  function resized(){map.invalidateSize({pan:false,debounceMoveend:true});}
+  if(window.ResizeObserver)new ResizeObserver(resized).observe(document.getElementById(id));
+  window.addEventListener('resize',resized);setTimeout(resized,250);
 }
 $initJs
 </script>
@@ -728,7 +761,7 @@ private fun buildMermaidDoc(source: String, textHex: String, accentHex: String):
     <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
     <script src="mermaid.min.js"></script>
     <style>html,body{margin:0;background:transparent;color:$textHex;font-family:Roboto,system-ui,sans-serif}
-    .mermaid{background:transparent}</style></head><body>
+    .mermaid{background:transparent;overflow-x:auto;min-width:0}.mermaid svg{display:block;max-width:100%;height:auto}</style></head><body>
     <div class="mermaid">$escaped</div>
     <script>
     mermaid.initialize({startOnLog:false,startOnLoad:true,theme:'base',securityLevel:'strict',
