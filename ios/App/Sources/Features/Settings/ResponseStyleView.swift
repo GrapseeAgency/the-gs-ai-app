@@ -105,22 +105,23 @@ struct ResponseStyleView: View {
         Button(action: action) {
             HStack(spacing: 11) {
                 ZStack {
-                    Circle()
-                        .fill(selected ? Aero.accent : Color.clear)
+                    if selected { Circle().fill(Aero.accent) }
+                    else { Color.clear.gsCapsuleGlass(.inlineLabel) }
                     Circle()
                         .strokeBorder(selected ? Aero.accentStrong : Aero.outline, lineWidth: 1.4)
                     if selected {
-                        NexlyGlyph(name: "check", size: 9, color: .white)
+                        NexlyGlyph(name: "check", size: 16, color: Aero.onAccent)
                     }
                 }
-                .frame(width: 17, height: 17)
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 12, relativeTo: .footnote))
+                        .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 14, relativeTo: .subheadline))
                         .foregroundStyle(Aero.text)
                     Text(subtitle)
-                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
-                        .foregroundStyle(Aero.textTertiary)
+                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+                        .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                 }
@@ -128,14 +129,16 @@ struct ResponseStyleView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(selected ? Aero.accent.opacity(0.10) : .clear)
-            )
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background {
+                if selected {
+                    Color.clear.gsGlass(.inlineLabel, corner: 14)
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1))
+                }
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

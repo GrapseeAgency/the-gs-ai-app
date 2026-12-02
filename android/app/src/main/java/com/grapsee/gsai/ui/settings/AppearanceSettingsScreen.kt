@@ -5,6 +5,10 @@ import com.grapsee.gsai.ui.components.argentComponentBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,8 +74,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 Box(
                     Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.accentSoft),
+                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("Aa", style = MaterialTheme.typography.titleMedium, color = colors.accentStrong)
@@ -199,16 +202,11 @@ internal fun ThemeTile(
     val colors = GsTheme.colors
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) colors.accentSoft else colors.glassSurface.copy(alpha = 0.5f))
-            .then(if (selected) Modifier.border(1.5.dp, colors.accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp)) else Modifier.argentComponentBorder(RoundedCornerShape(18.dp), colors.glassBorder))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.RadioButton,
-                onClickLabel = label,
-                onClick = onClick
-            )
+            .heightIn(min = 76.dp)
+            .kineticPress()
+            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(18.dp))
+            .then(if (selected) Modifier.border(2.dp, colors.accentStrong, RoundedCornerShape(18.dp)) else Modifier)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -216,7 +214,7 @@ internal fun ThemeTile(
             icon,
             contentDescription = null,
             tint = if (selected) colors.accentStrong else colors.textSecondary,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(26.dp)
         )
         Spacer(Modifier.height(6.dp))
         Text(
