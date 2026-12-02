@@ -426,15 +426,18 @@ struct AiIntelligenceView: View {
     /// on-device tile is only selectable when an engine is actually loaded;
     /// with none, it says so and opens the details sheet instead of pretending.
     private var modelSource: some View {
-        Group {
+        let stacked = dynamicTypeSize.isAccessibilitySize ||
+            effortWidth < Aero.scaledLength(250, relativeTo: .caption)
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return Group {
             GsGroupHeader(title: "Model source", caption: "Where answers run")
             GsGroupCard {
-                HStack(spacing: 8) {
+                layout {
                     sourceTile(
                         title: "Nexly Cloud",
                         detail: "Full-quality answers through the GS backend",
                         glyph: "cloud", tone: .peach,
-                        selected: !settings.preferLocal
+                        selected: !settings.preferLocal, expandedCopy: stacked
                     ) {
                         settings.preferLocal = false
                         GSHaptics.select()
@@ -445,7 +448,7 @@ struct AiIntelligenceView: View {
                             ? "Private, and works with the network off"
                             : "No model installed — tap to learn more",
                         glyph: "cpu", tone: .blue,
-                        selected: settings.preferLocal && engineAvailable
+                        selected: settings.preferLocal && engineAvailable, expandedCopy: stacked
                     ) {
                         if engineAvailable {
                             settings.preferLocal = true
@@ -466,6 +469,7 @@ struct AiIntelligenceView: View {
         glyph: String,
         tone: GsWellTone,
         selected: Bool,
+        expandedCopy: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -480,11 +484,11 @@ struct AiIntelligenceView: View {
                 Text(title)
                     .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .lineLimit(expandedCopy ? nil : 1)
                 Text(detail)
                     .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(2)
+                    .lineLimit(expandedCopy ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

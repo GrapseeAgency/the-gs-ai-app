@@ -821,6 +821,7 @@ fun RefChoiceTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    expandedCopy: Boolean = false,
 ) {
     val colors = GsTheme.colors
     val shape = RoundedCornerShape(18.dp)
@@ -872,14 +873,14 @@ fun RefChoiceTile(
             title,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             color = colors.textPrimary,
-            maxLines = 1,
+            maxLines = if (expandedCopy) Int.MAX_VALUE else 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             subtitle,
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary,
-            maxLines = 3,
+            maxLines = if (expandedCopy) Int.MAX_VALUE else 3,
             overflow = TextOverflow.Ellipsis
         )
     }

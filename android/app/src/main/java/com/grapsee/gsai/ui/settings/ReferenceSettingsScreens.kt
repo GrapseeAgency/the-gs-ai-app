@@ -657,28 +657,30 @@ fun AiIntelligenceScreen(
             BoxWithConstraints(Modifier.padding(12.dp).fillMaxWidth()) {
                 val stacked = maxWidth < 250.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
                 val choices: @Composable (Modifier) -> Unit = { tileModifier ->
-                RefChoiceTile(
-                    title = "Nexly Cloud",
-                    subtitle = "Full-quality answers through the GS backend",
-                    selected = !local,
-                    onClick = { SettingsStore.updatePreferLocal(false) },
-                    icon = GsIcons.Globe,
-                    modifier = tileModifier
-                )
-                RefChoiceTile(
-                    title = "On-device",
-                    subtitle = if (installed) {
-                        installedModelLabel()
-                    } else {
-                        "No model installed — tap to download"
-                    },
-                    selected = local && installed,
-                    onClick = {
-                        if (installed) SettingsStore.updatePreferLocal(true) else onLocalAiRequested()
-                    },
-                    icon = GsIcons.Cpu,
-                    modifier = tileModifier
-                )
+                    RefChoiceTile(
+                        title = "Nexly Cloud",
+                        subtitle = "Full-quality answers through the GS backend",
+                        selected = !local,
+                        onClick = { SettingsStore.updatePreferLocal(false) },
+                        icon = GsIcons.Globe,
+                        modifier = tileModifier,
+                        expandedCopy = stacked,
+                    )
+                    RefChoiceTile(
+                        title = "On-device",
+                        subtitle = if (installed) {
+                            installedModelLabel()
+                        } else {
+                            "No model installed — tap to download"
+                        },
+                        selected = local && installed,
+                        onClick = {
+                            if (installed) SettingsStore.updatePreferLocal(true) else onLocalAiRequested()
+                        },
+                        icon = GsIcons.Cpu,
+                        modifier = tileModifier,
+                        expandedCopy = stacked,
+                    )
                 }
                 if (stacked) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { choices(Modifier.fillMaxWidth()) }
