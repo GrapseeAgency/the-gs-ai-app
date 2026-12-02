@@ -97,10 +97,10 @@ struct SavedLibraryView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(items.count == 1 ? "1 thing kept" : "\(items.count) things kept")
-                        .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .subheadline))
+                        .font(Aero.specFont(16, .semibold, relativeTo: .subheadline))
                         .foregroundStyle(Aero.text)
                     Text(SavedLibraryModel.summaryLine(items))
-                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+                        .font(Aero.specFont(12, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                 }
@@ -133,8 +133,7 @@ struct SavedLibraryView: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 12,
-                                  relativeTo: .caption))
+                    .font(Aero.specFont(12, selected ? .semibold : .medium, relativeTo: .caption))
                     .foregroundStyle(selected ? Aero.onAccent : Aero.text)
                 Text("\(count)")
                     .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
@@ -180,13 +179,13 @@ struct SavedLibraryView: View {
                 GsWellTile(glyph: "bookmark", tone: .peach, size: 46)
                 Spacer().frame(height: 10)
                 Text("Nothing saved yet")
-                    .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .subheadline))
+                    .font(Aero.specFont(16, .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                 Spacer().frame(height: 4)
                 Text("Long-press any answer in a chat and choose Save. Images from the "
                      + "studios and drafts you keep land here too — with the whole text, "
                      + "not a preview.")
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+                    .font(Aero.specFont(12, .regular, relativeTo: .caption))
                     .lineSpacing(2)
                     .foregroundStyle(Aero.textTertiary)
                     .multilineTextAlignment(.center)

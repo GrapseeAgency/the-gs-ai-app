@@ -317,7 +317,7 @@ struct NexlyComposerBar: View {
     private func choiceLabel(_ title: String) -> some View {
         HStack(spacing: 4) {
             Text(title)
-                .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+                .font(Aero.specFont(12, .medium, relativeTo: .caption))
                 .lineLimit(1)
             Image(systemName: "chevron.down")
                 .font(.system(size: 14, weight: .medium))

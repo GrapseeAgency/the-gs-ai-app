@@ -155,7 +155,7 @@ struct AttachmentSheetView: View {
                 .gsCapsuleGlass(.compactControl, metalEdge: !muted)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
+                .font(Aero.specFont(14.5, .medium, relativeTo: .body))
                 .foregroundStyle(muted ? Aero.textTertiary : Aero.text)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -240,7 +240,7 @@ struct AttachmentSheetView: View {
                     let on = selectedMode == mode.value
                     Button { onModeSelected(mode.value) } label: {
                         Text(mode.label)
-                            .font(.custom(Aero.productName(on ? .semibold : .medium), size: 12, relativeTo: .caption))
+                            .font(Aero.specFont(12, on ? .semibold : .medium, relativeTo: .caption))
                             .foregroundStyle(on ? Aero.onAccent : Aero.text)
                             .padding(.horizontal, 4)
                             .frame(maxWidth: .infinity, minHeight: 44)

@@ -230,7 +230,7 @@ struct ChatSearchView: View {
                     .foregroundStyle(Aero.textSecondary)
                     .accessibilityHidden(true)
                 TextField("Search your conversations…", text: $query)
-                    .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
+                    .font(Aero.specFont(13, .regular, relativeTo: .body))
                     .foregroundStyle(Aero.text)
                     .focused($searchFocused)
                     .textInputAutocapitalization(.never)
@@ -312,7 +312,7 @@ struct ChatSearchView: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(.custom(Aero.productName(.medium), size: 11.5, relativeTo: .caption))
+                    .font(Aero.specFont(11.5, .medium, relativeTo: .caption))
                 if trailingChevron {
                     NexlyGlyph(name: "chevron-down", size: 14, color: Aero.text)
                 }
@@ -370,7 +370,7 @@ struct ChatSearchView: View {
                     .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                 Text(value)
-                    .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .subheadline))
+                    .font(Aero.specFont(15, .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -392,7 +392,7 @@ struct ChatSearchView: View {
         Group {
             HStack(alignment: .firstTextBaseline) {
                 Text("Recent Chats")
-                    .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
+                    .font(Aero.specFont(17, .semibold, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -442,7 +442,7 @@ struct ChatSearchView: View {
                     GsWellTile(glyph: glyph, tone: tone, size: 28)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title)
-                            .font(.custom(Aero.productName(.medium), size: 13.5, relativeTo: .body))
+                            .font(Aero.specFont(13.5, .medium, relativeTo: .body))
                             .foregroundStyle(Aero.text)
                             .lineLimit(1)
                         Text(Self.previewLine(store.lastMessage(for: conversation.id)))
@@ -553,7 +553,7 @@ struct ChatSearchView: View {
                 GsWellTile(glyph: action.glyph, tone: action.tone, size: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(action.title)
-                        .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .caption))
+                        .font(Aero.specFont(12.5, .medium, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                         .lineLimit(1)
                     Text(action.detail)
@@ -581,10 +581,10 @@ struct ChatSearchView: View {
                 GsWellTile(glyph: "sparkles", tone: .peach, size: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Start a new conversation")
-                        .font(.custom(Aero.productName(.medium), size: 13.5, relativeTo: .body))
+                        .font(Aero.specFont(13.5, .medium, relativeTo: .body))
                         .foregroundStyle(Aero.text)
                     Text("Get back to what matters")
-                        .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                 }
                 Spacer(minLength: 8)
@@ -635,7 +635,7 @@ struct ChatSearchView: View {
                 GsWellTile(glyph: hit.glyph, tone: hit.tone, size: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(gsConversationTitle(hit.title))
-                        .font(.custom(Aero.productName(.medium), size: 13.5, relativeTo: .body))
+                        .font(Aero.specFont(13.5, .medium, relativeTo: .body))
                         .foregroundStyle(Aero.text)
                         .lineLimit(1)
                     Text("\(hit.snippet) · \(hit.moment)")
@@ -667,10 +667,10 @@ struct ChatSearchView: View {
         VStack(spacing: 10) {
             GsWellTile(glyph: "search", tone: .lilac, size: 54)
             Text("No matches")
-                .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .headline))
+                .font(Aero.specFont(16, .semibold, relativeTo: .headline))
                 .foregroundStyle(Aero.text)
             Text(noMatchesMessage)
-                .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
+                .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
                 .foregroundStyle(Aero.textTertiary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -693,7 +693,7 @@ struct ChatSearchView: View {
     private var facetSheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Filter chats")
-                .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .headline))
+                .font(Aero.specFont(16, .semibold, relativeTo: .headline))
                 .foregroundStyle(Aero.text)
                 .padding(.bottom, 8)
 
@@ -723,7 +723,7 @@ struct ChatSearchView: View {
                     filesOnly = false
                 } label: {
                     Text("Clear filters")
-                        .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+                        .font(Aero.specFont(12, .medium, relativeTo: .caption))
                         .foregroundStyle(Aero.accent)
                         .padding(.vertical, 10)
                 }
