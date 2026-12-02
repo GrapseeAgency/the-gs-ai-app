@@ -24,34 +24,34 @@ enum GsSheetType {
         .custom(Aero.productName(.semibold), size: 16, relativeTo: .headline)
     }
     static func pageSubtitle() -> Font {
-        .custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2)
+        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
     }
     static func groupTitle() -> Font {
         .custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline)
     }
     static func groupCaption() -> Font {
-        .custom(Aero.productName(.regular), size: 9, relativeTo: .caption2)
+        .custom(Aero.productName(.regular), size: 11, relativeTo: .caption)
     }
     static func rowTitle() -> Font {
-        .custom(Aero.productName(.medium), size: 10, relativeTo: .caption2)
+        .custom(Aero.productName(.medium), size: 14, relativeTo: .subheadline)
     }
     static func rowDetail() -> Font {
-        .custom(Aero.productName(.regular), size: 8, relativeTo: .caption2)
+        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
     }
     static func rowValue() -> Font {
-        .custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2)
+        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
     }
     static func tileTitle() -> Font {
-        .custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2)
+        .custom(Aero.productName(.medium), size: 13, relativeTo: .subheadline)
     }
     static func tileCaption() -> Font {
-        .custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2)
+        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
     }
     static func button() -> Font {
-        .custom(Aero.productName(.semibold), size: 9.5, relativeTo: .caption2)
+        .custom(Aero.productName(.semibold), size: 12, relativeTo: .caption)
     }
     static func factRow() -> Font {
-        .custom(Aero.productName(.regular), size: 9.5, relativeTo: .caption2)
+        .custom(Aero.productName(.regular), size: 12, relativeTo: .caption)
     }
 }
 
@@ -274,13 +274,13 @@ struct GsProgressBar: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(Aero.outline.opacity(0.30))
-                if let fraction {
+                if let fraction, fraction.isFinite, fraction > 0 {
                     Capsule()
                         .fill(
                             LinearGradient(
                                 colors: [tone.opacity(0.72), tone],
                                 startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(2, proxy.size.width * min(max(fraction, 0), 1)))
+                        .frame(width: proxy.size.width * min(max(fraction, 0), 1))
                 }
             }
         }
@@ -329,7 +329,7 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
                     Text(title)
                         .font(GsSheetType.rowTitle())
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let titleTrailing {
                         titleTrailing
                     }
@@ -337,8 +337,7 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
                 if let detail {
                     Text(detail)
                         .font(GsSheetType.rowDetail())
-                        .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
+                        .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let detailTrailing {
@@ -351,7 +350,8 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10.5)
-        .frame(minHeight: 44)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
         .overlay(alignment: .bottom) {
             if showDivider {
                 Rectangle()
@@ -380,21 +380,31 @@ struct GsSheetToggle<Leading: View>: View {
                 Text(title)
                     .font(GsSheetType.rowTitle())
                     .foregroundStyle(enabled ? Aero.text : Aero.textSecondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail)
                         .font(GsSheetType.rowDetail())
-                        .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
+                        .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 8)
             GsSheetSwitch(isOn: $isOn, enabled: enabled, onColors: onColors)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10.5)
-        .frame(minHeight: 44)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard enabled else { return }
+            isOn.toggle()
+            GSHaptics.select()
+        }
+        .accessibilityRepresentation {
+            Toggle(title, isOn: $isOn).toggleStyle(.switch).disabled(!enabled)
+        }
     }
 }
 
@@ -414,6 +424,10 @@ private let gsQuietWash = [
 /// The pastel hero card, with the mock's white bloom in its upper-left third.
 struct GsHeroCard<Content: View>: View {
     var quiet: Bool = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ObservedObject private var settings = SettingsStore.shared
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -421,25 +435,15 @@ struct GsHeroCard<Content: View>: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(
-                        LinearGradient(
-                            colors: quiet ? gsQuietWash : gsHeroWash,
-                            startPoint: .leading, endPoint: .trailing))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 20)
-                    .strokeBorder(.white.opacity(0.55), lineWidth: 1)
-            )
-            .overlay(alignment: .topLeading) {
-                RadialGradient(
-                    colors: [.white.opacity(0.50), .clear],
-                    center: .center, startRadius: 0, endRadius: 90)
-                .frame(width: 150, height: 110)
-                .offset(x: 8, y: -4)
-                .allowsHitTesting(false)
+            .background {
+                if !settings.highContrast && contrast != .increased && !reduceTransparency {
+                    RoundedRectangle(cornerRadius: 20).fill(
+                        LinearGradient(colors: (quiet ? gsQuietWash : gsHeroWash).map {
+                            $0.opacity(scheme == .dark ? 0.10 : 0.72)
+                        }, startPoint: .leading, endPoint: .trailing))
+                }
             }
+            .gsGlass(.cardLight, corner: 20)
             .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 }
@@ -486,9 +490,9 @@ struct GsSheetTile: View {
                 }
                 if centered { Spacer(minLength: 0) }
                 if !centered { Spacer(minLength: 0) }
-                switch corner {
+                switch action == nil ? .none : corner {
                 case .chevron:
-                    NexlyGlyph(name: "chevron-right", size: 12, color: Aero.textTertiary)
+                    NexlyGlyph(name: "chevron-right", size: 18, color: Aero.textSecondary)
                 case .plus, .bottomChevron, .none:
                     EmptyView()
                 }
@@ -497,34 +501,34 @@ struct GsSheetTile: View {
             Text(title)
                 .font(GsSheetType.tileTitle())
                 .foregroundStyle(Aero.text)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(centered ? .center : .leading)
             Spacer().frame(height: 1)
             Text(caption)
                 .font(GsSheetType.tileCaption())
-                .foregroundStyle(Aero.textTertiary)
-                .lineLimit(2)
+                .foregroundStyle(Aero.textSecondary)
                 .multilineTextAlignment(centered ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            if corner == .plus {
+            if action != nil && corner == .plus {
                 if pinCorner {
                     Spacer(minLength: 0)
                 } else {
                     Spacer().frame(height: 5)
                 }
-                NexlyGlyph(name: "plus", size: 14, color: Aero.text)
-                    .frame(width: 22, height: 22)
-                    .gsCapsuleGlass(.cardLight)
+                NexlyGlyph(name: "plus", size: 19, color: Aero.text)
+                    .frame(width: 30, height: 30)
+                    .gsCapsuleGlass(.inlineLabel)
             }
-            if corner == .bottomChevron {
+            if action != nil && corner == .bottomChevron {
                 Spacer().frame(height: 5)
-                NexlyGlyph(name: "chevron-right", size: 12, color: Aero.textTertiary)
+                NexlyGlyph(name: "chevron-right", size: 18, color: Aero.textSecondary)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: centered ? .center : .leading)
+        .frame(maxWidth: .infinity, minHeight: action == nil ? minHeight : max(48, minHeight), alignment: centered ? .center : .leading)
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
         .gsGlass(.cardLight, corner: 16)
+        .contentShape(Rectangle())
     }
 }
 
@@ -575,11 +579,13 @@ struct GsSheetPillButton: View {
                 Text(label)
                     .font(GsSheetType.button())
                     .foregroundStyle(Aero.text)
-                NexlyGlyph(name: "chevron-right", size: 10, color: Aero.textTertiary)
+                NexlyGlyph(name: "chevron-right", size: 17, color: Aero.textSecondary)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
+            .frame(minHeight: 44)
             .gsCapsuleGlass(.compactControl)
+            .contentShape(Capsule())
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
@@ -589,7 +595,7 @@ struct GsSheetPillButton: View {
 /// A compact chevron in the trailing slot, matching Android's DefaultChevron.
 struct GsSheetChevron: View {
     var body: some View {
-        NexlyGlyph(name: "chevron-right", size: 12, color: Aero.textTertiary)
+        NexlyGlyph(name: "chevron-right", size: 18, color: Aero.textSecondary)
     }
 }
 
