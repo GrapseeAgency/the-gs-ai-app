@@ -731,9 +731,11 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         context.coordinator.parent = self
         let displayHTML = DOMDisplayPolicyIOS.script == nil
             ? "<p>Interactive preview unavailable: display policy could not be loaded.</p>" : html
+        let hasViewport = displayHTML.range(of: #"<meta\b[^>]*\bname\s*=\s*["']?viewport\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        let viewport = hasViewport ? "" : "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         let head = """
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
+        \(viewport)
         <style>
         :root {
           --gs-text: #1E1638;
@@ -808,6 +810,8 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
       window.addEventListener('resize', schedule);
       window.addEventListener('click', schedule);
       window.addEventListener('input', schedule);
+      document.addEventListener('load', schedule, true);
+      if (window.MutationObserver) new MutationObserver(schedule).observe(document.body || document.documentElement, {childList:true,subtree:true,characterData:true,attributes:true});
       if (window.ResizeObserver) {
         var observer = new ResizeObserver(schedule);
         if (document.body) observer.observe(document.body);
@@ -918,6 +922,9 @@ struct HtmlBlockView: View {
     let source: String
     let open: Bool
     @State private var webHeight: CGFloat = 180
+    @State private var viewportWidth: CGFloat = 320
+    @State private var expanded = false
+    private var inlineCap: CGFloat { min(760, max(320, viewportWidth * 1.8)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1009,15 +1016,24 @@ struct HtmlBlockView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 72)
             } else {
+                if webHeight > inlineCap || expanded {
+                    Button(expanded ? "Compact preview" : "Expand preview") { expanded.toggle() }
+                        .font(.subheadline).frame(minHeight: 44)
+                }
                 HtmlSandboxWebView(html: source, dynamicHeight: $webHeight)
                     .frame(maxWidth: .infinity)
-                    .frame(height: webHeight)
+                    .frame(height: min(webHeight, expanded ? min(2400, max(600, viewportWidth * 4)) : inlineCap))
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }
-        .padding(14)
+        .padding(.horizontal, viewportWidth < 300 ? 6 : 14)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nexlyGlassCard(corner: 18)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            if width.isFinite, width > 0 { viewportWidth = width }
+        }
+        .onChange(of: source) { _, _ in webHeight = 180; expanded = false }
     }
 }
 
