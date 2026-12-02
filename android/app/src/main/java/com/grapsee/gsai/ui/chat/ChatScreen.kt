@@ -1547,7 +1547,8 @@ fun ChatScreen(
                                 enabled = matchIndices.isNotEmpty())
                             GsIconButton(GsIcons.ChevronDown, "Next match", { stepSearch(1) },
                                 enabled = matchIndices.isNotEmpty())
-                            GsIconButton(GsIcons.X, "Close search", {
+                            if (!compact) GsIconButton(GsIcons.X, "Close search", {
+                                keyboard?.hide()
                                 searchOpen = false
                                 searchQuery = ""
                                 searchActiveIndex = 0
@@ -1559,8 +1560,14 @@ fun ChatScreen(
                             field(Modifier.fillMaxWidth())
                             // Controls remain reachable even in a very narrow
                             // split window or with enlarged accessibility text.
-                            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                                controls()
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { controls() }
+                                GsIconButton(GsIcons.X, "Close search", {
+                                    keyboard?.hide()
+                                    searchOpen = false
+                                    searchQuery = ""
+                                    searchActiveIndex = 0
+                                })
                             }
                         }
                     } else {
@@ -1750,7 +1757,14 @@ fun ChatScreen(
 
             // Composer remains editable while the response streams; generation
             // status and the animated avatar belong only to the transcript.
-            ComposerRow(
+            // In a short find-in-chat window, the search field owns the keyboard.
+            // Retain the draft and attachments in their stores; closing search restores
+            // the composer. Stop remains reachable during a live response.
+            if (compactHeight && searchOpen) {
+                if (isStreaming) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    StopGeneratingButton { chatStream.cancelAndFinalize() }
+                }
+            } else ComposerRow(
                 draftText = { draft },
                 onDraftChange = { draft = it },
                 onSend = { text -> dispatch(text, echoUser = true) },

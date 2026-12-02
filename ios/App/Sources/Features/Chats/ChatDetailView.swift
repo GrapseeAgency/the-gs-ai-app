@@ -73,6 +73,7 @@ struct ChatDetailView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @FocusState private var composerFocused: Bool
+    @FocusState private var searchFocused: Bool
     @ObservedObject private var settings = SettingsStore.shared
     @ObservedObject private var conversations = ConversationStore.shared
     // Voice entry (Step 4): the same shared Router every pushed surface reads
@@ -132,7 +133,21 @@ struct ChatDetailView: View {
 
                 transcript
 
-                composerZone(compactHeight: compactHeight)
+                if compactHeight && searchActive {
+                    if vm.isStreaming {
+                        Button(action: { vm.stop() }) {
+                            NexlyGlyph(name: "player-stop", size: 20, color: Aero.danger)
+                                .frame(width: 44, height: 44)
+                                .gsCapsuleGlass(.compactControl, metalEdge: false)
+                        }
+                        .buttonStyle(KineticPressStyle())
+                        .accessibilityLabel("Stop generating")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.horizontal, Aero.Spacing.m)
+                    }
+                } else {
+                    composerZone(compactHeight: compactHeight)
+                }
             }
             // Pin the column to the proposed height so the transcript absorbs
             // the slack. Without this the VStack can keep its content height
@@ -381,7 +396,10 @@ struct ChatDetailView: View {
         withAnimation(.easeOut(duration: 0.18)) {
             searchActive.toggle()
         }
-        if !searchActive {
+        if searchActive {
+            composerFocused = false
+        } else {
+            searchFocused = false
             searchQuery = ""
             searchIndex = 0
         }
@@ -732,7 +750,8 @@ struct ChatDetailView: View {
                         .gsGlass(.compactControl, corner: 14)
                     }
                     .buttonStyle(KineticPressStyle())
-                    .accessibilityLabel("Manage attachments")
+                    .accessibilityLabel("Manage attachments, \(attachments.drafts.count) files" +
+                        (attachments.sendBlockReason == nil ? "" : ", check status"))
                 } else {
                     AttachmentChipRow(
                         drafts: attachments.drafts,
@@ -1063,11 +1082,15 @@ struct ChatDetailView: View {
             HStack(spacing: 8) {
                 searchField(proxy).frame(minWidth: 160)
                 searchControls(proxy)
+                closeSearchButton
             }
             VStack(alignment: .leading, spacing: 4) {
                 searchField(proxy)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    searchControls(proxy)
+                HStack(spacing: 4) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        searchControls(proxy)
+                    }
+                    closeSearchButton
                 }
             }
         }
@@ -1085,6 +1108,7 @@ struct ChatDetailView: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
+                .focused($searchFocused)
                 .gsKeyboardDoneBar()
                 .onSubmit { stepSearch(1, proxy: proxy) }
                 .onChange(of: searchQuery) { _ in
@@ -1110,13 +1134,18 @@ struct ChatDetailView: View {
                            action: { stepSearch(-1, proxy: proxy) }, enabled: !searchMatches.isEmpty)
             AeroIconButton(systemImage: "chevron.down", accessibilityLabel: "Next match",
                            action: { stepSearch(1, proxy: proxy) }, enabled: !searchMatches.isEmpty)
-            AeroIconButton(systemImage: "xmark", accessibilityLabel: "Close search", action: {
-                searchActive = false
-                searchQuery = ""
-                searchIndex = 0
-            })
+            // Close is outside the scrolling controls so it is never clipped.
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var closeSearchButton: some View {
+        AeroIconButton(systemImage: "xmark", accessibilityLabel: "Close search", action: {
+            searchFocused = false
+            searchActive = false
+            searchQuery = ""
+            searchIndex = 0
+        })
     }
 
     // MARK: Empty state
