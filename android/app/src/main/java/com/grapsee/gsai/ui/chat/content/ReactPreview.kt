@@ -60,24 +60,26 @@ object ReactPreviewRuntimeAndroid {
 @Composable
 fun ReactPreviewAndroid(source: String, scope: String) {
     val context = LocalContext.current
-    val document by produceState<String?>(null, context, source) {
-        value = null
-        value = withContext(Dispatchers.IO) {
+    val document by produceState<Pair<String, String>?>(null, context, source) {
+        val prepared = withContext(Dispatchers.IO) {
             try { ReactPreviewRuntimeAndroid.document(context, source) }
             catch (_: Exception) { "<p>Not executed: the offline React runtime is unavailable.</p>" }
         }
+        value = source to prepared
     }
     val origin = remember(scope) { ReactPreviewRuntimeAndroid.origin(scope) }
     var expanded by remember(scope) { mutableStateOf(false) }
     var failed by remember(scope, source) { mutableStateOf(false) }
     var attempt by remember(scope, source) { mutableStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val baseHeight = (maxWidth * 1.05f).coerceIn(220.dp, 520.dp)
+        val width = if (constraints.hasBoundedWidth) maxWidth else 320.dp
+        val physicalCap = with(androidx.compose.ui.platform.LocalDensity.current) { 4096.toDp() }
+        val baseHeight = (width * 1.05f).coerceIn(220.dp, 520.dp).coerceAtMost(physicalCap)
         Column(Modifier.fillMaxWidth()) {
         TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(if (expanded) "Compact preview" else "Expand preview")
         }
-    val prepared = document
+    val prepared = document?.takeIf { it.first == source }?.second
     if (failed) {
         Text("The preview renderer stopped. Retry to reopen it.")
         TextButton(onClick = { attempt++; failed = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Retry preview") }
@@ -87,7 +89,7 @@ fun ReactPreviewAndroid(source: String, scope: String) {
     val lifetime = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
     DisposableEffect(Unit) { onDispose { lifetime.set(false) } }
     AndroidView(
-        modifier = Modifier.fillMaxWidth().height(if (expanded) (baseHeight * 1.6f).coerceAtMost(900.dp) else baseHeight),
+        modifier = Modifier.fillMaxWidth().height(if (expanded) (baseHeight * 1.6f).coerceAtMost(minOf(900.dp, physicalCap)) else baseHeight),
         factory = { ctx -> RecoverablePreviewWebView(ctx).apply {
             settings.javaScriptEnabled = true
             settings.useWideViewPort = true

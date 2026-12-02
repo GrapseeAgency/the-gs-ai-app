@@ -227,11 +227,17 @@ fun HtmlBlockView(block: Block.HtmlBlock, streaming: Boolean) {
         }
         return
     }
-    val doc by produceState<String?>(null, block.mode, block.code, tokens) {
-        value = if (block.code.length > MAX_DOC_CHARS) null
-        else withContext(Dispatchers.IO) { buildDocument(block.mode, block.code, tokens) }
+    val request = Triple(block.mode, block.code, tokens)
+    val result by produceState<Pair<Triple<String, String, DocTokens>, String?>?>(null, request) {
+        val document = if (block.code.length > MAX_DOC_CHARS) null
+            else withContext(Dispatchers.Default) { buildDocument(block.mode, block.code, tokens) }
+        value = request to document
     }
-    val built = doc
+    if (result?.first != request) {
+        HarnessSkeleton(block.mode)
+        return
+    }
+    val built = result?.second
     if (built == null) {
         // Honest degradation: an over-cap or unbuildable document shows as code.
         CodeBlockCard(language = block.mode, code = block.code, open = block.open,
@@ -247,12 +253,20 @@ fun HtmlBlockView(block: Block.HtmlBlock, streaming: Boolean) {
 @Composable
 internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     val context = LocalContext.current
-    val protectedDoc = remember(context, doc) {
-        runCatching {
-            val policy = context.assets.open("emoji-dom-policy.json").bufferedReader().use { it.readText() }
-            withDOMDisplayPolicyAndroid(doc, org.json.JSONObject(policy).getString("script"))
-        }.getOrNull()
+    val prepared by produceState<Pair<String, String?>?>(null, context, doc) {
+        val protected = withContext(Dispatchers.IO) {
+            runCatching {
+                val policy = context.assets.open("emoji-dom-policy.json").bufferedReader().use { it.readText() }
+                withDOMDisplayPolicyAndroid(doc, org.json.JSONObject(policy).getString("script"))
+            }.getOrNull()
+        }
+        value = doc to protected
     }
+    if (prepared?.first != doc) {
+        HarnessSkeleton("html")
+        return
+    }
+    val protectedDoc = prepared?.second
     if (protectedDoc == null) {
         Text("Interactive preview unavailable: display policy could not be loaded.")
         return

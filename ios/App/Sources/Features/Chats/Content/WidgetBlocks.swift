@@ -735,6 +735,8 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.parent = self
+        guard context.coordinator.active, context.coordinator.lastSource != html else { return }
+        context.coordinator.lastSource = html
         let displayHTML = DOMDisplayPolicyIOS.script == nil
             ? "<p>Interactive preview unavailable: display policy could not be loaded.</p>" : html
         let hasViewport = displayHTML.range(of: #"<meta\b[^>]*\bname\s*=\s*["']?viewport\b"#, options: [.regularExpression, .caseInsensitive]) != nil
@@ -832,6 +834,7 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var parent: HtmlSandboxWebView
         var lastLoaded: String = ""
+        var lastSource: String?
         private var pendingHeight: CGFloat = 180
         private var heightUpdateScheduled = false
         var active = true
@@ -972,6 +975,11 @@ struct WidgetBlockView: View {
     }
 }
 
+private struct PreviewDocumentIdentityIOS: Hashable {
+    let source: String
+    let attempt: Int
+}
+
 struct HtmlBlockView: View {
     let kind: String
     let source: String
@@ -1021,7 +1029,7 @@ struct HtmlBlockView: View {
                     Button("Retry visualization") { webHeight = 180; attempt += 1; rendererFailed = false }.frame(minHeight: 44)
                 } else {
                     HtmlSandboxWebView(html: source, dynamicHeight: $webHeight, rendererFailed: $rendererFailed)
-                        .id(attempt)
+                        .id(PreviewDocumentIdentityIOS(source: source, attempt: attempt))
                         .frame(maxWidth: .infinity)
                         .frame(height: min(webHeight, expanded ? min(2400, max(600, viewportWidth * 4)) : inlineCap))
                         .clipShape(RoundedRectangle(cornerRadius: 12))

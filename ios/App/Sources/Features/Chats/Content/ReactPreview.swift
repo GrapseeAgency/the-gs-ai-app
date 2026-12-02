@@ -104,14 +104,25 @@ struct ReactPreviewIOS: UIViewRepresentable {
         context.coordinator.onFailure = onFailure
         let origin = ReactPreviewRuntimeIOS.origin(scope: scope)
         guard context.coordinator.lastSource != source || context.coordinator.origin != origin else { return }
-        let document = ReactPreviewRuntimeIOS.document(source: source)
-        context.coordinator.lastSource = source
-        context.coordinator.origin = origin
-        context.coordinator.initialNavigation = true
-        view.loadHTMLString(document, baseURL: origin)
+        let coordinator = context.coordinator
+        coordinator.lastSource = source
+        coordinator.origin = origin
+        coordinator.preparation?.cancel()
+        let requestedSource = source
+        coordinator.preparation = Task { @MainActor [weak coordinator, weak view] in
+            let worker = Task.detached(priority: .userInitiated) {
+                ReactPreviewRuntimeIOS.document(source: requestedSource)
+            }
+            let document = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
+            guard !Task.isCancelled, let coordinator, coordinator.active,
+                  coordinator.lastSource == requestedSource, coordinator.origin == origin, let view else { return }
+            coordinator.initialNavigation = true
+            view.loadHTMLString(document, baseURL: origin)
+        }
     }
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
         coordinator.active = false
+        coordinator.preparation?.cancel()
         coordinator.restoreKeyboardInset()
         view.stopLoading()
         view.navigationDelegate = nil
@@ -119,6 +130,7 @@ struct ReactPreviewIOS: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         weak var webView: WKWebView?
         var active = true
+        var preparation: Task<Void, Never>?
         var onFailure: () -> Void = {}
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { fail() }
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
@@ -127,6 +139,7 @@ struct ReactPreviewIOS: UIViewRepresentable {
             if let error, (error as NSError).code == NSURLErrorCancelled { return }
             guard active else { return }
             active = false
+            preparation?.cancel()
             restoreKeyboardInset()
             DispatchQueue.main.async { [weak self] in self?.onFailure() }
         }
@@ -203,7 +216,7 @@ struct ReactPreviewIOS: UIViewRepresentable {
             // are not reliably exposed to accessibility or native hit testing.
             // Reveal the actual canvas in its containing conversation scroller;
             // do not pan the DOM or scroll the separate source-code editor.
-            guard webView.window != nil else { return }
+            guard active, webView.window != nil else { return }
             var ancestor = webView.superview
             while let current = ancestor {
                 if let scroll = current as? UIScrollView {
