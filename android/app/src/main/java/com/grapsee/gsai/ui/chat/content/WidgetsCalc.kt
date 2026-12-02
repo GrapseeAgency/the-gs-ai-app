@@ -2,6 +2,12 @@ package com.grapsee.gsai.ui.chat.content
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -148,11 +154,11 @@ internal object CalcExpr {
                     take('*') -> v *= unary()
                     take('/') -> {
                         val d = unary()
-                        v = if (abs(d) < 1e-12) Double.NaN else v / d
+                        v = if (d == 0.0) Double.NaN else v / d
                     }
                     take('%') -> {
                         val d = unary()
-                        v = if (abs(d) < 1e-12) Double.NaN else v % d
+                        v = if (d == 0.0) Double.NaN else v % d
                     }
                     else -> return v
                 }
@@ -198,6 +204,7 @@ internal object CalcExpr {
                     } while (take(','))
                     expect(')')
                 }
+                if (args.any { !it.isFinite() }) return Double.NaN
                 return call(name.lowercase(), args)
             }
             return when (name.lowercase()) {
@@ -209,26 +216,33 @@ internal object CalcExpr {
 
         private fun call(fn: String, a: List<Double>): Double = when (fn) {
             "sqrt" -> if (a.size != 1 || a[0] < 0) Double.NaN else sqrt(a[0])
-            "abs" -> if (a.isEmpty()) Double.NaN else abs(a[0])
-            "ln" -> if (a.isEmpty() || a[0] <= 0) Double.NaN else ln(a[0])
-            "log", "log10" -> if (a.isEmpty() || a[0] <= 0) Double.NaN else log10(a[0])
-            "exp" -> if (a.isEmpty()) Double.NaN else exp(a[0])
-            "sin" -> if (a.isEmpty()) Double.NaN else sin(a[0])
-            "cos" -> if (a.isEmpty()) Double.NaN else cos(a[0])
-            "tan" -> if (a.isEmpty()) Double.NaN else tan(a[0])
-            "floor" -> if (a.isEmpty()) Double.NaN else floor(a[0])
-            "ceil" -> if (a.isEmpty()) Double.NaN else ceil(a[0])
-            "round" -> if (a.isEmpty()) Double.NaN else round(a[0])
+            "abs" -> if (a.size != 1) Double.NaN else abs(a[0])
+            "ln" -> if (a.size != 1 || a[0] <= 0) Double.NaN else ln(a[0])
+            "log", "log10" -> if (a.size != 1 || a[0] <= 0) Double.NaN else log10(a[0])
+            "exp" -> if (a.size != 1) Double.NaN else exp(a[0])
+            "sin" -> if (a.size != 1) Double.NaN else sin(a[0])
+            "cos" -> if (a.size != 1) Double.NaN else cos(a[0])
+            "tan" -> if (a.size != 1) Double.NaN else tan(a[0])
+            "floor" -> if (a.size != 1) Double.NaN else floor(a[0])
+            "ceil" -> if (a.size != 1) Double.NaN else ceil(a[0])
+            "round" -> if (a.size != 1) Double.NaN else round(a[0])
             "min" -> a.minOrNull() ?: Double.NaN
             "max" -> a.maxOrNull() ?: Double.NaN
-            "pow" -> if (a.size < 2) Double.NaN else a[0].pow(a[1])
-            "clamp" -> if (a.size < 3) Double.NaN else a[0].coerceIn(min(a[1], a[2]), max(a[1], a[2]))
+            "pow" -> if (a.size != 2) Double.NaN else a[0].pow(a[1])
+            "clamp" -> if (a.size != 3 || a[1] > a[2]) Double.NaN else a[0].coerceIn(a[1], a[2])
             else -> Double.NaN
         }
 
         private fun number(): Double {
             val start = i
             while (i < src.length && (src[i].isDigit() || src[i] == '.')) i++
+            if (i < src.length && (src[i] == 'e' || src[i] == 'E')) {
+                i++
+                if (i < src.length && (src[i] == '+' || src[i] == '-')) i++
+                val exponentStart = i
+                while (i < src.length && src[i].isDigit()) i++
+                if (i == exponentStart) return Double.NaN
+            }
             return src.substring(start, i).toDoubleOrNull() ?: Double.NaN
         }
 
@@ -297,7 +311,8 @@ private fun CalcField.accepts(v: Double): Boolean =
 @Composable
 internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = null) {
     val c = GsTheme.colors
-    val fields = w.fields.filter { it.key.isNotBlank() }
+    val fields = w.fields.filter { it.key.isNotBlank() }.distinctBy { it.key }
+    val duplicateKeys = w.fields.filter { it.key.isNotBlank() }.size != fields.size
     val defaults = fields.associate { it.key to (if (it.value.isFinite()) it.value else it.choices.firstOrNull()?.value ?: Double.NaN) }
     val values = remember(w) { mutableStateMapOf<String, Double>().apply { putAll(defaults) } }
     val drafts = remember(w) { mutableStateMapOf<String, String>() }
@@ -312,9 +327,10 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                 ) {
                     w.presets.forEach { preset ->
                         Box(
-                            Modifier.clip(RoundedCornerShape(20.dp))
-                                .background(c.surface)
-                                .clickable {
+                            Modifier.heightIn(min = 44.dp)
+                                .kineticPress()
+                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(20.dp))
+                                .clickable(role = Role.Button, onClickLabel = "Apply ${preset.label}") {
                                     preset.values.forEach { (k, v) -> if (fields.any { it.key == k && it.accepts(v) }) { values[k] = v; drafts.remove(k) } }
                                 }
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
@@ -335,8 +351,7 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                         modifier = Modifier.padding(top = 6.dp)
                     )
                     FlowRow(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                            .background(c.surface).padding(3.dp),
+                        Modifier.fillMaxWidth().padding(3.dp),
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                         maxItemsInEachRow = 3
@@ -344,17 +359,18 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                         f.choices.forEach { choice ->
                             val selected = abs(current - choice.value) < 1e-9
                             Box(
-                                Modifier.clip(RoundedCornerShape(8.dp))
-                                    .background(if (selected) c.accent else Color.Transparent)
-                                    .clickable(enabled = f.accepts(choice.value)) { values[f.key] = choice.value }
+                                Modifier.heightIn(min = 44.dp).kineticPress()
+                                    .then(if (selected) Modifier.background(c.accent, RoundedCornerShape(8.dp))
+                                        else Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(8.dp)))
+                                    .selectable(selected = selected, enabled = f.accepts(choice.value),
+                                        role = Role.RadioButton, onClick = { values[f.key] = choice.value })
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     choice.label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) c.onAccent else c.textSecondary,
-                                    maxLines = 1
+                                    color = if (selected) c.onAccent else c.textPrimary
                                 )
                             }
                         }
@@ -368,22 +384,35 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                         },
                         label = { Text(f.label) },
                         suffix = { if (f.unit.isNotBlank()) Text(f.unit) },
-                        isError = !current.isFinite() || (f.min != null && current < f.min) || (f.max != null && current > f.max),
+                        isError = !f.accepts(current),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                     )
                     val lo = f.min
                     val hi = f.max
-                    if (lo != null && hi != null && lo.isFinite() && hi.isFinite() && hi > lo) {
+                    if (lo != null && hi != null && lo.isFinite() && hi.isFinite() && hi > lo && (hi - lo).isFinite()) {
+                        // Compose sliders are Float-based; normalized coordinates
+                        // preserve the Double domain without overflow or collapsed endpoints.
+                        val span = hi - lo
+                        val position = if (current.isFinite()) ((current.coerceIn(lo, hi) - lo) / span).toFloat() else 0f
                         Slider(
-                            value = (if (current.isFinite()) current.coerceIn(lo, hi) else lo).toFloat(),
+                            value = position.coerceIn(0f, 1f),
                             onValueChange = { raw ->
-                                val v = if (f.step > 0) round((raw.toDouble() - lo) / f.step) * f.step + lo else raw.toDouble()
-                                values[f.key] = v.coerceIn(lo, hi)
+                                val unrounded = lo + raw.toDouble() * span
+                                val ticks = (unrounded - lo) / f.step
+                                val snapped = if (f.step.isFinite() && f.step > 0 && ticks.isFinite())
+                                    round(ticks) * f.step + lo else unrounded
+                                val v = when {
+                                    raw <= 0f -> lo
+                                    raw >= 1f -> hi
+                                    snapped.isFinite() -> snapped.coerceIn(lo, hi)
+                                    else -> unrounded.coerceIn(lo, hi)
+                                }
+                                values[f.key] = v
                                 drafts.remove(f.key)
                             },
-                            valueRange = lo.toFloat()..hi.toFloat(),
+                            valueRange = 0f..1f,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -397,9 +426,10 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                     horizontalArrangement = Arrangement.End
                 ) {
                     Row(
-                        Modifier.clip(RoundedCornerShape(999.dp))
-                            .background(c.surface)
-                            .clickable {
+                        Modifier.heightIn(min = 44.dp)
+                            .kineticPress()
+                            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
+                            .clickable(role = Role.Button, onClickLabel = "Reset calculator") {
                                 values.putAll(defaults)
                                 drafts.clear()
                             }
@@ -407,7 +437,7 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        NexlyGlyph(name = "refresh", size = 11.dp, color = c.accent)
+                        NexlyGlyph(name = "refresh", size = 17.dp, color = c.textPrimary)
                         Text(
                             "Reset",
                             style = MaterialTheme.typography.labelSmall,
@@ -418,17 +448,17 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                 }
             }
 
-            val invalidInput = fields.any { f ->
+            val invalidInput = duplicateKeys || fields.any { f ->
                 val v = values[f.key] ?: Double.NaN
                 !f.accepts(v)
             }
-            if (invalidInput) Text("Enter valid numbers within the supplied limits", color = c.textSecondary)
+            if (invalidInput) Text(if (duplicateKeys) "Calculator has duplicate field identifiers" else "Enter valid numbers within the supplied limits", color = c.textSecondary)
             val outputs = w.outputs.map { out ->
                 out to if (invalidInput) null else CalcExpr.eval(out.expr, values)
             }
             Column(
-                Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(10.dp))
-                    .background(c.surface).padding(12.dp),
+                Modifier.fillMaxWidth().padding(top = 10.dp)
+                    .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 outputs.forEach { (out, value) ->
@@ -469,10 +499,12 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                     "Ask about this",
                     style = MaterialTheme.typography.labelMedium,
                     color = c.accent,
-                    modifier = Modifier.padding(top = 8.dp).clickable {
+                    modifier = Modifier.padding(top = 8.dp).heightIn(min = 44.dp)
+                        .kineticPress().gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Ask about this calculation") {
                         val summary = values.entries.joinToString(", ") { "${it.key}=${it.value.toString()}" }
                         onSendPrompt("${w.title.ifEmpty { w.type }}: $summary")
-                    }
+                    }.padding(horizontal = 12.dp, vertical = 12.dp)
                 )
             }
         }
