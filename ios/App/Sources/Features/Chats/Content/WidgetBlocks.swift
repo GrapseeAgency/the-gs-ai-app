@@ -4842,6 +4842,8 @@ private struct SimBodyView: View {
     let accent: Color
     @State private var isRunning: Bool = true
     @State private var tick: Int = 0
+    @State private var width: CGFloat = 300
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var speed: Double = 1.0
     @State private var damping: Double = 0.5
     @State private var lifeGrid: Set<String> = ["2:1", "2:2", "2:3", "1:3", "0:2"]
@@ -4871,7 +4873,10 @@ private struct SimBodyView: View {
         let sType = str(obj, "sim", "type").lowercased()
         let phase = Double(tick) * 0.14 * speed
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            let controls = width < 280 || dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(spacing: 8))
+            controls {
                 Button {
                     GSHaptics.select()
                     isRunning.toggle()
@@ -4879,11 +4884,11 @@ private struct SimBodyView: View {
                     HStack(spacing: 4) {
                         NexlyGlyph(name: isRunning ? "player-pause" : "player-play", size: 11, color: .white)
                         Text(isRunning ? "Pause" : "Run")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.caption.bold())
                             .foregroundStyle(.white)
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .frame(minHeight: 44)
                     .background(accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -4898,11 +4903,11 @@ private struct SimBodyView: View {
                     HStack(spacing: 4) {
                         NexlyGlyph(name: "player-skip-forward", size: 11, color: accent)
                         Text("Step")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(accent)
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .frame(minHeight: 44)
                     .background(accent.opacity(0.14), in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -4913,12 +4918,12 @@ private struct SimBodyView: View {
                     lifeGrid = ["2:1", "2:2", "2:3", "1:3", "0:2"]
                 } label: {
                     Text("Reset")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Aero.textSecondary)
+                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
 
-                Spacer()
                 Text("t = \(tick)")
                     .font(Aero.mono(10.5))
                     .foregroundStyle(Aero.textSecondary)
@@ -4980,26 +4985,35 @@ private struct SimBodyView: View {
                         }
                     }
                 }
-                .frame(height: 136)
+                .frame(height: min(480, max(136, width * 0.69)))
                 .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
                 .onTapGesture {
                     tick += 3
                 }
             }
 
-            HStack(spacing: 8) {
-                Text("Speed")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(Aero.textSecondary)
-                Slider(value: $speed, in: 0.2...3.0)
-                    .tint(accent)
-                Text(String(format: "%.1fx", speed))
-                    .font(Aero.mono(10.5))
-                    .foregroundStyle(accent)
+            HStack {
+                Text("Speed").font(.caption.weight(.medium)).foregroundStyle(Aero.textSecondary)
+                Spacer()
+                Text(String(format: "%.1fx", speed)).font(.caption.monospacedDigit()).foregroundStyle(accent)
             }
+            Slider(value: $speed, in: 0.2...3.0)
+                .tint(accent)
+                .accessibilityLabel("Simulation speed")
         }
-        .onAppear {
-            if isRunning { tick = 1 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
+            if measured > 0, measured.isFinite { width = measured }
+        }
+        .task(id: isRunning) {
+            guard isRunning else { return }
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(nanoseconds: sType == "life" ? 200_000_000 : 50_000_000)
+                } catch { return }
+                guard !Task.isCancelled, isRunning else { return }
+                tick += 1
+                if sType == "life" { lifeGrid = stepLife(lifeGrid) }
+            }
         }
     }
 }
@@ -5009,94 +5023,108 @@ private struct Stage3DBodyView: View {
     let accent: Color
     @State private var yaw: Double = 0.6
     @State private var pitch: Double = 0.35
-    @State private var zoom: Double = 1.0
+    @State private var zoom: Double = 1
+    @State private var width: CGFloat = 300
+    @GestureState private var rotationDrag: CGSize = .zero
+
+    private struct Point {
+        var x: Double
+        var y: Double
+        var z: Double
+        let index: Int
+    }
+
+    private var points: [Point] {
+        let nodes = (obj["atoms"] ?? obj["nodes"] ?? obj["points"] ?? obj["markers"] ?? obj["objects"]) as? [[String: Any]] ?? []
+        var raw = nodes.prefix(500).enumerated().compactMap { index, node -> Point? in
+            let x = dbl(node, "x", "lon", fallback: .nan)
+            let y = dbl(node, "y", "lat", fallback: .nan)
+            let z = dbl(node, "z", fallback: .nan)
+            guard x.isFinite, y.isFinite, z.isFinite else { return nil }
+            return Point(x: x, y: y, z: z, index: index)
+        }
+        if raw.isEmpty, let expression = obj["z"] as? String, !expression.isEmpty {
+            let span = min(10, max(0.5, dbl(obj, "span", fallback: 2)))
+            for row in 0..<12 {
+                for col in 0..<12 {
+                    let x = -span + 2 * span * Double(col) / 11
+                    let y = -span + 2 * span * Double(row) / 11
+                    guard let z = CalcExprIOS.evalOptional(expression, vars: ["x": x, "y": y]), z.isFinite else { continue }
+                    raw.append(Point(x: x, y: y, z: z, index: row * 12 + col))
+                }
+            }
+        }
+        guard !raw.isEmpty else { return [] }
+        let cx = (raw.map(\.x).min()! + raw.map(\.x).max()!) / 2
+        let cy = (raw.map(\.y).min()! + raw.map(\.y).max()!) / 2
+        let cz = (raw.map(\.z).min()! + raw.map(\.z).max()!) / 2
+        let radius = max(0.000001, raw.map { hypot(hypot($0.x-cx, $0.y-cy), $0.z-cz) }.max() ?? 1)
+        return raw.map { Point(x: ($0.x-cx)/radius, y: ($0.y-cy)/radius, z: ($0.z-cz)/radius, index: $0.index) }
+    }
 
     var body: some View {
-        let sType = str(obj, "stage", "type").lowercased()
-        let atoms = (obj["atoms"] ?? obj["nodes"] ?? obj["points"] ?? obj["markers"] ?? obj["objects"]) as? [[String: Any]] ?? []
+        let geometry = points
+        let bonds = obj["bonds"] as? [[Int]] ?? []
         VStack(alignment: .leading, spacing: 8) {
-            Canvas { ctx, size in
-                let cx = size.width / 2
-                let cy = size.height / 2
-                let scale = min(size.width, size.height) * 0.34 * CGFloat(zoom)
-
-                func project(_ x: Double, _ y: Double, _ z: Double) -> CGPoint {
-                    let x1 = x * cos(yaw) - z * sin(yaw)
-                    let z1 = x * sin(yaw) + z * cos(yaw)
-                    let y2 = y * cos(pitch) - z1 * sin(pitch)
-                    return CGPoint(x: cx + CGFloat(x1) * scale, y: cy - CGFloat(y2) * scale)
-                }
-
-                let cubeVerts: [(Double, Double, Double)] = [
-                    (-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
-                    (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)
-                ]
-                let edges = [
-                    (0, 1), (1, 2), (2, 3), (3, 0),
-                    (4, 5), (5, 6), (6, 7), (7, 4),
-                    (0, 4), (1, 5), (2, 6), (3, 7)
-                ]
-                for (a, b) in edges {
-                    var p = Path()
-                    p.move(to: project(cubeVerts[a].0, cubeVerts[a].1, cubeVerts[a].2))
-                    p.addLine(to: project(cubeVerts[b].0, cubeVerts[b].1, cubeVerts[b].2))
-                    ctx.stroke(p, with: .color(accent.opacity(0.45)), lineWidth: 1.5)
-                }
-
-                if !atoms.isEmpty {
-                    for (idx, atom) in atoms.prefix(24).enumerated() {
-                        let ax = dbl(atom, "x", "lon", fallback: cos(Double(idx) * 1.1) * 0.8)
-                        let ay = dbl(atom, "y", "lat", fallback: sin(Double(idx) * 1.3) * 0.8)
-                        let az = dbl(atom, "z", fallback: sin(Double(idx) * 0.7) * 0.6)
-                        let pt = project(ax, ay, az)
-                        let r: CGFloat = sType == "molecule" ? 7 : 5
-                        ctx.fill(
-                            Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
-                            with: .color(WidgetPalette.at(idx))
-                        )
+            if geometry.isEmpty {
+                Text("No supplied 3D geometry to display.")
+                    .font(.caption).foregroundStyle(Aero.textSecondary)
+            } else {
+                Canvas { ctx, size in
+                    let angleX = yaw + Double(rotationDrag.width / max(1, width)) * 4
+                    let angleY = min(1.2, max(-1.2, pitch + Double(rotationDrag.height / max(1, width)) * 3))
+                    let scale = min(size.width, size.height) * 0.42 * CGFloat(zoom)
+                    let projected = geometry.map { point -> (index: Int, position: CGPoint, depth: Double) in
+                        let x = point.x * cos(angleX) - point.z * sin(angleX)
+                        let z = point.x * sin(angleX) + point.z * cos(angleX)
+                        let y = point.y * cos(angleY) - z * sin(angleY)
+                        let depth = point.y * sin(angleY) + z * cos(angleY)
+                        return (point.index, CGPoint(x: size.width / 2 + CGFloat(x) * scale,
+                            y: size.height / 2 - CGFloat(y) * scale), depth)
                     }
-                } else {
-                    for i in -3...3 {
-                        for j in -3...3 {
-                            let x = Double(i) / 3.0
-                            let z = Double(j) / 3.0
-                            let y = sin(x * 2.5 + yaw) * cos(z * 2.5 + pitch) * 0.5
-                            let pt = project(x, y, z)
-                            ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 3, y: pt.y - 3, width: 6, height: 6)), with: .color(accent))
-                        }
+                    let byIndex = Dictionary(uniqueKeysWithValues: projected.map { ($0.index, $0.position) })
+                    for bond in bonds where bond.count >= 2 {
+                        guard let a = byIndex[bond[0]], let b = byIndex[bond[1]] else { continue }
+                        var line = Path()
+                        line.move(to: a)
+                        line.addLine(to: b)
+                        ctx.stroke(line, with: .color(accent.opacity(0.65)), lineWidth: 1.5)
+                    }
+                    for point in projected.sorted(by: { $0.depth > $1.depth }) {
+                        let r = max(3, min(9, min(size.width, size.height) * 0.025))
+                        ctx.fill(Path(ellipseIn: CGRect(x: point.position.x-r, y: point.position.y-r,
+                            width: r*2, height: r*2)), with: .color(WidgetPalette.at(point.index)))
                     }
                 }
-            }
-            .frame(height: 150)
-            .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
-            .gesture(
-                DragGesture(minimumDistance: 2)
-                    .onChanged { g in
-                        yaw += Double(g.translation.width) * 0.008
-                        pitch = min(max(-1.2, pitch + Double(g.translation.height) * 0.006), 1.2)
-                    }
-            )
+                .frame(height: min(500, max(160, width * 0.85)))
+                .background(Aero.raisedSurface, in: RoundedRectangle(cornerRadius: 10))
+                .clipped()
+                .accessibilityLabel("Interactive 3D visualization, \(geometry.count) supplied points")
+                .gesture(DragGesture(minimumDistance: 2)
+                    .updating($rotationDrag) { value, state, _ in state = value.translation }
+                    .onEnded { value in
+                        yaw += Double(value.translation.width / max(1, width)) * 4
+                        pitch = min(1.2, max(-1.2, pitch + Double(value.translation.height / max(1, width)) * 3))
+                    })
 
-            HStack(spacing: 8) {
-                Button {
-                    yaw -= 0.35
-                } label: {
-                    Text("⟲ Rotate")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(accent)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(accent.opacity(0.12), in: Capsule())
+                HStack(spacing: 8) {
+                    Button("Rotate") { yaw -= 0.35 }.frame(minHeight: 44)
+                    Spacer(minLength: 4)
+                    Button("Reset") { yaw = 0.6; pitch = 0.35; zoom = 1 }.frame(minHeight: 44)
                 }
-                .buttonStyle(.plain)
-
+                .font(.subheadline)
+                HStack {
+                    Text("Zoom").font(.caption)
+                    Spacer()
+                    Text(String(format: "%.0f%%", zoom * 100)).font(.caption.monospacedDigit())
+                }
                 Slider(value: $zoom, in: 0.5...1.8)
                     .tint(accent)
-
-                Text(String(format: "%.0f%%", zoom * 100))
-                    .font(Aero.mono(10.5))
-                    .foregroundStyle(Aero.textSecondary)
+                    .accessibilityLabel("3D visualization zoom")
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
+            if measured > 0, measured.isFinite { width = measured }
         }
     }
 }
