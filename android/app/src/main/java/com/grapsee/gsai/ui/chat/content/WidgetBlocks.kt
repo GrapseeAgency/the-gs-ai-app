@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -1662,51 +1664,81 @@ private fun ChartWidgetView(w: ChartWidget) {
         val effectiveWidget = remember(slicedWidget, activeType) {
             if (activeType == slicedWidget.type) slicedWidget else slicedWidget.copy(type = activeType)
         }
+        // Android's packed Constraints cannot represent arbitrarily wide
+        // canvases on high-density devices. Never allocate a 30,000dp plot.
+        // Page independent categorical observations; preserve global geometry
+        // for cumulative/structural charts rather than silently changing it.
         val observations = effectiveWidget.series.maxOfOrNull { it.data.size } ?: 0
-        val categoryCount = maxOf(effectiveWidget.labels.size, observations)
         val denseCategories = effectiveWidget.type in setOf("bar", "grouped", "stacked", "histogram", "waterfall", "candlestick", "heatmap", "correlation")
+        val pageable = effectiveWidget.type in setOf("bar", "grouped", "stacked", "histogram", "candlestick")
         val perCategory = if (effectiveWidget.type == "grouped") maxOf(44, effectiveWidget.series.size.coerceAtMost(12) * 18) else 40
-        val minimumPlotWidth = if (denseCategories) maxOf(280, categoryCount.coerceAtMost(120) * perCategory) else 280
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut", "wordcloud", "hbar", "gantt", "bullet")) maxWidth else minimumPlotWidth.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
-            val scrollable = readableWidth > maxWidth
+            val density = LocalDensity.current
+            val fontScale = density.fontScale.coerceIn(1f, 2f)
+            // Bound physical pixels as well as dp to keep packed width/height
+            // constraints representable even on unusually dense screens.
+            val plotCap = with(density) { 4096.toDp() }.coerceAtLeast(maxWidth)
+            val pageSize = (plotCap.value / (perCategory * fontScale)).toInt().coerceIn(1, 24)
+            val pageCount = if (pageable) ((observations + pageSize - 1) / pageSize).coerceAtLeast(1) else 1
+            var requestedPage by remember(effectiveWidget, pageSize) { mutableStateOf(0) }
+            val page = requestedPage.coerceIn(0, pageCount - 1)
+            val start = page * pageSize
+            val plotWidget = remember(effectiveWidget, page, pageSize, pageCount) {
+                if (pageCount == 1) effectiveWidget else effectiveWidget.copy(
+                    labels = effectiveWidget.labels.drop(start).take(pageSize),
+                    series = effectiveWidget.series.map { it.copy(data = it.data.drop(start).take(pageSize)) }
+                        .filter { it.data.isNotEmpty() }
+                )
+            }
+            val categories = plotWidget.series.maxOfOrNull { it.data.size } ?: 0
+            val minimumPlotWidth = if (denseCategories) maxOf(280, categories * perCategory) else 280
+            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut", "wordcloud", "hbar", "gantt", "bullet")) maxWidth else (minimumPlotWidth.dp * fontScale).coerceAtMost(plotCap)
             val plotWidth = maxOf(readableWidth, maxWidth)
-            Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = scrollable)) {
+            if (pageCount > 1) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(enabled = page > 0, onClick = { requestedPage = page - 1 }) { Text("Previous") }
+                    Text("${start + 1}–${minOf(observations, start + pageSize)} of $observations", modifier = Modifier.padding(vertical = 12.dp))
+                    TextButton(enabled = page + 1 < pageCount, onClick = { requestedPage = page + 1 }) { Text("Next") }
+                }
+            }
+            val plotScroll = rememberScrollState()
+            LaunchedEffect(page, effectiveWidget.type) { plotScroll.scrollTo(0) }
+            Column(Modifier.fillMaxWidth().horizontalScroll(plotScroll, enabled = readableWidth > maxWidth)) {
             Column(Modifier.width(plotWidth)) {
-        when (effectiveWidget.type) {
-            "bar", "histogram" -> BarChart(effectiveWidget)
-            "pie" -> PieChart(effectiveWidget)
-            "donut" -> DonutChart(effectiveWidget)
-            "hbar" -> HBarChart(effectiveWidget)
-            "stacked" -> StackedBarChart(effectiveWidget)
-            "stackedArea" -> StackedAreaChart(effectiveWidget)
-            "scatter" -> ScatterChart(effectiveWidget, bubble = false)
-            "bubble" -> ScatterChart(effectiveWidget, bubble = true)
-            "funnel" -> FunnelChart(effectiveWidget)
-            "radar" -> RadarChart(effectiveWidget)
-            "grouped" -> GroupedBarChart(effectiveWidget)
-            "boxplot" -> BoxPlotChart(effectiveWidget)
-            "heatmap" -> HeatmapChart(effectiveWidget)
-            "correlation" -> HeatmapChart(effectiveWidget, diverging = true)
-            "treemap" -> TreemapChart(effectiveWidget)
-            "waterfall" -> WaterfallChart(effectiveWidget)
-            "candlestick" -> CandlestickChart(effectiveWidget)
-            "gantt" -> GanttChart(effectiveWidget)
-            "chord" -> ChordChart(effectiveWidget)
+        when (plotWidget.type) {
+            "bar", "histogram" -> BarChart(plotWidget)
+            "pie" -> PieChart(plotWidget)
+            "donut" -> DonutChart(plotWidget)
+            "hbar" -> HBarChart(plotWidget)
+            "stacked" -> StackedBarChart(plotWidget)
+            "stackedArea" -> StackedAreaChart(plotWidget)
+            "scatter" -> ScatterChart(plotWidget, bubble = false)
+            "bubble" -> ScatterChart(plotWidget, bubble = true)
+            "funnel" -> FunnelChart(plotWidget)
+            "radar" -> RadarChart(plotWidget)
+            "grouped" -> GroupedBarChart(plotWidget)
+            "boxplot" -> BoxPlotChart(plotWidget)
+            "heatmap" -> HeatmapChart(plotWidget)
+            "correlation" -> HeatmapChart(plotWidget, diverging = true)
+            "treemap" -> TreemapChart(plotWidget)
+            "waterfall" -> WaterfallChart(plotWidget)
+            "candlestick" -> CandlestickChart(plotWidget)
+            "gantt" -> GanttChart(plotWidget)
+            "chord" -> ChordChart(plotWidget)
             // v3 parity (WidgetsCharts3.kt)
-            "sankey" -> SankeyChart(effectiveWidget)
-            "network" -> NetworkChart(effectiveWidget)
-            "force" -> ForceChart(effectiveWidget)
-            "wordcloud" -> WordcloudChart(effectiveWidget)
-            "sunburst" -> SunburstChart(effectiveWidget)
-            "bullet" -> BulletChart(effectiveWidget)
-            "quadrant" -> QuadrantChart(effectiveWidget)
-            "violin" -> ViolinChart(effectiveWidget)
-            "contour" -> ContourChart(effectiveWidget)
-            "parallel" -> ParallelChart(effectiveWidget)
-            "dendrogram" -> DendrogramChart(effectiveWidget)
-            "depth" -> DepthChart(effectiveWidget)
-            else -> LineChart(effectiveWidget, filled = effectiveWidget.type == "area")
+            "sankey" -> SankeyChart(plotWidget)
+            "network" -> NetworkChart(plotWidget)
+            "force" -> ForceChart(plotWidget)
+            "wordcloud" -> WordcloudChart(plotWidget)
+            "sunburst" -> SunburstChart(plotWidget)
+            "bullet" -> BulletChart(plotWidget)
+            "quadrant" -> QuadrantChart(plotWidget)
+            "violin" -> ViolinChart(plotWidget)
+            "contour" -> ContourChart(plotWidget)
+            "parallel" -> ParallelChart(plotWidget)
+            "dendrogram" -> DendrogramChart(plotWidget)
+            "depth" -> DepthChart(plotWidget)
+            else -> LineChart(plotWidget, filled = plotWidget.type == "area")
         }
             }
             }
