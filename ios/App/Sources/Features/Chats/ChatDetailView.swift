@@ -115,26 +115,16 @@ struct ChatDetailView: View {
             NexlyChatBackdrop()
             GeometryReader { viewport in
             let compactHeight = viewport.size.height < 400 || (viewport.size.height < 560 && dynamicTypeSize.isAccessibilitySize)
-            let editingOwnsViewport = viewport.size.height < 260 && (searchActive || composerFocused)
+            let editingOwnsViewport = viewport.size.height < 220 ||
+                (viewport.size.height < 300 && (searchActive || composerFocused))
             let compactSearch = viewport.size.width < 430 || dynamicTypeSize.isAccessibilitySize ||
                 GSAccessibilityFlags.shared.fontScale > 1.2
             VStack(spacing: 0) {
                 if !editingOwnsViewport { brandHeader }
 
-                if let error = vm.errorMessage {
-                    ErrorStateView(message: error, retry: {
-                        vm.errorMessage = nil
-                        vm.retry()
-                    })
-                    .padding(.horizontal, Aero.Spacing.m)
-                    .padding(.top, Aero.Spacing.s)
-                }
+                if !compactHeight { connectionNotices }
 
-                if network.isOffline {
-                    offlinePill
-                }
-
-                transcript(compactSearch: compactSearch)
+                transcript(compactSearch: compactSearch, scrollNotices: compactHeight)
 
                 if compactHeight && searchActive {
                     if vm.isStreaming {
@@ -147,9 +137,22 @@ struct ChatDetailView: View {
                         .accessibilityLabel("Stop generating")
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.horizontal, Aero.Spacing.m)
+                        .layoutPriority(2)
                     }
+                } else if compactHeight {
+                    ViewThatFits(in: .vertical) {
+                        composerZone(compactHeight: true)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ScrollView(showsIndicators: false) {
+                            composerZone(compactHeight: true)
+                        }
+                        .defaultScrollAnchor(.bottom)
+                    }
+                    .frame(maxHeight: max(1, viewport.size.height - (editingOwnsViewport ? 0 : 60)))
+                    .layoutPriority(2)
                 } else {
-                    composerZone(compactHeight: compactHeight)
+                    composerZone(compactHeight: false)
+                        .layoutPriority(2)
                 }
             }
             // Pin the column to the proposed height so the transcript absorbs
@@ -446,7 +449,20 @@ struct ChatDetailView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 
-    private func transcript(compactSearch: Bool) -> some View {
+    @ViewBuilder
+    private var connectionNotices: some View {
+        if let error = vm.errorMessage {
+            ErrorStateView(message: error, retry: {
+                vm.errorMessage = nil
+                vm.retry()
+            })
+            .padding(.horizontal, Aero.Spacing.m)
+            .padding(.top, Aero.Spacing.s)
+        }
+        if network.isOffline { offlinePill }
+    }
+
+    private func transcript(compactSearch: Bool, scrollNotices: Bool) -> some View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 if searchActive {
@@ -455,6 +471,7 @@ struct ChatDetailView: View {
                 }
                 ScrollView {
                 LazyVStack(spacing: 20) {
+                    if scrollNotices { connectionNotices }
                     // One search-match resolution per body pass — read per-row
                     // it was O(visible rows × messages) contains() scans on
                     // every keystroke while find-in-chat is open.

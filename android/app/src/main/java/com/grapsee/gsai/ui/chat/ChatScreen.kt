@@ -1362,7 +1362,7 @@ fun ChatScreen(
         ) {
         val compactHeight = maxHeight < 400.dp || (maxHeight < 520.dp && LocalDensity.current.fontScale > 1.4f)
         val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        val editingOwnsViewport = maxHeight < 260.dp && (searchOpen || imeVisible)
+        val editingOwnsViewport = maxHeight < 220.dp || (maxHeight < 300.dp && (searchOpen || imeVisible))
         Column(Modifier.fillMaxSize()) {
         if (!editingOwnsViewport) NexlyChatHeader(
             sparkleLabel = if (newChatAction != null) "New chat" else "Search in chat",
@@ -1513,7 +1513,7 @@ fun ChatScreen(
             // Chats hub (navigation-bar inset now comes from the scaffold).
             // Already the compact treatment (one quiet line, 16dp icon), so it
             // stays exactly as the shared component renders it.
-            GsOfflineBanner(visible = offline)
+            if (!compactHeight) GsOfflineBanner(visible = offline)
 
             AnimatedVisibility(visible = searchOpen, enter = fadeIn(), exit = fadeOut()) {
                 // Opening find-in-chat must land the caret IN the field — the
@@ -1580,6 +1580,7 @@ fun ChatScreen(
                 }
             }
 
+            if (compactHeight) GsOfflineBanner(visible = offline && !editingOwnsViewport)
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (messages.isEmpty()) {
                     // No second hero. A chat with nothing in it belongs on the
@@ -1753,6 +1754,10 @@ fun ChatScreen(
                         scope.launch { stickToBottom() }
                     })
                 }
+                // Transient feedback must never measure as a second footer
+                // and push the actual keyboard composer outside the pane.
+                GsSnackbarHost(hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.TopCenter))
             }
 
             // Composer remains editable while the response streams; generation
@@ -1813,7 +1818,6 @@ fun ChatScreen(
                 compactHeight = compactHeight,
             )
 
-            GsSnackbarHost(hostState = snackbarHostState)
         }
         }
         }
@@ -2311,7 +2315,8 @@ internal fun ComposerRow(
     LaunchedEffect(drafts.isEmpty()) {
         if (drafts.isEmpty()) manageAttachments = false
     }
-    Column {
+    Column(Modifier.fillMaxWidth().then(if (compactHeight)
+        Modifier.verticalScroll(rememberScrollState(), reverseScrolling = true) else Modifier)) {
         if (compactHeight && drafts.isNotEmpty()) {
             val blocked = drafts.any { it.phase != AttachmentPhase.Ready }
             Row(
@@ -2359,8 +2364,8 @@ internal fun ComposerRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(24.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 12.dp, vertical = if (compactHeight) 5.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 4.dp else 8.dp)
         ) {
             // Independent full-width input: grows above the anchored toolbar.
             // Keep it editable during streaming so the next turn can be drafted.

@@ -149,7 +149,7 @@ struct NexlyComposerBar: View {
     var compactHeight: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: compactHeight ? 4 : 8) {
             TextField("Ask anything...", text: $text, axis: .vertical)
                 .font(Aero.responsive(14, .regular, relativeTo: .body))
                 .foregroundStyle(Aero.text)
@@ -205,7 +205,7 @@ struct NexlyComposerBar: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, compactHeight ? 5 : 10)
         .gsGlass(.floatingControl, corner: 24)
     }
 

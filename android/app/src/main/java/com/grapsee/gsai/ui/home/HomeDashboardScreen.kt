@@ -414,7 +414,8 @@ private fun GreetingBlock(greeting: String, firstName: String?) {
                     fontWeight = FontWeight.SemiBold,
                     lineHeight = 36.sp
                 ),
-                color = GsTheme.colors.textPrimary
+                color = GsTheme.colors.textPrimary,
+                modifier = Modifier.weight(1f, fill = false)
             )
             Spacer(Modifier.width(8.dp))
             Icon(
