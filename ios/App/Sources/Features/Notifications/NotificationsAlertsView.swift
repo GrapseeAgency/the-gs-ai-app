@@ -142,11 +142,7 @@ struct NotificationsAlertsView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(Aero.glassSurface.opacity(0.55))
-            )
-            .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: Color.white.opacity(0.55))
+            .gsGlass(.cardLight, corner: 20)
         }
         .gsDialog(isPresented: editQuietHours) {
             QuietHoursSheet(onDismiss: { editQuietHours = false })
@@ -208,6 +204,9 @@ struct NotificationsAlertsView: View {
 private struct QuietHoursSheet: View {
 
     @ObservedObject var settings = SettingsStore.shared
+    @State private var enabled = SettingsStore.shared.quietHoursEnabled
+    @State private var start = SettingsStore.shared.quietStartMinute
+    @State private var end = SettingsStore.shared.quietEndMinute
     /// An overlay cannot `dismiss()` — the sheet's own environment action is a
     /// no-op once the editor sits inside `GsDialogFrame`, so the caller closes
     /// it explicitly.
@@ -222,40 +221,51 @@ private struct QuietHoursSheet: View {
                         Text("Quiet Hours")
                             .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                             .foregroundStyle(Aero.text)
-                        Text(settings.quietHoursEnabled
-                             ? "Holding notices \(NotificationsAlertsView.clockLabel(settings.quietStartMinute)) – \(NotificationsAlertsView.clockLabel(settings.quietEndMinute))"
+                        Text(enabled
+                             ? "Holding notices \(NotificationsAlertsView.clockLabel(start)) – \(NotificationsAlertsView.clockLabel(end))"
                              : "Off — every notice arrives as it happens")
                             .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
                             .foregroundStyle(Aero.textSecondary)
                     }
                     Spacer(minLength: 6)
-                    GsSheetSwitch(isOn: $settings.quietHoursEnabled)
+                    GsSheetSwitch(isOn: $enabled)
+                        .accessibilityLabel("Enable quiet hours")
                 }
                 stepperRow(
                     "From",
-                    value: settings.quietStartMinute,
-                    onMinus: { settings.quietStartMinute = step(settings.quietStartMinute, -30) },
-                    onPlus: { settings.quietStartMinute = step(settings.quietStartMinute, 30) })
+                    value: start,
+                    onMinus: { start = step(start, -30) },
+                    onPlus: { start = step(start, 30) })
                 stepperRow(
                     "Until",
-                    value: settings.quietEndMinute,
-                    onMinus: { settings.quietEndMinute = step(settings.quietEndMinute, -30) },
-                    onPlus: { settings.quietEndMinute = step(settings.quietEndMinute, 30) })
+                    value: end,
+                    onMinus: { end = step(end, -30) },
+                    onPlus: { end = step(end, 30) })
                 Text("Nexly holds every notice back inside this window. Messages you miss are still there when it ends.")
                     .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(action: onDismiss) {
-                    Text("Done")
-                        .font(Aero.button())
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Capsule().fill(ExplorePalette.peachDeep))
-                        .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.30))
+                HStack(spacing: 10) {
+                    Button(action: onDismiss) {
+                        Text("Cancel").font(Aero.button()).foregroundStyle(Aero.text)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .gsCapsuleGlass(.compactControl)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(KineticPressStyle())
+                    Button {
+                        settings.quietStartMinute = start
+                        settings.quietEndMinute = end
+                        settings.quietHoursEnabled = enabled
+                        onDismiss()
+                    } label: {
+                        Text("Save").font(Aero.button()).foregroundStyle(Aero.onAccent)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(Capsule().fill(Aero.accent))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(KineticPressStyle())
                 }
-                .buttonStyle(KineticPressStyle())
-                .padding(.top, 2)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 22)
@@ -282,6 +292,7 @@ private struct QuietHoursSheet: View {
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("\(label): earlier")
+            .disabled(!enabled)
             Text(NotificationsAlertsView.clockLabel(value))
                 .font(.custom(Aero.productName(.medium), size: 14, relativeTo: .body))
                 .foregroundStyle(Aero.text)
@@ -295,6 +306,7 @@ private struct QuietHoursSheet: View {
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("\(label): later")
+            .disabled(!enabled)
         }
     }
 

@@ -198,7 +198,7 @@ struct AccountSecurityView: View {
                 HStack(spacing: 10) {
                     GsWellTile(glyph: "shield-check", tone: .lilac, size: 34)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Your account is protected")
+                        Text("Security status")
                             .font(GsSheetType.rowTitle())
                             .foregroundStyle(Aero.text)
                         Text(securityLine)
@@ -212,14 +212,8 @@ struct AccountSecurityView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 20)
-                        .fill(Aero.glassSurface.opacity(0.55))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20)
-                        .strokeBorder(.white.opacity(0.55), lineWidth: 1)
-                )
+                .gsGlass(.cardLight, corner: 20)
+                .contentShape(RoundedRectangle(cornerRadius: 20))
             }
             .buttonStyle(KineticPressStyle())
         }
@@ -237,7 +231,7 @@ struct AccountSecurityView: View {
         }
         .gsDialog(isPresented: showSecurityFacts) {
             GsFactDialog(
-                title: "Your account is protected",
+                title: "Security status",
                 facts: [
                     ("App lock", settings.biometricUnlock ? "Biometric Login on" : "Off"),
                     ("Last check", formattedLastCheck),
@@ -291,14 +285,14 @@ struct AccountSecurityView: View {
 
     private var planPill: some View {
         HStack(spacing: 3) {
-            NexlyGlyph(name: "crown", size: 9, color: GsWellTone.lilac.ink)
+            NexlyGlyph(name: "crown", size: 14, color: Aero.text)
             Text(plan.planName)
-                .font(.custom(Aero.productName(.medium), size: 8, relativeTo: .caption2))
-                .foregroundStyle(GsWellTone.lilac.ink)
+                .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+                .foregroundStyle(Aero.text)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(Capsule().fill(GsWellTone.lilac.wash.opacity(0.75)))
+        .gsCapsuleGlass(.inlineLabel)
     }
 
     private var securityLine: String {
@@ -412,9 +406,11 @@ struct GsFactDialog: View {
                         .foregroundStyle(Aero.text)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .gsCapsuleGlass(.floatingControl)
+                        .frame(minHeight: 44)
+                        .gsCapsuleGlass(.compactControl)
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
 
                 if let footnote {
                     Text(footnote)

@@ -344,7 +344,7 @@ fun AccountSecurityScreen(
         ) {
             RefInfoCard(
                 icon = GsIcons.ShieldCheck,
-                title = "Your account is protected",
+                title = "Security status",
                 text = if (lastCheckMillis > 0L) {
                     "Last security check: ${formatStamp(lastCheckMillis)}"
                 } else {
@@ -391,7 +391,7 @@ fun AccountSecurityScreen(
     }
     if (showSecurityFacts) {
         FactDialog(
-            title = "Your account is protected",
+            title = "Security status",
             facts = listOf(
                 "App lock" to if (SettingsStore.biometricUnlock) "Biometric Login on" else "Off",
                 "Last security check" to if (lastCheckMillis > 0L) formatStamp(lastCheckMillis) else "None yet",

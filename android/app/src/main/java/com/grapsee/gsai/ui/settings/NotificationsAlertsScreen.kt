@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -427,6 +428,8 @@ private fun QuietHoursDialog(
                 text = "Save",
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .kineticPress()
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                     .background(colors.accent)
                     .argentComponentBorder(androidx.compose.foundation.shape.RoundedCornerShape(999.dp), Color.White.copy(alpha = 0.30f))
@@ -438,14 +441,16 @@ private fun QuietHoursDialog(
                 fontSize = 13.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
-                color = Color.White,
+                color = colors.onAccent,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Text(
                 text = "Cancel",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                    .heightIn(min = 48.dp)
+                    .kineticPress()
+                    .gsGlass(GsGlassRole.CompactControl, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                     .clickable(
                         role = androidx.compose.ui.semantics.Role.Button,
                         onClick = onDismiss
