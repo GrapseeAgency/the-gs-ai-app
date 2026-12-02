@@ -41,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -451,6 +453,7 @@ internal fun ChipsWidgetView(w: ChipsWidget, onSendPrompt: ((String) -> Unit)?) 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RatingWidgetView(w: RatingWidget, onSendPrompt: ((String) -> Unit)?) {
     val c = GsTheme.colors
@@ -459,17 +462,13 @@ internal fun RatingWidgetView(w: RatingWidget, onSendPrompt: ((String) -> Unit)?
     val count = if (w.style == "nps") 11 else if (w.style == "thumb") 2 else w.max.coerceIn(2, 10)
     WidgetCardShell(w.title.ifEmpty { "Rating" }, "rating") {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (i in 0 until count) {
                     val value = if (w.style == "nps") i else i + 1
                     val isSelected = if (w.style == "nps" || w.style == "thumb") chosen == value else chosen >= value
                     Box(
                         Modifier
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isSelected) accent.copy(alpha = 0.20f) else c.raisedSurface)
                             .border(1.dp, if (isSelected) accent else c.border.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
@@ -638,12 +637,13 @@ private fun TreeNodeRow(node: HierarchyNode, depth: Int) {
     val c = GsTheme.colors
     var expanded by remember { mutableStateOf(depth < 2) }
     val hasKids = node.children.isNotEmpty()
-    Column(Modifier.padding(start = (depth * 14).dp)) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .clickable(enabled = hasKids) { expanded = !expanded }
-                .padding(vertical = 3.dp),
+                .padding(start = (depth.coerceAtMost(4) * 12).dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -651,15 +651,12 @@ private fun TreeNodeRow(node: HierarchyNode, depth: Int) {
                 style = MaterialTheme.typography.labelMedium,
                 color = seriesColor(0)
             )
-            Text(
-                node.label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = c.textPrimary,
-                fontWeight = if (hasKids) FontWeight.SemiBold else FontWeight.Normal
-            )
-            if (node.detail.isNotBlank()) {
-                Spacer(Modifier.width(6.dp))
-                Text(node.detail, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
+            Column(Modifier.weight(1f)) {
+                Text(node.label, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary,
+                    fontWeight = if (hasKids) FontWeight.SemiBold else FontWeight.Normal)
+                if (node.detail.isNotBlank()) {
+                    Text(node.detail, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
+                }
             }
         }
         if (hasKids && expanded) {

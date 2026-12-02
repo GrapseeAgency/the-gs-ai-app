@@ -55,6 +55,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -294,6 +296,7 @@ internal fun QuizWidgetView(w: QuizWidget) {
 
 // --- form --------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
     val fields = w.fields.take(12).filter { it.label.isNotBlank() }
@@ -517,27 +520,21 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
                     )
-                    "rating" -> Row(
-                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    "rating" -> Column(Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             if (f.required) "${f.label} *" else f.label,
                             style = MaterialTheme.typography.labelMedium,
-                            color = c.textSecondary,
-                            modifier = Modifier.weight(1f)
+                            color = c.textSecondary
                         )
                         val maxStars = f.max.toInt().coerceIn(1, 10)
                         val current = (values[i]?.toFloatOrNull() ?: 0f).toInt()
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
+                        FlowRow(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (s in 1..maxStars) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(48.dp)
                                         .gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(8.dp))
                                         .selectable(selected = s == current, role = Role.RadioButton, onClick = { values[i] = s.toString() })
                                         .padding(10.dp)
@@ -567,11 +564,11 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                             style = MaterialTheme.typography.labelMedium,
                             color = c.textSecondary
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("#4C6FFF", "#22C55E", "#F59E0B", "#EF4444", "#A855F7", "#06B6D4", "#EC4899", "#84CC16").forEach { hex ->
                                 Box(
                                     Modifier
-                                        .size(26.dp)
+                                        .size(48.dp)
                                         .background(parseHexColor(hex) ?: seriesColor(0), RoundedCornerShape(13.dp))
                                         .border(
                                             width = if (values[i] == hex) 2.dp else 1.dp,
@@ -707,12 +704,12 @@ internal fun CarouselWidgetView(w: CarouselWidget) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Box(
-                            Modifier.size(34.dp).clip(CircleShape).background(c.elevatedSurface.copy(alpha = 0.9f))
+                            Modifier.size(48.dp).clip(CircleShape).background(c.elevatedSurface.copy(alpha = 0.9f))
                                 .clickable { index = (safeIndex - 1 + items.size) % items.size },
                             contentAlignment = Alignment.Center
                         ) { Text("‹", style = MaterialTheme.typography.titleMedium, color = c.textPrimary) }
                         Box(
-                            Modifier.size(34.dp).clip(CircleShape).background(c.elevatedSurface.copy(alpha = 0.9f))
+                            Modifier.size(48.dp).clip(CircleShape).background(c.elevatedSurface.copy(alpha = 0.9f))
                                 .clickable { index = (safeIndex + 1) % items.size },
                             contentAlignment = Alignment.Center
                         ) { Text("›", style = MaterialTheme.typography.titleMedium, color = c.textPrimary) }

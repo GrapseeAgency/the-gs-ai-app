@@ -68,6 +68,7 @@ func specializedChartPointsIOS(_ obj: [String: Any]) -> [NativeChartPointIOS]? {
 struct SpecializedChartViewIOS: View {
     let obj: [String: Any]
     @State private var selected: Int?
+    @ScaledMetric(relativeTo: .caption) private var observationSpacing: CGFloat = 42
     private var type: String { canonicalChartType((obj["type"] as? String) ?? "") }
 
     var body: some View {
@@ -78,10 +79,12 @@ struct SpecializedChartViewIOS: View {
                     Text("Unit: \(unit)").font(.caption).foregroundStyle(.secondary)
                 }
                 let categorical = ["grouped", "stacked", "waterfall", "heatmap", "correlation", "candlestick"].contains(type)
-                let categoryCount = Set(points.map(\.label)).count
-                ResponsivePlotViewportIOS(minimumWidth: categorical ? max(280, CGFloat(min(categoryCount, 80)) * 34) : 280) {
+                let categoryCount = type == "candlestick" ? points.count : Set(points.map(\.label)).count
+                let seriesCount = Set(points.map(\.series)).count
+                let cellWidth = type == "grouped" ? max(observationSpacing, CGFloat(min(seriesCount, 12)) * 20) : observationSpacing
+                ResponsivePlotViewportIOS(minimumWidth: categorical ? max(280, CGFloat(min(categoryCount, 120)) * cellWidth) : 280) {
                 nativeChart(points)
-                    .frame(height: ["hbar", "gantt", "heatmap", "correlation"].contains(type) ? max(220, CGFloat(min(rowCount, 100)) * 34) : 260)
+                    .frame(height: ["hbar", "gantt", "heatmap", "correlation"].contains(type) ? max(220, CGFloat(min(rowCount, 120)) * observationSpacing) : 260)
                     .chartOverlay { proxy in
                         GeometryReader { geometry in
                             Rectangle().fill(.clear).contentShape(Rectangle())
@@ -118,7 +121,7 @@ struct SpecializedChartViewIOS: View {
                     ForEach(points) { point in
                         Text("\(point.series) · \(point.label)").tag(Optional(point.id))
                     }
-                }.pickerStyle(.menu).accessibilityIdentifier("chart.observation.picker")
+                }.pickerStyle(.menu).frame(minHeight: 44).accessibilityIdentifier("chart.observation.picker")
                 if let point = points.first(where: { $0.id == selected }) {
                     Text(observationText(point)).font(.caption.monospacedDigit()).textSelection(.enabled)
                 }

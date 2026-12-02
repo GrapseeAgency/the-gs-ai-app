@@ -2939,6 +2939,7 @@ private fun TableWidgetView(w: TableWidget) {
 
 // --- compare ----------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CompareWidgetView(w: CompareWidget, onSendPrompt: ((String) -> Unit)? = null) {
     val c = GsTheme.colors
@@ -2950,13 +2951,14 @@ private fun CompareWidgetView(w: CompareWidget, onSendPrompt: ((String) -> Unit)
     )
     WidgetCardShell(NexlyIcons.cleanPlainText(w.title).ifEmpty { "Compare" }, "compare") {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val stacked = maxWidth < 340.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+            FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = if (stacked) 1 else 2, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(w.left, w.right).forEachIndexed { i, side ->
                     val accent = hues[i]
                     val isPicked = pickedSide == i
                     Column(
-                        Modifier
-                            .weight(1f)
+                        (if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f))
                             .clip(RoundedCornerShape(12.dp))
                             .background(accent.copy(alpha = if (isPicked) (if (dark) 0.24f else 0.15f) else (if (dark) 0.14f else 0.08f)))
                             .border(if (isPicked) 1.5.dp else 1.dp, accent.copy(alpha = if (isPicked) 0.7f else (if (dark) 0.28f else 0.18f)), RoundedCornerShape(12.dp))
@@ -2978,17 +2980,19 @@ private fun CompareWidgetView(w: CompareWidget, onSendPrompt: ((String) -> Unit)
                     }
                 }
             }
+            }
             if (pickedSide in 0..1) {
                 val chosen = if (pickedSide == 0) w.left else w.right
-                Row(
+                FlowRow(
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(c.raisedSurface)
                         .clickable { onSendPrompt?.invoke("Tell me more about ${chosen.title} and how to get started.") }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text("Selected: ${chosen.title}", style = MaterialTheme.typography.labelMedium, color = c.textPrimary, fontWeight = FontWeight.SemiBold)
                     Text("Explore →", style = MaterialTheme.typography.labelSmall, color = hues[pickedSide], fontWeight = FontWeight.Bold)

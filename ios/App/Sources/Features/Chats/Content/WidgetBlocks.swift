@@ -2249,6 +2249,8 @@ private struct TableBodyView: View {
 }
 
 private struct CompareBodyView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var width: CGFloat = 300
     @Environment(\.gsWidgetAction) private var widgetAction
     let obj: [String: Any]
     @State private var selectedSide: Int = 0
@@ -2260,15 +2262,17 @@ private struct CompareBodyView: View {
         let rightName = str(right, "name", "title", "label")
         let activeName = selectedSide == 0 ? (leftName.isEmpty ? "Option A" : leftName) : (rightName.isEmpty ? "Option B" : rightName)
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
+            let columns = width < 360 || dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+            columns {
                 compareCol(left, sideIdx: 0, color: WidgetPalette.at(0))
                 compareCol(right, sideIdx: 1, color: WidgetPalette.at(3))
             }
-            HStack {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Selected: \(activeName)")
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(Aero.textSecondary)
-                Spacer()
                 Button("Explore \(activeName) →") {
                     GSHaptics.select()
                     widgetAction?("Deep dive into \(activeName)")
@@ -2276,10 +2280,13 @@ private struct CompareBodyView: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
                 .padding(.horizontal, 10)
-                .padding(.vertical, 5)
+                .frame(minHeight: 44)
                 .background(Color(red: 0.933, green: 0.910, blue: 1.0), in: Capsule())
                 .buttonStyle(.plain)
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { value in
+            if value > 0, value.isFinite { width = value }
         }
     }
 
@@ -2301,16 +2308,15 @@ private struct CompareBodyView: View {
                     }
                 }
                 if !summary.isEmpty {
-                    Text(summary).font(.system(size: 11)).foregroundStyle(Aero.textSecondary)
+                    Text(summary).font(.caption).foregroundStyle(Aero.textSecondary)
                 }
                 ForEach(Array(rows.prefix(8).enumerated()), id: \.offset) { _, r in
-                    HStack {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(str(r, "k", "label", "key", "name"))
-                            .font(.system(size: 11))
+                            .font(.caption)
                             .foregroundStyle(Aero.textSecondary)
-                        Spacer()
                         Text(str(r, "v", "value", "val"))
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(Aero.text)
                     }
                 }
@@ -2727,7 +2733,7 @@ private struct RatingBodyView: View {
             if !prompt.isEmpty {
                 Text(prompt).font(.system(size: 12)).foregroundStyle(Aero.textSecondary)
             }
-            HStack(spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
                 ForEach(1...maxR, id: \.self) { (n: Int) in
                     let active = (chosen ?? 0) >= n
                     Button {
@@ -2740,8 +2746,12 @@ private struct RatingBodyView: View {
                             size: 18,
                             color: active ? accent : Aero.textSecondary.opacity(0.35)
                         )
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Rate \(n) of \(maxR)")
+                    .accessibilityAddTraits(chosen == n ? .isSelected : [])
                 }
             }
         }
@@ -2809,13 +2819,17 @@ private struct TreeBodyView: View {
                             size: 12,
                             color: accent
                         )
-                        Text(label).font(.system(size: 12, weight: kids.isEmpty ? .regular : .semibold)).foregroundStyle(Aero.text)
-                        if !meta.isEmpty {
-                            Spacer()
-                            Text(meta).font(Aero.mono(10)).foregroundStyle(Aero.textSecondary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(label).font(.subheadline.weight(kids.isEmpty ? .regular : .semibold)).foregroundStyle(Aero.text)
+                            if !meta.isEmpty {
+                                Text(meta).font(.caption.monospaced()).foregroundStyle(Aero.textSecondary)
+                            }
                         }
+                        Spacer(minLength: 0)
                     }
-                    .padding(.leading, CGFloat(depth * 14))
+                    .padding(.leading, CGFloat(min(depth, 4) * 12))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 if depth < 4 && !isCollapsed {
