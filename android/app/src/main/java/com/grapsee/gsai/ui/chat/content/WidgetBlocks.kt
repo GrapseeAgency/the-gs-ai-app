@@ -39,6 +39,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -1454,23 +1457,34 @@ private fun WidgetFallback(block: Block.WidgetBlock) {
     )
 }
 
+private data class DecodedWidget(val widget: Widget?, val style: WidgetStyle?)
+
 @Composable
 fun WidgetBlockView(block: Block.WidgetBlock, streaming: Boolean, onSendPrompt: ((String) -> Unit)? = null) {
     if (block.open && streaming) {
         WidgetSkeleton(block.kind)
         return
     }
-    val widget = remember(block.kind, block.json) {
-        parseWidget(block.kind, block.json)
-            ?: if (widgetKindOf(block.kind) == "checklist") null
-            else inferWidgetKind(block.json)?.let { inferred -> parseWidget(inferred, block.json) }
+    val decoded by produceState<DecodedWidget?>(null, block.kind, block.json) {
+        value = null
+        value = withContext(Dispatchers.Default) {
+            val widget = parseWidget(block.kind, block.json)
+                ?: if (widgetKindOf(block.kind) == "checklist") null
+                else inferWidgetKind(block.json)?.let { inferred -> parseWidget(inferred, block.json) }
+            DecodedWidget(widget, widgetStyleOf(block.json))
+        }
     }
+    val result = decoded
+    if (result == null) {
+        WidgetSkeleton(block.kind)
+        return
+    }
+    val widget = result.widget
     if (widget == null) {
         WidgetFallback(block)
         return
     }
-    val style = remember(block.json) { widgetStyleOf(block.json) }
-    CompositionLocalProvider(LocalWidgetStyle provides style) {
+    CompositionLocalProvider(LocalWidgetStyle provides result.style) {
         WidgetView(widget, onSendPrompt)
     }
 }

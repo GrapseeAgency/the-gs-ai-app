@@ -859,15 +859,45 @@ func validatedWidgetKindIOS(kind: String, json: String) -> String? {
     return inferred
 }
 
+private struct WidgetDecodeRequestIOS: Equatable {
+    let kind: String
+    let json: String
+    let open: Bool
+}
+
+// JSONSerialization returns immutable Foundation values. This result is
+// constructed on the parser actor and read-only after crossing to SwiftUI.
+private struct WidgetDecodeResultIOS: @unchecked Sendable {
+    let request: WidgetDecodeRequestIOS
+    let effectiveKind: String?
+    let object: [String: Any]?
+}
+
+private actor WidgetPayloadDecoderIOS {
+    static let shared = WidgetPayloadDecoderIOS()
+    func decode(_ request: WidgetDecodeRequestIOS) -> WidgetDecodeResultIOS {
+        guard !request.open, !Task.isCancelled else {
+            return WidgetDecodeResultIOS(request: request, effectiveKind: nil, object: nil)
+        }
+        let kind = widgetKindOf(request.kind) ?? request.kind.lowercased()
+        let effective = validatedWidgetKindIOS(kind: kind, json: request.json)
+        let object = effective.flatMap { parseRelaxedJSONObject(kind: $0, raw: request.json) }
+        return WidgetDecodeResultIOS(request: request, effectiveKind: effective, object: object)
+    }
+}
+
 struct WidgetBlockView: View {
     @State private var measuredWidth: CGFloat = 320
+    @State private var decoded: WidgetDecodeResultIOS?
     let kind: String
     let json: String
     let open: Bool
 
     var body: some View {
         let resolvedKind = widgetKindOf(kind) ?? kind.lowercased()
-        if open {
+        let request = WidgetDecodeRequestIOS(kind: kind, json: json, open: open)
+        Group {
+        if open || decoded?.request != request {
             HStack(spacing: 8) {
                 ProgressView().scaleEffect(0.8)
                 Text("Building \(resolvedKind)…")
@@ -877,8 +907,7 @@ struct WidgetBlockView: View {
             .frame(maxWidth: .infinity, minHeight: 76)
             .padding(12)
             .nexlyGlassCard(corner: 16)
-        } else if let obj = parseRelaxedJSONObject(kind: resolvedKind, raw: json),
-                  let effectiveKind = validatedWidgetKindIOS(kind: resolvedKind, json: json) {
+        } else if let obj = decoded?.object, let effectiveKind = decoded?.effectiveKind {
             let accent = WidgetPalette.parseHex(obj["accent"] as? String) ?? WidgetPalette.forKind(effectiveKind)
             let rawTitle = rawStr(obj, "title", "heading", "name", "question")
             let (explicitIcon, strippedTitle) = NexlyIcons.extractLeadingIcon(rawTitle)
@@ -914,6 +943,13 @@ struct WidgetBlockView: View {
             }
         } else {
             CodeBlockCardView(language: kind, code: json, open: false)
+        }
+        }
+        .task(id: request) {
+            guard !open else { return }
+            let result = await WidgetPayloadDecoderIOS.shared.decode(request)
+            guard !Task.isCancelled else { return }
+            decoded = result
         }
     }
 }
