@@ -26,6 +26,7 @@ struct GsAnchoredPopover<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var settings = SettingsStore.shared
 
@@ -43,9 +44,10 @@ struct GsAnchoredPopover<Content: View>: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let clearance = min(verticalInset, max(8, (geometry.size.height - 120) / 2))
+            let clearance = min(verticalInset, max(0, (geometry.size.height - 120) / 2))
             let sideInset = min(horizontalInset, max(0, (geometry.size.width - 44) / 2))
-            let panelWidth = min(width, max(1, geometry.size.width - 2 * sideInset))
+            let preferredWidth = dynamicTypeSize.isAccessibilitySize ? width * 1.65 : width
+            let panelWidth = min(preferredWidth, max(1, geometry.size.width - 2 * sideInset))
             let cap = max(1, geometry.size.height - 2 * clearance - 12)
             ZStack(alignment: alignment) {
                 Color.black.opacity(0.12)
@@ -115,13 +117,11 @@ struct GsPopoverRow: View {
                 Text(label)
                     .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
                     .foregroundStyle(ink)
-                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
                         .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -197,9 +197,10 @@ private struct GsReflectiveMenuHost: ViewModifier {
 
     private func panel(_ menu: GsMenuPresentation, geometry: GeometryProxy) -> some View {
         let root = geometry.frame(in: .global)
-        let width = min(CGFloat(248), max(1, geometry.size.width - 28))
-        let x = min(max(menu.anchor.midX - root.minX - width / 2, 14),
-                    max(14, geometry.size.width - width - 14))
+        let inset = min(CGFloat(14), max(0, (geometry.size.width - 44) / 2))
+        let width = min(Aero.scaledLength(248, relativeTo: .body), max(1, geometry.size.width - 2 * inset))
+        let x = min(max(menu.anchor.midX - root.minX - width / 2, inset),
+                    max(inset, geometry.size.width - width - inset))
         let top = min(max(menu.anchor.minY - root.minY, 14), max(14, geometry.size.height - 14))
         let bottom = min(max(menu.anchor.maxY - root.minY, top), max(top, geometry.size.height - 14))
         let above = max(0, top - 20)
@@ -208,7 +209,7 @@ private struct GsReflectiveMenuHost: ViewModifier {
         // Tall message anchors may fill the viewport. In that case float
         // the menu in the available screen instead of crushing the rows.
         let centered = max(above, below) < 138
-        let capacity = max(44, min(420, centered ? geometry.size.height - 28 : (opensBelow ? below : above)))
+        let capacity = max(1, min(420, centered ? geometry.size.height - min(28, geometry.size.height / 4) : (opensBelow ? below : above)))
         let alignment: Alignment = centered ? .center : (opensBelow ? .topLeading : .bottomLeading)
         return ZStack(alignment: alignment) {
             Color.black.opacity(0.12)

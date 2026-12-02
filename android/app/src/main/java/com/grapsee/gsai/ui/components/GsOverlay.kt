@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -122,11 +123,15 @@ fun GsFloatingOverlay(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null, onClickLabel = "Dismiss", onClick = onDismiss
             ))
-            val cap = (maxHeight * maxHeightFraction.coerceIn(0.2f, 1f)).coerceAtLeast(1.dp)
+            val inset = minOf(14.dp, ((maxWidth - 48.dp) / 2).coerceAtLeast(0.dp))
+            val bottomInset = minOf(14.dp, ((maxHeight - 96.dp) / 2).coerceAtLeast(0.dp))
+            val available = (maxHeight - bottomInset).coerceAtLeast(1.dp)
+            val cap = if (maxHeight < 400.dp) available else
+                (available * maxHeightFraction.coerceIn(0.2f, 1f)).coerceAtLeast(1.dp)
             GsOverlayPanel(
                 modifier = modifier
-                    .padding(horizontal = 14.dp)
-                    .padding(bottom = 14.dp)
+                    .padding(horizontal = inset)
+                    .padding(bottom = bottomInset)
                     .widthIn(max = 600.dp)
                     .heightIn(max = cap)
                     .graphicsLayer {
@@ -280,7 +285,8 @@ fun GsAnchoredPopover(
             // phone portrait anchor inset.
             val clearance = minOf(verticalInset, ((maxHeight - 120.dp) / 2).coerceAtLeast(0.dp))
             val sideInset = minOf(horizontalInset, ((maxWidth - 44.dp) / 2).coerceAtLeast(0.dp))
-            val panelWidth = minOf(width, (maxWidth - sideInset * 2).coerceAtLeast(1.dp))
+            val scaledWidth = width * LocalDensity.current.fontScale.coerceIn(1f, 1.65f)
+            val panelWidth = minOf(scaledWidth, (maxWidth - sideInset * 2).coerceAtLeast(1.dp))
             val panelHeight = (maxHeight - clearance * 2).coerceAtLeast(1.dp)
             Column(
                 modifier = modifier
@@ -369,8 +375,8 @@ fun GsPopoverRow(
                 fontWeight = FontWeight.Medium,
                 fontFamily = GsFonts.Product,
                 color = ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                // Menu labels describe actions and must not disappear at large text sizes.
+                softWrap = true
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
@@ -378,8 +384,7 @@ fun GsPopoverRow(
                     fontSize = 11.5.sp,
                     lineHeight = 15.sp,
                     fontFamily = GsFonts.Product,
-                    color = GsTheme.colors.textTertiary,
-                    maxLines = 2
+                    color = GsTheme.colors.textTertiary
                 )
             }
         }
