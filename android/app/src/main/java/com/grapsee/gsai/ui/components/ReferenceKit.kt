@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -123,11 +124,9 @@ fun RefPage(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = GsTheme.colors
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+        modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()
     ) {
         Row(
             modifier = Modifier
@@ -149,16 +148,13 @@ fun RefPage(
                     text = title,
                     style = if (largeTitle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
                     color = ink ?: colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelMedium,
-                        color = colors.textSecondary,
-                        maxLines = 2
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -173,6 +169,7 @@ fun RefPage(
                 .padding(bottom = 28.dp),
             content = content
         )
+    }
     }
 }
 

@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -1352,9 +1353,10 @@ fun ChatScreen(
             .nexlyPearlBackdrop())
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .navigationBarsPadding()
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .widthIn(max = 800.dp)
+                .fillMaxSize()
         ) {
         NexlyChatHeader(
             sparkleLabel = if (newChatAction != null) "New chat" else "Search in chat",
@@ -1498,7 +1500,6 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .imePadding()
                 .padding(horizontal = GsMotion.spaceM),
             verticalArrangement = Arrangement.spacedBy(GsMotion.spaceS)
         ) {
@@ -2067,10 +2068,9 @@ internal fun UserMessage(
             var userMenu by remember { mutableStateOf(false) }
             // The reference bubble is a wide pill, not a narrow half-column:
             // it spans roughly four-fifths of the sheet before wrapping.
-            val maxBubble = minOf(
-                320.dp,
-                (LocalConfiguration.current.screenWidthDp * 0.80f).dp
-            )
+            // The parent column supplies the actual window constraints,
+            // including split-screen and display cutouts.
+            val maxBubble = 480.dp
             // LEGIBILITY IS NOT NEGOTIABLE. The bubble used to be 0.72–0.86
             // alpha lavender carrying a fixed mid-grey ink (0xFF4A4750) and, in
             // dark mode, a 0.54-alpha dark surface carrying that same grey —
@@ -2583,7 +2583,7 @@ internal fun ReferenceThinkingCard(
             "xhigh" -> "Extra-high effort"
             else -> null
         }
-        Row(Modifier.fillMaxWidth().widthIn(max = 460.dp)
+        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth()
             .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(16.dp)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // One native, original-library animated avatar IN the status card.
@@ -2627,8 +2627,8 @@ internal fun ReferenceThinkingCard(
     }
     Column(
         modifier = Modifier
-            .fillMaxWidth()
             .widthIn(max = 460.dp)
+            .fillMaxWidth()
             .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(16.dp))
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -3062,8 +3062,8 @@ internal fun AssistantMessage(
             // received/not-received signal can affect the status label.
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 640.dp)
+                    .fillMaxWidth()
                     // BlocksContent owns each prose/plan card and its inset.
                     // Do not wrap the real answer in a second padded glass card.
                     .border(

@@ -436,6 +436,8 @@ struct GsSettingsPage<Content: View>: View {
                     scrollContent()
                 }
             }
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -450,8 +452,9 @@ struct GsSettingsPage<Content: View>: View {
                 }
                 Spacer(minLength: 28)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 16)
             .padding(.top, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -79,10 +79,12 @@ struct GsSheetPage<Content: View>: View {
                         content()
                         Spacer(minLength: 28)
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, 16)
                     .padding(.top, 2)
                 }
             }
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -105,13 +107,11 @@ struct GsSheetPage<Content: View>: View {
                 Text(title)
                     .font(GsSheetType.pageTitle())
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
                         .font(GsSheetType.pageSubtitle())
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -120,7 +120,7 @@ struct GsSheetPage<Content: View>: View {
                 headerTrailing()
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 10)
     }

@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -560,9 +562,10 @@ fun RefSettingsPage(
         }
         Column(
             Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .widthIn(max = 720.dp)
+                .fillMaxSize(),
         ) {
             Row(
                 modifier = Modifier
@@ -592,8 +595,6 @@ fun RefSettingsPage(
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = GsFonts.Product,
                         color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() },
                     )
                     if (!subtitle.isNullOrBlank()) {
@@ -602,8 +603,7 @@ fun RefSettingsPage(
                             fontSize = 11.sp,
                             lineHeight = 13.5.sp,
                             fontFamily = GsFonts.Product,
-                            color = colors.textTertiary,
-                            maxLines = 2,
+                            color = colors.textSecondary,
                         )
                     }
                 }

@@ -133,6 +133,7 @@ struct ChatDetailView: View {
             // Pin the column to the proposed height so the transcript absorbs
             // the slack. Without this the VStack can keep its content height
             // and push the composer past the bottom edge in landscape.
+            .frame(maxWidth: 800, maxHeight: .infinity, alignment: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -929,7 +930,7 @@ struct ChatDetailView: View {
     /// iPad / regular width: the transcript column and the composer row cap
     /// at one readable measure, centred. Compact (iPhone) is untouched.
     private var columnMaxWidth: CGFloat? {
-        horizontalSizeClass == .regular ? 640 : nil
+        720
     }
 
     /// Sends and, when the composer actually empties, drops the parked draft.
@@ -1162,7 +1163,7 @@ struct ChatDetailView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(minHeight: UIScreen.main.bounds.height * 0.5)
+        .padding(.vertical, 20)
         .accessibilityElement(children: .contain)
     }
 }
