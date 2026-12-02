@@ -3,6 +3,13 @@ package com.grapsee.gsai.ui.chat.content
 import android.content.Context
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
+import androidx.compose.runtime.key
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import androidx.compose.runtime.Composable
@@ -53,21 +60,35 @@ object ReactPreviewRuntimeAndroid {
 @Composable
 fun ReactPreviewAndroid(source: String, scope: String) {
     val context = LocalContext.current
-    val document = remember(context, source) {
-        try { ReactPreviewRuntimeAndroid.document(context, source) }
-        catch (_: Exception) { "<p>Not executed: the offline React runtime is unavailable.</p>" }
+    val document by produceState<String?>(null, context, source) {
+        value = null
+        value = withContext(Dispatchers.IO) {
+            try { ReactPreviewRuntimeAndroid.document(context, source) }
+            catch (_: Exception) { "<p>Not executed: the offline React runtime is unavailable.</p>" }
+        }
     }
     val origin = remember(scope) { ReactPreviewRuntimeAndroid.origin(scope) }
     var expanded by remember(scope) { mutableStateOf(false) }
+    var failed by remember(scope, source) { mutableStateOf(false) }
+    var attempt by remember(scope, source) { mutableStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val baseHeight = (maxWidth * 1.05f).coerceIn(220.dp, 520.dp)
         Column(Modifier.fillMaxWidth()) {
         TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(if (expanded) "Compact preview" else "Expand preview")
         }
+    val prepared = document
+    if (failed) {
+        Text("The preview renderer stopped. Retry to reopen it.")
+        TextButton(onClick = { attempt++; failed = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Retry preview") }
+    } else if (prepared == null) {
+        Text("Preparing preview…", modifier = Modifier.heightIn(min = 48.dp))
+    } else key(scope, source, attempt) {
+    val lifetime = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+    DisposableEffect(Unit) { onDispose { lifetime.set(false) } }
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(if (expanded) (baseHeight * 1.6f).coerceAtMost(900.dp) else baseHeight),
-        factory = { ctx -> WebView(ctx).apply {
+        factory = { ctx -> RecoverablePreviewWebView(ctx).apply {
             settings.javaScriptEnabled = true
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = false
@@ -79,6 +100,14 @@ fun ReactPreviewAndroid(source: String, scope: String) {
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             webViewClient = object : WebViewClient() {
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    (view as? RecoverablePreviewWebView)?.markRendererGone()
+                    if (lifetime.get()) failed = true
+                    return true
+                }
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (request.isForMainFrame && lifetime.get()) failed = true
+                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse =
                     WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
@@ -86,13 +115,15 @@ fun ReactPreviewAndroid(source: String, scope: String) {
         } },
         update = { view ->
             val identity = scope to source
-            if (view.tag != identity) {
+            if (!view.rendererGone && view.tag != identity) {
                 view.tag = identity
-                view.loadDataWithBaseURL(origin, document, "text/html", "UTF-8", null)
+                view.loadDataWithBaseURL(origin, prepared, "text/html", "UTF-8", null)
             }
         },
-        onRelease = { it.stopLoading(); it.destroy() }
+        onReset = null,
+        onRelease = { lifetime.set(false); it.releasePreview() }
     )
+    }
         }
     }
 }

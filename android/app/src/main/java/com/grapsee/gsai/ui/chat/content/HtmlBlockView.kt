@@ -7,6 +7,10 @@ import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
+import androidx.compose.runtime.key
+import androidx.compose.runtime.DisposableEffect
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import androidx.compose.foundation.background
@@ -257,6 +261,8 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     // NOT physical screen pixels. Dividing by Android density clips the app.
     var heightCss by remember(doc) { mutableStateOf(0) }
     var expanded by remember(doc) { mutableStateOf(false) }
+    var failed by remember(doc, fileBase) { mutableStateOf(false) }
+    var attempt by remember(doc, fileBase) { mutableStateOf(0) }
     val textZoom = (LocalDensity.current.fontScale * 100).toInt().coerceIn(80, 200)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val viewportWidth = if (constraints.hasBoundedWidth) maxWidth else 320.dp
@@ -269,32 +275,35 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     if (measured > inlineCap || expanded) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(if (expanded) "Compact preview" else "Expand preview")
     }
-    // AndroidView may reuse its native View when doc changes. Its factory's
-    // callback must write the CURRENT document's state, not a captured old one.
-    val reportHeight by rememberUpdatedState<(Int) -> Unit> { h -> if (h > 0 && kotlin.math.abs(heightCss - h) >= 2) heightCss = h }
-    AndroidView(
-        factory = { ctx ->
-            createHarnessWebView(ctx, serveAssets = fileBase) { h -> reportHeight(h) }
-        },
-        onReset = null,
-        onRelease = { view ->
-            view.stopLoading()
-            view.removeJavascriptInterface("GsHost")
-            view.loadUrl("about:blank")
-            view.destroy()
-        },
-        update = { view ->
-            if (view.settings.textZoom != textZoom) view.settings.textZoom = textZoom
-            if (view.tag != protectedDoc) {
-                view.tag = protectedDoc
-                // Always an https origin: map/mermaid assets are intercepted
-                // from the APK, while remote calls (OSRM routing) stay a normal
-                // CORS request instead of a blocked file:// one.
-                view.loadDataWithBaseURL("https://gsai.local/", protectedDoc, "text/html", "utf-8", null)
-            }
-        },
-        modifier = Modifier.fillMaxWidth().height(heightDp)
-    )
+    if (failed) {
+        Text("The visualization renderer stopped. Retry to reopen the preview.",
+            style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = { heightCss = 0; attempt++; failed = false },
+            modifier = Modifier.heightIn(min = 48.dp)) { Text("Retry visualization") }
+    } else key(protectedDoc, fileBase, attempt) {
+        // A document owns its WebView and its bridge. A late callback from
+        // an obsolete document cannot mutate the next document's layout.
+        val lifetime = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+        DisposableEffect(Unit) { onDispose { lifetime.set(false) } }
+        AndroidView(
+            factory = { ctx ->
+                createHarnessWebView(ctx, serveAssets = fileBase,
+                    onFailure = { if (lifetime.get()) failed = true },
+                    onHeight = { h ->
+                        if (lifetime.get() && h > 0 && kotlin.math.abs(heightCss - h) >= 2) heightCss = h
+                    }).apply {
+                    settings.textZoom = textZoom
+                    loadDataWithBaseURL("https://gsai.local/", protectedDoc, "text/html", "utf-8", null)
+                }
+            },
+            onReset = null,
+            onRelease = { view -> lifetime.set(false); view.releasePreview() },
+            update = { view ->
+                if (!view.rendererGone && view.settings.textZoom != textZoom) view.settings.textZoom = textZoom
+            },
+            modifier = Modifier.fillMaxWidth().height(heightDp)
+        )
+    }
     }
     }
 }
@@ -934,12 +943,34 @@ internal class HeightBridge(val onHeight: (Int) -> Unit) {
     }
 }
 
+/** A terminated WebView cannot be reused. Disposal avoids invoking its dead
+ * renderer, and is idempotent even if Compose releases after termination. */
+internal class RecoverablePreviewWebView(context: Context) : WebView(context) {
+    var rendererGone = false
+        private set
+    private var released = false
+
+    fun markRendererGone() { rendererGone = true }
+
+    fun releasePreview() {
+        if (released) return
+        released = true
+        if (!rendererGone) {
+            stopLoading()
+            removeJavascriptInterface("GsHost")
+        }
+        (parent as? android.view.ViewGroup)?.removeView(this)
+        destroy()
+    }
+}
+
 private fun createHarnessWebView(
     context: Context,
     serveAssets: Boolean,
+    onFailure: () -> Unit,
     onHeight: (Int) -> Unit
-): WebView =
-    WebView(context).apply {
+): RecoverablePreviewWebView =
+    RecoverablePreviewWebView(context).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = false
         settings.allowFileAccess = false
@@ -957,12 +988,22 @@ private fun createHarnessWebView(
         isHorizontalScrollBarEnabled = true
         addJavascriptInterface(HeightBridge(onHeight), "GsHost")
         webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                (view as? RecoverablePreviewWebView)?.markRendererGone()
+                onFailure()
+                return true
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) onFailure()
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 // Trusted presentation code, not source rewriting. Direct
                 // Worker/terminal documents need this too, not just HTML built
                 // by buildDocument. The bridge is idempotent and observes growth.
-                view.evaluateJavascript(BRIDGE_SCRIPT, null)
+                if ((view as? RecoverablePreviewWebView)?.rendererGone != true) view.evaluateJavascript(BRIDGE_SCRIPT, null)
             }
 
             override fun shouldInterceptRequest(

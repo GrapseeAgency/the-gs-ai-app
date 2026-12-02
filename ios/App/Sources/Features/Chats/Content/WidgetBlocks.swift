@@ -706,6 +706,7 @@ enum DOMDisplayPolicyIOS {
 private struct HtmlSandboxWebView: UIViewRepresentable {
     let html: String
     @Binding var dynamicHeight: CGFloat
+    @Binding var rendererFailed: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -784,6 +785,7 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
         // A reset or route change must discard the old document and its
         // Workers/timers, and release the script-handler -> binding cycle.
+        coordinator.active = false
         webView.stopLoading()
         webView.navigationDelegate = nil
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "gsResize")
@@ -832,20 +834,31 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         var lastLoaded: String = ""
         private var pendingHeight: CGFloat = 180
         private var heightUpdateScheduled = false
+        var active = true
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { fail() }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error) }
+        private func fail(_ error: Error? = nil) {
+            if let error, (error as NSError).code == NSURLErrorCancelled { return }
+            guard active else { return }
+            active = false
+            DispatchQueue.main.async { [weak self] in self?.parent.rendererFailed = true }
+        }
 
         init(_ parent: HtmlSandboxWebView) {
             self.parent = parent
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard message.frameInfo.isMainFrame, let n = message.body as? NSNumber else { return }
+            guard active, message.frameInfo.isMainFrame, let n = message.body as? NSNumber else { return }
             let h = CGFloat(truncating: n)
             guard h.isFinite, h > 0 else { return }
             pendingHeight = min(max(h, 90), 2400)
             guard !heightUpdateScheduled else { return }
             heightUpdateScheduled = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-                guard let self else { return }
+                guard let self, self.active else { return }
                 self.heightUpdateScheduled = false
                 if abs(self.parent.dynamicHeight - self.pendingHeight) >= 2 {
                     self.parent.dynamicHeight = self.pendingHeight
@@ -966,6 +979,8 @@ struct HtmlBlockView: View {
     @State private var webHeight: CGFloat = 180
     @State private var viewportWidth: CGFloat = 320
     @State private var expanded = false
+    @State private var rendererFailed = false
+    @State private var attempt = 0
     private var inlineCap: CGFloat { min(760, max(320, viewportWidth * 1.8)) }
 
     var body: some View {
@@ -1001,10 +1016,16 @@ struct HtmlBlockView: View {
                     Button(expanded ? "Compact preview" : "Expand preview") { expanded.toggle() }
                         .font(.subheadline).frame(minHeight: 44)
                 }
-                HtmlSandboxWebView(html: source, dynamicHeight: $webHeight)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: min(webHeight, expanded ? min(2400, max(600, viewportWidth * 4)) : inlineCap))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                if rendererFailed {
+                    Text("The visualization renderer stopped. Retry to reopen the preview.").font(.subheadline)
+                    Button("Retry visualization") { webHeight = 180; attempt += 1; rendererFailed = false }.frame(minHeight: 44)
+                } else {
+                    HtmlSandboxWebView(html: source, dynamicHeight: $webHeight, rendererFailed: $rendererFailed)
+                        .id(attempt)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: min(webHeight, expanded ? min(2400, max(600, viewportWidth * 4)) : inlineCap))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
             }
         }
         .padding(.horizontal, viewportWidth < 300 ? 6 : 14)
@@ -1014,7 +1035,7 @@ struct HtmlBlockView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             if width.isFinite, width > 0 { viewportWidth = width }
         }
-        .onChange(of: source) { _, _ in webHeight = 180; expanded = false }
+        .onChange(of: source) { _, _ in webHeight = 180; expanded = false; rendererFailed = false; attempt += 1 }
     }
 }
 

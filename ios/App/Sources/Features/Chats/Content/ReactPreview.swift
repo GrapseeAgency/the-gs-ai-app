@@ -52,6 +52,8 @@ struct ResponsiveReactPreviewIOS: View {
     let scope: String
     @State private var width: CGFloat = 320
     @State private var expanded = false
+    @State private var failed = false
+    @State private var attempt = 0
 
     var body: some View {
         let baseHeight = min(520, max(220, width * 1.05))
@@ -59,11 +61,19 @@ struct ResponsiveReactPreviewIOS: View {
             Button(expanded ? "Compact preview" : "Expand preview") { expanded.toggle() }
                 .font(.subheadline)
                 .frame(minHeight: 44)
-            ReactPreviewIOS(source: source, scope: scope)
-                .frame(maxWidth: .infinity)
-                .frame(height: expanded ? min(900, baseHeight * 1.6) : baseHeight)
+            if failed {
+                Text("The preview renderer stopped. Retry to reopen it.").font(.subheadline)
+                Button("Retry preview") { attempt += 1; failed = false }.frame(minHeight: 44)
+            } else {
+                ReactPreviewIOS(source: source, scope: scope, onFailure: { failed = true })
+                    .id(attempt)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: expanded ? min(900, baseHeight * 1.6) : baseHeight)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: source) { _, _ in attempt += 1; failed = false }
+        .onChange(of: scope) { _, _ in attempt += 1; failed = false }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
             if measured > 0, measured.isFinite { width = measured }
         }
@@ -73,6 +83,7 @@ struct ResponsiveReactPreviewIOS: View {
 struct ReactPreviewIOS: UIViewRepresentable {
     let source: String
     let scope: String
+    var onFailure: () -> Void = {}
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -90,21 +101,35 @@ struct ReactPreviewIOS: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: WKWebView, context: Context) {
-        let document = ReactPreviewRuntimeIOS.document(source: source)
+        context.coordinator.onFailure = onFailure
         let origin = ReactPreviewRuntimeIOS.origin(scope: scope)
         guard context.coordinator.lastSource != source || context.coordinator.origin != origin else { return }
+        let document = ReactPreviewRuntimeIOS.document(source: source)
         context.coordinator.lastSource = source
         context.coordinator.origin = origin
         context.coordinator.initialNavigation = true
         view.loadHTMLString(document, baseURL: origin)
     }
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
+        coordinator.active = false
         coordinator.restoreKeyboardInset()
         view.stopLoading()
         view.navigationDelegate = nil
     }
     final class Coordinator: NSObject, WKNavigationDelegate {
         weak var webView: WKWebView?
+        var active = true
+        var onFailure: () -> Void = {}
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { fail() }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error) }
+        private func fail(_ error: Error? = nil) {
+            if let error, (error as NSError).code == NSURLErrorCancelled { return }
+            guard active else { return }
+            active = false
+            restoreKeyboardInset()
+            DispatchQueue.main.async { [weak self] in self?.onFailure() }
+        }
         private weak var adjustedScroll: UIScrollView?
         private var originalBottomInset: CGFloat?
         override init() {
