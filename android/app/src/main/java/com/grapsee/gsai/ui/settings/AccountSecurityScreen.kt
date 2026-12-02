@@ -43,6 +43,7 @@ import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.chat.content.NexlyGlyph
 import com.grapsee.gsai.ui.components.GsFactDialog
 import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsWellTone
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefGroupHeader
@@ -352,16 +353,15 @@ fun AccountSecurityScreen(
                 trailing = {
                     Box(
                         Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.35f)),
+                            .size(36.dp)
+                            .gsGlass(GsGlassRole.CompactControl, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             GsIcons.ChevronRight,
                             contentDescription = null,
-                            tint = GsTheme.colors.textTertiary,
-                            modifier = Modifier.size(14.dp),
+                            tint = GsTheme.colors.textPrimary,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 },

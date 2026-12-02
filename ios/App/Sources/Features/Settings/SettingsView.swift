@@ -27,6 +27,9 @@ struct SettingsView: View {
     var onRoute: ((AeroRoute) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     /// The same session flag the auth gate reads (GSApp.swift).
     @AppStorage("gs.session.active") private var sessionActive = true
 
@@ -198,18 +201,14 @@ struct SettingsView: View {
     private var identityRow: some View {
         HStack(alignment: .center, spacing: 11) {
             ZStack(alignment: .bottomTrailing) {
-                Circle()
-                    .fill(Aero.raisedSurface)
-                    .frame(width: 52, height: 52)
-                    .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 2))
+                Color.clear.frame(width: 52, height: 52)
+                    .gsCapsuleGlass(.compactControl)
                 Text(account.displayName.isEmpty ? "NX" : initialsFor(account.displayName))
                     .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
-                Circle()
-                    .fill(Aero.raisedSurface)
-                    .frame(width: 18, height: 18)
-                    .overlay(NexlyGlyph(name: "pencil", size: 10, color: Aero.textSecondary))
-                    .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1))
+                NexlyGlyph(name: "pencil", size: 16, color: Aero.text)
+                    .frame(width: 26, height: 26)
+                    .gsCapsuleGlass(.compactControl)
                     .offset(x: 3, y: 3)
             }
             // The mock's identity type: 15 / 12.5 with a 10pt plan pill, which is
@@ -219,17 +218,17 @@ struct SettingsView: View {
                 Text(account.displayName.isEmpty ? "Your account" : account.displayName)
                     .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(account.email.isEmpty ? "Add your Grapsee Mail address" : account.email)
                     .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
-                    .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(1)
+                    .foregroundStyle(Aero.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(plan.planName)
                     .font(.custom(Aero.productName(.medium), size: 10, relativeTo: .caption2))
-                    .foregroundStyle(Color(red: 0.541, green: 0.290, blue: 0.122))
+                    .foregroundStyle(Aero.text)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2.5)
-                    .background(Capsule().fill(Color(red: 0.961, green: 0.812, blue: 0.710).opacity(0.55)))
+                    .gsCapsuleGlass(.inlineLabel)
                     .padding(.top, 2)
             }
             Spacer(minLength: 6)
@@ -255,7 +254,7 @@ struct SettingsView: View {
                     .frame(width: 190, height: geo.size.height)
                     .clipped()
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .opacity(0.45)
+                    .opacity(settings.highContrast || contrast == .increased || reduceTransparency ? 0 : scheme == .dark ? 0.12 : 0.45)
                     .mask(
                         LinearGradient(
                             colors: [.clear, .white.opacity(0.55), .white],
@@ -296,7 +295,7 @@ struct SettingsView: View {
     }
 
     private var chevron: some View {
-        NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
+        NexlyGlyph(name: "chevron-right", size: 19, color: Aero.textSecondary)
     }
 
     private func initialsFor(_ name: String) -> String {

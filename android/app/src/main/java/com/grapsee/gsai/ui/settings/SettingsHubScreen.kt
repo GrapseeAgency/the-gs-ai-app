@@ -34,6 +34,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.data.AccountStore
+import com.grapsee.gsai.data.SettingsStore
+import com.grapsee.gsai.ui.theme.LocalGsIsDark
+import com.grapsee.gsai.ui.theme.kineticPress
+import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsGlassRole
 import com.grapsee.gsai.ui.components.GsMetallicBadge
 import com.grapsee.gsai.ui.components.GsWellTone
@@ -97,7 +101,8 @@ fun SettingsHubScreen(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .alpha(LOTUS_BLEED_ALPHA),
+                        .alpha(if (SettingsStore.highContrast || SettingsStore.backgroundStyle == "Solid") 0f
+                            else if (LocalGsIsDark.current) LOTUS_BLEED_ALPHA * 0.25f else LOTUS_BLEED_ALPHA),
                 )
                 Box(
                     Modifier
@@ -113,6 +118,7 @@ fun SettingsHubScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .kineticPress()
                         .clickable(
                             role = Role.Button,
                             onClickLabel = "Profile and preferences",
@@ -127,15 +133,15 @@ fun SettingsHubScreen(
                             Modifier
                                 .align(Alignment.BottomEnd)
                                 .offset(x = 3.dp, y = 3.dp)
-                                .size(18.dp)
-                                .background(colors.raisedSurface, CircleShape),
+                                .size(26.dp)
+                                .gsGlass(GsGlassRole.CompactControl, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 GsIcons.PenLine,
                                 contentDescription = null,
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(10.dp),
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }
@@ -160,16 +166,15 @@ fun SettingsHubScreen(
                         Spacer(Modifier.height(3.dp))
                         Box(
                             Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFF5CFB5).copy(alpha = 0.55f))
-                                .padding(horizontal = 8.dp, vertical = 2.5.dp),
+                                .gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
                         ) {
                             Text(
                                 com.grapsee.gsai.data.PlanStore.planName,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 fontFamily = GsFonts.Product,
-                                color = Color(0xFF8A4A1F),
+                                color = colors.textPrimary,
                             )
                         }
                     }
@@ -177,8 +182,8 @@ fun SettingsHubScreen(
                     Icon(
                         GsIcons.ChevronRight,
                         contentDescription = null,
-                        tint = colors.textTertiary,
-                        modifier = Modifier.size(16.dp),
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
