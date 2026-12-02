@@ -118,7 +118,7 @@ struct HelpArticleView: View {
 
             // ---- Still need a person --------------------------------------
             GsSheetGroupHeader("Still need help?", caption: "A human answers this address")
-            HStack(spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(132, relativeTo: .caption)), spacing: 8)], spacing: 8) {
                 GsSheetTile(
                     title: "Email support",
                     caption: "About this article",
