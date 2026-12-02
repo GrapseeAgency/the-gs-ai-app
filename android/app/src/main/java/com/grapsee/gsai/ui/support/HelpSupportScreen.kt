@@ -59,6 +59,7 @@ import com.grapsee.gsai.ui.components.RefRowDivider
 import com.grapsee.gsai.ui.components.RefSettingsPage
 import com.grapsee.gsai.ui.components.RefSheetRow
 import com.grapsee.gsai.ui.components.RefSheetTile
+import com.grapsee.gsai.ui.components.RefAdaptiveTiles
 import com.grapsee.gsai.ui.components.RefWellTile
 import com.grapsee.gsai.ui.components.TileCorner
 import com.grapsee.gsai.ui.icons.GsIcons
@@ -269,25 +270,26 @@ fun HelpSupportScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RefSheetTile(
+            RefAdaptiveTiles(listOf(0, 1, 2), minimum = 96.dp) { index, cell ->
+                when (index) {
+                0 -> RefSheetTile(
                     title = "Contact Support",
                     caption = "Get in touch with our team",
                     icon = GsIcons.Mail,
                     tone = GsWellTone.Peach,
                     corner = TileCorner.BottomChevron,
                     centered = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = cell,
                     onClick = { mailSupport(context, "Nexly support", "Hi team,") },
                 )
-                RefSheetTile(
+                1 -> RefSheetTile(
                     title = "Report a Problem",
                     caption = "Help us improve Nexly",
                     icon = GsIcons.Bug,
                     tone = GsWellTone.Rose,
                     corner = TileCorner.BottomChevron,
                     centered = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = cell,
                     onClick = {
                         mailSupport(
                             context,
@@ -296,19 +298,20 @@ fun HelpSupportScreen(
                         )
                     },
                 )
-                RefSheetTile(
+                else -> RefSheetTile(
                     title = "Live Chat",
                     caption = "Chat with Nexly now",
                     icon = GsIcons.MessageCircle,
                     tone = GsWellTone.Blue,
                     corner = TileCorner.BottomChevron,
                     centered = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = cell,
                     // Nexly is the only chat that answers in this build, so the
                     // tile routes there rather than opening a window nobody is
                     // behind.
                     onClick = { onNavigate(GsRoutes.chat(null)) },
                 )
+                }
             }
         }
 
@@ -419,16 +422,8 @@ private fun CategoryGrid(
     captionFor: (HelpCategory) -> String,
     onOpen: (HelpCategory) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        categories.forEach { (category, icon, tone) ->
-            RefSheetTile(
-                title = category.label,
-                caption = captionFor(category),
-                icon = icon,
-                tone = tone,
-                modifier = Modifier.weight(1f),
-                onClick = { onOpen(category) },
-            )
-        }
+    RefAdaptiveTiles(categories, minimum = 96.dp) { (category, icon, tone), cell ->
+        RefSheetTile(title = category.label, caption = captionFor(category), icon = icon,
+            tone = tone, modifier = cell, onClick = { onOpen(category) })
     }
 }

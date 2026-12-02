@@ -1197,3 +1197,28 @@ fun RefTextField(
         }
     }
 }
+
+
+/** Reflow tiles using the actual local content width and effective text scale. */
+@Composable
+fun <T> RefAdaptiveTiles(
+    items: List<T>,
+    minimum: Dp,
+    gap: Dp = 8.dp,
+    modifier: Modifier = Modifier,
+    content: @Composable (T, Modifier) -> Unit,
+) {
+    if (items.isEmpty()) return
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val cell = minimum * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val columns = ((maxWidth + gap) / (cell + gap)).toInt().coerceIn(1, items.size)
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            items.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEach { item -> content(item, Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
