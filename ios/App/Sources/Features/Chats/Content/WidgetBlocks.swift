@@ -3893,119 +3893,136 @@ private struct MediaBodyView: View {
     let accent: Color
 
     var body: some View {
-        let mType = str(obj, "type").lowercased()
-        let rawItems = ((obj["items"] ?? obj["cards"] ?? obj["slides"] ?? obj["results"] ?? obj["sources"] ?? obj["citations"] ?? obj["images"] ?? obj["files"] ?? obj["products"]) as? [[String: Any]]) ?? [obj]
-        let isCitationLike = ["citation", "search", "link", "sources", "references"].contains(mType) ||
-            rawItems.contains { $0["domain"] != nil || $0["snippet"] != nil }
-
-        if isCitationLike {
+        let kind = str(obj, "type").lowercased()
+        let items = ((obj["items"] ?? obj["cards"] ?? obj["slides"] ?? obj["results"] ??
+                     obj["sources"] ?? obj["citations"] ?? obj["images"] ?? obj["files"] ??
+                     obj["products"]) as? [[String: Any]]) ?? [obj]
+        let sources = ["citation", "search", "link", "sources", "references"].contains(kind)
+        if sources {
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(rawItems.prefix(8).enumerated()), id: \.offset) { idx, item in
-                    let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label"))
-                    let url = str(item, "url", "href", "link")
-                    let domain = str(item, "domain", "source", "site", "publisher")
-                    let snippet = NexlyIcons.cleanPlainText(str(item, "snippet", "description", "caption", "summary"))
-                    let hay = "\(domain) \(url)".lowercased()
-                    let academic = hay.contains(".edu") || hay.contains("nature.com") || hay.contains("arxiv.org") || hay.contains("ieee.org") || hay.contains("acm.org")
-
-                    HStack(alignment: .top, spacing: 10) {
-                        Text("\(idx + 1)")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
-                            .frame(width: 24, height: 24)
-                            .background(Circle().fill(Color(red: 0.929, green: 0.898, blue: 1.0)))
-                            .overlay(Circle().stroke(Color(red: 0.835, green: 0.776, blue: 1.0), lineWidth: 1))
-                            .padding(.top, 1)
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            if !title.isEmpty {
-                                Text(title)
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(Aero.text)
-                                    .lineLimit(2)
-                            }
-                            if !snippet.isEmpty {
-                                Text(snippet)
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Aero.textSecondary)
-                                    .lineLimit(2)
-                            }
-                            HStack {
-                                HStack(spacing: 4) {
-                                    NexlyGlyph(
-                                        name: "external-link",
-                                        size: 11,
-                                        color: Color(red: 0.357, green: 0.239, blue: 0.961)
-                                    )
-                                    Text(domain.isEmpty ? url : domain)
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
-                                        .lineLimit(1)
-                                }
-                                Spacer()
-                                HStack(spacing: 4) {
-                                    NexlyGlyph(
-                                        name: academic ? "building-bank" : "shield-check",
-                                        size: 11,
-                                        color: academic
-                                            ? Color(red: 0.357, green: 0.239, blue: 0.961)
-                                            : Color(red: 0.071, green: 0.604, blue: 0.353)
-                                    )
-                                    Text(academic ? "Academic" : "Trusted Source")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(
-                                            academic
-                                                ? Color(red: 0.357, green: 0.239, blue: 0.961)
-                                                : Color(red: 0.071, green: 0.604, blue: 0.353)
-                                        )
-                                }
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 2)
-                                .background(
-                                    Capsule().fill(
-                                        academic
-                                            ? Color(red: 0.937, green: 0.918, blue: 1.0)
-                                            : Color(red: 0.902, green: 0.976, blue: 0.941)
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.886, green: 0.859, blue: 0.980), lineWidth: 1))
+                ForEach(Array(items.prefix(20).enumerated()), id: \.offset) { index, item in
+                    WidgetSourceCardIOS(item: item, ordinal: index + 1)
                 }
             }
+        } else if items.count == 1 {
+            WidgetMediaCardIOS(item: items[0], kind: kind)
+                .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
-                    ForEach(Array(rawItems.prefix(12).enumerated()), id: \.offset) { _, item in
-                        let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label", "filename"))
-                        let sub = NexlyIcons.cleanPlainText(str(item, "subtitle", "author", "domain", "mime"))
-                        let cap = NexlyIcons.cleanPlainText(str(item, "caption", "description", "snippet", "summary"))
-                        let price = str(item, "price", "badge", "meta", "size")
-                        VStack(alignment: .leading, spacing: 4) {
-                            if !title.isEmpty {
-                                Text(title).font(.system(size: 13, weight: .bold)).foregroundStyle(Aero.text).lineLimit(2)
-                            }
-                            if !sub.isEmpty {
-                                Text(sub).font(.system(size: 11, weight: .medium)).foregroundStyle(accent).lineLimit(1)
-                            }
-                            if !cap.isEmpty {
-                                Text(cap).font(.system(size: 11)).foregroundStyle(Aero.textSecondary).lineLimit(3)
-                            }
-                            if !price.isEmpty {
-                                Text(price).font(Aero.mono(11)).foregroundStyle(Aero.text)
-                            }
-                        }
-                        .padding(10)
-                        .frame(width: rawItems.count > 1 ? 180 : 250, alignment: .leading)
-                        .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                    ForEach(Array(items.prefix(12).enumerated()), id: \.offset) { _, item in
+                        WidgetMediaCardIOS(item: item, kind: kind)
+                            .frame(width: 220, alignment: .leading)
                     }
                 }
+                .padding(.vertical, 4)
             }
         }
+    }
+}
+
+private struct WidgetSourceCardIOS: View {
+    let item: [String: Any]
+    let ordinal: Int
+
+    var body: some View {
+        let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label"))
+        let link = widgetWebURLIOS(str(item, "url", "href", "link"))
+        let domain = link?.host ?? str(item, "domain", "source", "site", "publisher")
+        let snippet = NexlyIcons.cleanPlainText(str(item, "snippet", "description", "caption", "summary"))
+        HStack(alignment: .top, spacing: 10) {
+            Text("\(ordinal)")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Aero.text)
+                .frame(width: 30, height: 30)
+                .gsCapsuleGlass(.inlineLabel)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title.isEmpty ? (domain.isEmpty ? "Source \(ordinal)" : domain) : title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Aero.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !snippet.isEmpty {
+                    Text(snippet).font(.caption).foregroundStyle(Aero.textSecondary)
+                }
+                if let link {
+                    Link(destination: link) {
+                        Label(domain.isEmpty ? "Open source" : domain, systemImage: "arrow.up.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Aero.accentStrong)
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 44)
+                            .gsCapsuleGlass(.compactControl)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(KineticPressStyle())
+                    .accessibilityHint("Opens the source website")
+                } else if !domain.isEmpty {
+                    Text(domain).font(.caption).foregroundStyle(Aero.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(12)
+        .gsGlass(.cardLight, corner: 14)
+    }
+}
+
+private struct WidgetMediaCardIOS: View {
+    let item: [String: Any]
+    let kind: String
+
+    var body: some View {
+        let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label", "filename"))
+        let subtitle = NexlyIcons.cleanPlainText(str(item, "subtitle", "author", "domain", "mime"))
+        let caption = NexlyIcons.cleanPlainText(str(item, "caption", "description", "snippet", "summary"))
+        let metadata = str(item, "price", "badge", "meta", "size")
+        let link = widgetWebURLIOS(str(item, "url", "href", "link"))
+        let thumb = widgetWebURLIOS(str(item, "thumb", "thumbnail", "image", "imageUrl"))
+        let isImage = ["image", "gallery"].contains(kind)
+        let imageURL = (isImage ? (thumb ?? link) : thumb).flatMap { $0.scheme?.lowercased() == "https" ? $0 : nil }
+        VStack(alignment: .leading, spacing: 6) {
+            if let imageURL {
+                AsyncImage(url: imageURL) { phase in
+                    switch phase {
+                    case .success(let image): image.resizable().scaledToFit()
+                    case .failure: Text("Image unavailable").font(.caption).foregroundStyle(Aero.textSecondary)
+                    default: ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 90, maxHeight: 240)
+                .background(Aero.raisedSurface)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityLabel(title.isEmpty ? "Media image" : title)
+            } else if isImage {
+                Text("Image unavailable").font(.caption).foregroundStyle(Aero.textSecondary)
+            }
+            if !title.isEmpty {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Aero.text)
+            }
+            if !subtitle.isEmpty {
+                Text(subtitle).font(.caption).foregroundStyle(Aero.textSecondary)
+            }
+            if !caption.isEmpty {
+                Text(caption).font(.caption).foregroundStyle(Aero.textSecondary)
+            }
+            if !metadata.isEmpty {
+                Text(metadata).font(.caption.weight(.semibold)).foregroundStyle(Aero.text)
+            }
+            if let link {
+                Link(destination: link) {
+                    Label("Open", systemImage: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Aero.text)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .gsCapsuleGlass(.compactControl)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(KineticPressStyle())
+            }
+        }
+        .padding(12)
+        .gsGlass(.cardLight, corner: 14)
     }
 }
 
