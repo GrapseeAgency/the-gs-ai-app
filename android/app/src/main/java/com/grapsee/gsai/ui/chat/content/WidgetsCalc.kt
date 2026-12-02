@@ -101,17 +101,25 @@ internal val CALC_TYPES = setOf(
 internal object CalcExpr {
 
     fun eval(expr: String, vars: Map<String, Double>): Double? {
+        if (expr.length > 2048) return null
         val parser = Parser(expr, vars)
         return try {
             val v = parser.parse()
             if (!v.isFinite()) null else v
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
             null
         }
     }
 
     private class Parser(private val src: String, private val vars: Map<String, Double>) {
         private var i = 0
+        private var depth = 0
+
+        private fun nested(block: () -> Double): Double {
+            require(depth < 64) { "Expression nesting limit" }
+            depth++
+            return try { block() } finally { depth-- }
+        }
 
         fun parse(): Double {
             val value = expression()
@@ -153,18 +161,18 @@ internal object CalcExpr {
 
         private fun unary(): Double {
             skip()
-            if (take('-')) return -unary()
-            if (take('+')) return unary()
+            if (take('-')) return -nested { unary() }
+            if (take('+')) return nested { unary() }
             return power()
         }
 
         private fun power(): Double {
             val base = primary()
             skip()
-            if (take('^')) return base.pow(unary())
+            if (take('^')) return base.pow(nested { unary() })
             if (i + 1 < src.length && src[i] == '*' && src[i + 1] == '*') {
                 i += 2
-                return base.pow(unary())
+                return base.pow(nested { unary() })
             }
             return base
         }
@@ -172,7 +180,7 @@ internal object CalcExpr {
         private fun primary(): Double {
             skip()
             if (take('(')) {
-                val v = expression()
+                val v = nested { expression() }
                 expect(')')
                 return v
             }
@@ -185,7 +193,7 @@ internal object CalcExpr {
                 skip()
                 if (!take(')')) {
                     do {
-                        args += expression()
+                        args += nested { expression() }
                         skip()
                     } while (take(','))
                     expect(')')
@@ -281,6 +289,10 @@ internal fun formatCalc(value: Double, format: String, unit: String): String {
     return "$body $unit"
 }
 
+private fun CalcField.accepts(v: Double): Boolean =
+    v.isFinite() && (min == null || v >= min) && (max == null || v <= max) &&
+        (choices.isEmpty() || choices.any { it.value == v })
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = null) {
@@ -303,7 +315,7 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                             Modifier.clip(RoundedCornerShape(20.dp))
                                 .background(c.surface)
                                 .clickable {
-                                    preset.values.forEach { (k, v) -> if (k in values && v.isFinite()) { values[k] = v; drafts.remove(k) } }
+                                    preset.values.forEach { (k, v) -> if (fields.any { it.key == k && it.accepts(v) }) { values[k] = v; drafts.remove(k) } }
                                 }
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
@@ -334,7 +346,7 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                             Box(
                                 Modifier.clip(RoundedCornerShape(8.dp))
                                     .background(if (selected) c.accent else Color.Transparent)
-                                    .clickable { values[f.key] = choice.value }
+                                    .clickable(enabled = f.accepts(choice.value)) { values[f.key] = choice.value }
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -408,7 +420,7 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
 
             val invalidInput = fields.any { f ->
                 val v = values[f.key] ?: Double.NaN
-                !v.isFinite() || (f.min != null && v < f.min) || (f.max != null && v > f.max)
+                !f.accepts(v)
             }
             if (invalidInput) Text("Enter valid numbers within the supplied limits", color = c.textSecondary)
             val outputs = w.outputs.map { out ->
@@ -452,13 +464,13 @@ internal fun CalcWidgetView(w: CalcWidget, onSendPrompt: ((String) -> Unit)? = n
                 )
             }
 
-            if (onSendPrompt != null) {
+            if (onSendPrompt != null && !invalidInput && outputs.isNotEmpty() && outputs.all { it.second != null }) {
                 Text(
                     "Ask about this",
                     style = MaterialTheme.typography.labelMedium,
                     color = c.accent,
                     modifier = Modifier.padding(top = 8.dp).clickable {
-                        val summary = values.entries.joinToString(", ") { "${it.key}=${formatCalc(it.value, "number", "")}" }
+                        val summary = values.entries.joinToString(", ") { "${it.key}=${it.value.toString()}" }
                         onSendPrompt("${w.title.ifEmpty { w.type }}: $summary")
                     }
                 )
