@@ -39,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -668,10 +667,10 @@ internal fun RefMeasuredTrailingRow(
             (constraints.maxWidth - tail.width - gap).coerceAtLeast(0)
         else constraints.maxWidth
         val head = measurables[0].measure(loose.copy(maxWidth = headLimit))
-        val width = constraints.constrainWidth(if (stacked) maxOf(head.width, tail.width)
-            else head.width + gap + tail.width)
-        val height = constraints.constrainHeight(if (stacked) head.height + gap + tail.height
-            else maxOf(head.height, tail.height))
+        val width = (if (stacked) maxOf(head.width, tail.width)
+            else head.width + gap + tail.width).coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = (if (stacked) head.height + gap + tail.height
+            else maxOf(head.height, tail.height)).coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(width, height) {
             if (stacked) {
                 head.placeRelative(0, 0)

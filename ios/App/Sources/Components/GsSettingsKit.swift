@@ -238,6 +238,7 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     var showDivider: Bool = true
     var action: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing
 
@@ -254,10 +255,8 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     }
 
     private var row: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
+        GsMeasuredTrailingRow(minimumLabelWidth: Aero.scaledLength(148, relativeTo: .body),
+            direction: layoutDirection) {
             HStack(spacing: 11) {
             leading()
             VStack(alignment: .leading, spacing: 1) {
@@ -543,5 +542,57 @@ struct SettingsDetailPage<Content: View>: View {
         GsSettingsPage(title: section.title, subtitle: section.subtitle, onBack: onBack) {
             content()
         }
+    }
+}
+
+
+/// Shared measured layout for the two parts of a settings row. Ordinary
+/// chevrons stay beside the label; wide values or actions move beneath it
+/// when necessary. Layout changes do not replace the underlying controls.
+struct GsMeasuredTrailingRow: Layout {
+    var minimumLabelWidth: CGFloat = 148
+    var gap: CGFloat = 8
+    var direction: LayoutDirection = .leftToRight
+
+    private struct Plan {
+        let head: CGSize
+        let tail: CGSize
+        let width: CGFloat
+        let stacked: Bool
+        let spacing: CGFloat
+        var height: CGFloat { stacked ? head.height + spacing + tail.height : max(head.height, tail.height) }
+    }
+
+    private func plan(_ proposal: ProposedViewSize, _ subviews: Subviews) -> Plan {
+        let idealTail = subviews[1].sizeThatFits(.unspecified)
+        let idealHead = subviews[0].sizeThatFits(.unspecified)
+        let spacing = idealTail.width > 0 || idealTail.height > 0 ? gap : 0
+        let natural = idealHead.width + spacing + idealTail.width
+        let width = max(0, proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? natural)
+        let tailWidth = min(width, max(0, idealTail.width))
+        let tail = subviews[1].sizeThatFits(ProposedViewSize(width: tailWidth, height: nil))
+        let stacked = width - tail.width - spacing < min(minimumLabelWidth, width)
+        let available = stacked ? width : max(0, width - tail.width - spacing)
+        let head = subviews[0].sizeThatFits(ProposedViewSize(width: available, height: nil))
+        return Plan(head: head, tail: tail, width: width, stacked: stacked, spacing: spacing)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else { return .zero }
+        let p = plan(proposal, subviews)
+        return CGSize(width: p.width, height: p.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let p = plan(ProposedViewSize(width: bounds.width, height: nil), subviews)
+        let headX = direction == .leftToRight ? bounds.minX : bounds.maxX - p.head.width
+        let tailX = direction == .leftToRight ? bounds.maxX - p.tail.width : bounds.minX
+        let headY = p.stacked ? bounds.minY : bounds.midY - p.head.height / 2
+        let tailY = p.stacked ? bounds.minY + p.head.height + p.spacing : bounds.midY - p.tail.height / 2
+        subviews[0].place(at: CGPoint(x: headX, y: headY), anchor: .topLeading,
+            proposal: ProposedViewSize(width: p.head.width, height: p.head.height))
+        subviews[1].place(at: CGPoint(x: tailX, y: tailY), anchor: .topLeading,
+            proposal: ProposedViewSize(width: p.tail.width, height: p.tail.height))
     }
 }

@@ -362,6 +362,7 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
     var action: (() -> Void)?
     var showDivider: Bool = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing
 
@@ -378,10 +379,8 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
     }
 
     private var row: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
+        GsMeasuredTrailingRow(minimumLabelWidth: Aero.scaledLength(148, relativeTo: .body),
+            direction: layoutDirection) {
             HStack(spacing: 11) {
             leading()
             VStack(alignment: .leading, spacing: 1) {
