@@ -19,6 +19,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -399,16 +402,19 @@ private fun ExplorePage(
         }
         Column(
             Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .widthIn(max = 800.dp)
+                .fillMaxSize(),
         ) {
             content()
         }
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
+                .safeDrawingPadding()
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             bottomOverlay()
@@ -942,22 +948,29 @@ fun ExploreScreen(
                 SectionHeader("Popular Tools", inkHeader, inkMuted, onSeeAll = onOpenDiscover)
                 Spacer(Modifier.height(10.dp))
                 val grid = ExploreCatalog.tools.take(4)
-                grid.chunked(2).forEach { rowTools ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        rowTools.forEach { tool ->
-                            Box(Modifier.weight(1f)) {
-                                ExploreToolCardHorizontal(tool, inkStrong, inkMuted) {
-                                    openTool(tool)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val minimumCell = 148.dp * fontScale
+                    val columns = ((maxWidth + 10.dp) / (minimumCell + 10.dp)).toInt().coerceIn(1, 4)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        grid.chunked(columns).forEach { rowTools ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                rowTools.forEach { tool ->
+                                    Box(Modifier.weight(1f)) {
+                                        ExploreToolCardHorizontal(tool, inkStrong, inkMuted) {
+                                            openTool(tool)
+                                        }
+                                    }
                                 }
+                                repeat(columns - rowTools.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
-                        if (rowTools.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    Spacer(Modifier.height(10.dp))
                 }
+                Spacer(Modifier.height(10.dp))
 
                 Spacer(Modifier.height(8.dp))
 
@@ -1472,22 +1485,29 @@ fun DiscoverScreen(
                 // cards; the chips filter within them.
                 val visible = ExploreCatalog.discoverFeatured
                     .filter { category == ExploreCategory.All || it.category == category }
-                visible.chunked(2).forEach { rowTools ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        rowTools.forEach { tool ->
-                            Box(Modifier.weight(1f)) {
-                                DiscoverToolCardVertical(tool, inkStrong, inkMuted) {
-                                    openTool(tool)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val minimumCell = 148.dp * fontScale
+                    val columns = ((maxWidth + 10.dp) / (minimumCell + 10.dp)).toInt().coerceIn(1, 4)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        visible.chunked(columns).forEach { rowTools ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                rowTools.forEach { tool ->
+                                    Box(Modifier.weight(1f)) {
+                                        DiscoverToolCardVertical(tool, inkStrong, inkMuted) {
+                                            openTool(tool)
+                                        }
+                                    }
                                 }
+                                repeat(columns - rowTools.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
-                        if (rowTools.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    Spacer(Modifier.height(10.dp))
                 }
+                Spacer(Modifier.height(10.dp))
 
                 // POPULAR — prompt rows
                 Spacer(Modifier.height(6.dp))

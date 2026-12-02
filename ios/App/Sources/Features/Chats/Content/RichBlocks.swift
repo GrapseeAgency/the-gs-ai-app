@@ -46,7 +46,6 @@ struct BlocksView: View {
 /// prose card and survives finalize for plan turns (the timetable is the proof
 /// that planning happened), exactly like the reference.
 struct NexlyAssistantBlocksView: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.reactPreviewScope) private var fluidTurnScope
     // A reference cursor is deliberately not an ObservableObject: updating
     // the previous source must not invalidate the whole response a second
@@ -113,8 +112,8 @@ struct NexlyAssistantBlocksView: View {
             return false
         }
         // A card is as wide as the reading column; only a regular/tablet layout caps it.
-        let cardMax: CGFloat = sizeClass == .regular ? 520 : .infinity
-        let planMax: CGFloat = sizeClass == .regular ? 540 : .infinity
+        let cardMax: CGFloat = 520
+        let planMax: CGFloat = 540
         VStack(alignment: .leading, spacing: 12) {
             if groups.isEmpty {
                 HStack(alignment: .top, spacing: 9) {
@@ -3524,7 +3523,9 @@ private struct TableBlockView: View {
     /// each side, content clamped to the Step-2 640pt column) — deterministic,
     /// no greedy GeometryReader inside the lazy transcript.
     private var availableWidth: CGFloat {
-        measuredWidth > 0 ? measuredWidth : min(UIScreen.main.bounds.width - 32, Aero.Layout.contentMaxWidth)
+        // Start with a conservative scrollable table until this exact card
+        // reports its layout width. Never use the physical display dimensions.
+        measuredWidth > 0 ? measuredWidth : 1
     }
 
     private var sortedRows: [[[InlineSpan]]] {

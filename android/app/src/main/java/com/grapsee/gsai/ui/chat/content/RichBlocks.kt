@@ -73,7 +73,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
@@ -341,14 +340,15 @@ private fun NexlyAssistantBlocks(
     var statusPlaced = false
     // The sheet keeps the assistant cards narrower than the phone: about 69%
     // of the device width, so the pearl backdrop stays visible at the right.
-    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    // The parent reading column determines the actual available width,
+    // including when a foldable or a split-screen window narrows the pane.
     // The card used to be hard-capped at 286dp on EVERY phone. On a 393dp
     // device that left a 28dp dead column at the right, and on a 411dp one 46dp:
     // the answer stopped short of the question above it, and the action row
     // underneath ran wider than the card it belonged to. A card is as wide as
     // the reading column; only a tablet needs a cap.
-    val cardMax = if (wide) 520.dp else 2000.dp
-    val planMax = if (wide) 540.dp else 2000.dp
+    val cardMax = 520.dp
+    val planMax = 540.dp
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         groups.forEach { group ->
             // ONE identity mark per turn, not two. This row used to draw its own

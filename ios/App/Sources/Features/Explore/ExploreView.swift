@@ -614,8 +614,11 @@ struct ExploreView: View {
                         onOpenSettings: onOpenSettings
                     )
                     .padding(.horizontal, 16)
+                    .frame(maxWidth: 560)
                     .padding(.bottom, 8)
                 }
+                .frame(maxWidth: 800)
+                .frame(maxWidth: .infinity)
             }
         }
         // The page paints its own header and dock; a system bar on top of them
@@ -736,20 +739,12 @@ struct ExploreView: View {
         .modifier(ExploreGlass(corner: 24, elevation: 14))
     }
 
+    @ScaledMetric(relativeTo: .body) private var toolCellWidth: CGFloat = 148
+
     private var toolsGrid: some View {
-        VStack(spacing: 10) {
-            let tools = Array(ExploreCatalog.tools.prefix(4))
-            ForEach(0..<tools.count, id: \.self) { i in
-                if i % 2 == 0, i < tools.count {
-                    HStack(alignment: .top, spacing: 10) {
-                        toolCardHorizontal(tools[i])
-                        if i + 1 < tools.count {
-                            toolCardHorizontal(tools[i + 1])
-                        } else {
-                            Spacer().frame(maxWidth: .infinity)
-                        }
-                    }
-                }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: toolCellWidth), spacing: 10)], alignment: .leading, spacing: 10) {
+            ForEach(Array(ExploreCatalog.tools.prefix(4))) { tool in
+                toolCardHorizontal(tool)
             }
         }
     }
@@ -1084,6 +1079,8 @@ struct DiscoverView: View {
                 }
                 composer
             }
+            .frame(maxWidth: 800)
+            .frame(maxWidth: .infinity)
         }
         // Same as Explore: this header is the chrome, and the system bar sat
         // over it. The explicit back control below replaces the bar's.
@@ -1235,22 +1232,17 @@ struct DiscoverView: View {
         withAnimation(.easeOut(duration: 0.2)) { searchOpen = true }
     }
 
+    @ScaledMetric(relativeTo: .body) private var featuredCellWidth: CGFloat = 148
+
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             ExploreSectionHeader(title: "Featured Tools", action: openSearch, actionLabel: "See all")
             let tools = ExploreCatalog.discoverFeatured.filter {
                 category == .all || $0.category == category
             }
-            ForEach(0..<tools.count, id: \.self) { i in
-                if i % 2 == 0, i < tools.count {
-                    HStack(alignment: .top, spacing: 10) {
-                        toolCardVertical(tools[i])
-                        if i + 1 < tools.count {
-                            toolCardVertical(tools[i + 1])
-                        } else {
-                            Spacer().frame(maxWidth: .infinity)
-                        }
-                    }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: featuredCellWidth), spacing: 10)], alignment: .leading, spacing: 10) {
+                ForEach(tools) { tool in
+                    toolCardVertical(tool)
                 }
             }
         }
