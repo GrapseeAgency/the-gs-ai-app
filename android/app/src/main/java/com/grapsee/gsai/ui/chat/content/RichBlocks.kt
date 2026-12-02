@@ -3269,6 +3269,20 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                     .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(12.dp))
                     .clip(RoundedCornerShape(12.dp))
             ) {
+                if (pageSize == -1 && sortedRows.size >= 4) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.End) {
+                        Box(Modifier.heightIn(min = 44.dp).kineticPress()
+                            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(10.dp))
+                            .clickable(role = Role.Button, onClickLabel = "Return to paged rows") {
+                                pageSize = 5
+                                page = 0
+                            }.padding(horizontal = 10.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text("Show 5 rows", color = colors.textPrimary, fontSize = 12.sp)
+                        }
+                    }
+                }
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val naturalTotal = naturalWidths.fold(0.dp) { total, width -> total + width }
                     val fits = naturalTotal <= maxWidth
