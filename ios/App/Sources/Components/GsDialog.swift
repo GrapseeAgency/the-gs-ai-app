@@ -239,7 +239,7 @@ struct GsChoiceDialog: View {
                                             Text(detail)
                                                 .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                                                 .foregroundStyle(Aero.textTertiary)
-                                                .lineLimit(2)
+                                                .fixedSize(horizontal: false, vertical: true)
                                         }
                                     }
                                     Spacer(minLength: 6)

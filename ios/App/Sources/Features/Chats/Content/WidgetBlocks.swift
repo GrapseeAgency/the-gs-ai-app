@@ -3000,6 +3000,7 @@ private struct PanelBodyView: View {
     let accent: Color
     @State private var expanded: Bool = true
     @State private var dismissed: Bool = false
+    @ScaledMetric(relativeTo: .subheadline) private var actionWidth: CGFloat = 120
 
     var body: some View {
         let pType = str(obj, "type", "variant").lowercased()
@@ -3015,7 +3016,7 @@ private struct PanelBodyView: View {
                     HStack {
                         if !badge.isEmpty {
                             Text(badge.uppercased())
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.caption2.bold())
                                 .foregroundStyle(accent)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
@@ -3029,10 +3030,12 @@ private struct PanelBodyView: View {
                             } label: {
                                 HStack(spacing: 4) {
                                     Text(expanded ? "Hide" : "Expand")
-                                        .font(.system(size: 11, weight: .semibold))
+                                        .font(.caption.weight(.semibold))
                                         .foregroundStyle(accent)
                                     NexlyGlyph(name: expanded ? "chevron-up" : "chevron-down", size: 12, color: accent)
                                 }
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
@@ -3042,14 +3045,17 @@ private struct PanelBodyView: View {
                                 dismissed = true
                             } label: {
                                 NexlyGlyph(name: "x", size: 13, color: Aero.textSecondary)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Dismiss panel")
                         }
                     }
                 }
                 if expanded {
                     if !bodyText.isEmpty {
-                        Text(bodyText).font(.system(size: 13)).foregroundStyle(Aero.text)
+                        Text(bodyText).font(.body).foregroundStyle(Aero.text)
                     }
                     if let items = (obj["items"] ?? obj["points"] ?? obj["bullets"]) as? [Any] {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, it in
@@ -3065,12 +3071,12 @@ private struct PanelBodyView: View {
                             HStack(alignment: .top, spacing: 6) {
                                 NexlyGlyph(name: "circle-check", size: 13, color: accent)
                                     .padding(.top, 1)
-                                Text(line).font(.system(size: 12)).foregroundStyle(Aero.text)
+                                Text(line).font(.subheadline).foregroundStyle(Aero.text)
                             }
                         }
                     }
                     if !actions.isEmpty {
-                        HStack(spacing: 6) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: actionWidth), spacing: 6)], alignment: .leading, spacing: 6) {
                             ForEach(Array(actions.prefix(4).enumerated()), id: \.offset) { _, act in
                                 let lbl: String = {
                                     if let s = act as? String { return NexlyIcons.cleanPlainText(s) }
@@ -3089,13 +3095,18 @@ private struct PanelBodyView: View {
                                     widgetAction?(prompt)
                                 } label: {
                                     Text(lbl)
-                                        .font(.system(size: 11.5, weight: .bold))
+                                        .font(.subheadline.bold())
                                         .foregroundStyle(.white)
+                                        .multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
                                         .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
+                                        .padding(.vertical, 8)
+                                        .frame(maxWidth: .infinity, minHeight: 44)
                                         .background(accent, in: Capsule())
+                                        .contentShape(Capsule())
                                 }
                                 .buttonStyle(.plain)
+                                .disabled(widgetAction == nil || prompt.isEmpty)
                             }
                         }
                         .padding(.top, 2)

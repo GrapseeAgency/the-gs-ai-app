@@ -96,6 +96,8 @@ fun GsButton(
             Text(
                 text = label,
                 style = GsTheme.textStyles.button,
+                modifier = Modifier.weight(1f, fill = false),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
     }
