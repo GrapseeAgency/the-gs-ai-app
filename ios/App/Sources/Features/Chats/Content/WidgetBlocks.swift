@@ -3209,11 +3209,14 @@ private struct FormBodyView: View {
     @State private var boolValues: [Int: Bool] = [:]
     @State private var multiValues: [Int: Set<String>] = [:]
     @State private var errorMsg: String = ""
-    @State private var submitted = false
+    @State private var submittedSummary: String? = nil
+    private var sourceIdentity: Data {
+        (try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])) ?? Data()
+    }
 
     private func extractFieldOptions(_ f: [String: Any]) -> [String] {
         guard let raw = (f["options"] ?? f["choices"] ?? f["items"] ?? f["values"]) as? [Any] else { return [] }
-        return raw.compactMap { item -> String? in
+        let options = raw.compactMap { item -> String? in
             if let s = item as? String { return NexlyIcons.cleanPlainText(s) }
             if let d = item as? [String: Any] {
                 let s = NexlyIcons.cleanPlainText(str(d, "label", "title", "name", "value"))
@@ -3221,6 +3224,36 @@ private struct FormBodyView: View {
             }
             return nil
         }
+        var seen = Set<String>()
+        return options.filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    private func choiceValue(idx: Int, f: [String: Any], opts: [String]) -> String {
+        let raw = textValues[idx] ?? str(f, "value", "default")
+        return opts.contains(raw) ? raw : (opts.first ?? "")
+    }
+
+    private func numberBounds(_ f: [String: Any]) -> ClosedRange<Double> {
+        let a = dbl(f, "min", fallback: 0)
+        let b = dbl(f, "max", fallback: 100)
+        guard a.isFinite, b.isFinite else { return 0...100 }
+        return min(a, b)...max(a, b)
+    }
+
+    private func numericValue(idx: Int, f: [String: Any]) -> Double {
+        let bounds = numberBounds(f)
+        let value = numValues[idx] ?? dbl(f, "value", "default", fallback: bounds.lowerBound)
+        return value.isFinite ? min(max(value, bounds.lowerBound), bounds.upperBound) : bounds.lowerBound
+    }
+
+    private func ratingMax(_ f: [String: Any]) -> Int {
+        let value = dbl(f, "max", fallback: 5)
+        return value.isFinite ? Int(min(max(value, 1), 10)) : 5
+    }
+
+    private func ratingValue(idx: Int, f: [String: Any]) -> Int {
+        let value = numValues[idx] ?? dbl(f, "value", "default", fallback: 0)
+        return value.isFinite ? Int(min(max(value, 0), Double(ratingMax(f)))) : 0
     }
 
     var body: some View {
@@ -3234,7 +3267,11 @@ private struct FormBodyView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.red)
             }
-            formSubmitButton(fields: fields)
+            formSubmitButton(fields: Array(fields.prefix(10)))
+        }
+        .onChange(of: sourceIdentity) { _ in
+            textValues.removeAll(); numValues.removeAll(); boolValues.removeAll()
+            multiValues.removeAll(); errorMsg = ""; submittedSummary = nil
         }
     }
 
@@ -3245,7 +3282,9 @@ private struct FormBodyView: View {
         let isRequired = (f["required"] as? Bool) == true
         let opts = extractFieldOptions(f)
         VStack(alignment: .leading, spacing: 4) {
-            if fType == "checkbox" && !opts.isEmpty {
+            if ["file", "otp"].contains(fType) {
+                formUnsupportedRow(label: label, isRequired: isRequired, type: fType)
+            } else if fType == "checkbox" && !opts.isEmpty {
                 formMultiCheckRow(idx: idx, label: label, isRequired: isRequired, opts: opts)
             } else if ["select", "dropdown", "radio", "segmented"].contains(fType) || !opts.isEmpty {
                 formChoiceRow(idx: idx, f: f, label: label, isRequired: isRequired, opts: opts)
@@ -3260,8 +3299,6 @@ private struct FormBodyView: View {
                 .tint(accent)
             } else if ["slider", "range", "number"].contains(fType) {
                 formSliderRow(idx: idx, f: f, label: label, isRequired: isRequired)
-            } else if fType == "file" {
-                formFileRow(idx: idx, label: label, isRequired: isRequired)
             } else {
                 Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
                 TextField(str(f, "placeholder", "hint"), text: Binding(
@@ -3293,10 +3330,14 @@ private struct FormBodyView: View {
                             Text(opt).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(active ? .white : Aero.text)
                         }
                         .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
+                        .frame(minHeight: 44)
+                        .background {
+                            if active { Capsule().fill(Aero.accent) }
+                            else { Color.clear.gsCapsuleGlass(.compactControl) }
+                        }
+                        .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                 }
             }
         }
@@ -3304,7 +3345,7 @@ private struct FormBodyView: View {
 
     @ViewBuilder
     private func formChoiceRow(idx: Int, f: [String: Any], label: String, isRequired: Bool, opts: [String]) -> some View {
-        let curChoice = textValues[idx] ?? str(f, "value", "default").ifEmptyIOS(opts.first ?? "")
+        let curChoice = choiceValue(idx: idx, f: f, opts: opts)
         Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -3318,10 +3359,14 @@ private struct FormBodyView: View {
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(active ? .white : Aero.text)
                             .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
+                            .frame(minHeight: 44)
+                            .background {
+                                if active { Capsule().fill(Aero.accent) }
+                                else { Color.clear.gsCapsuleGlass(.compactControl) }
+                            }
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                 }
             }
         }
@@ -3329,8 +3374,8 @@ private struct FormBodyView: View {
 
     @ViewBuilder
     private func formRatingRow(idx: Int, f: [String: Any], label: String, isRequired: Bool) -> some View {
-        let maxStars = min(max(Int(dbl(f, "max", fallback: 5)), 1), 10)
-        let curStars = Int(numValues[idx] ?? dbl(f, "value", "default", fallback: 0))
+        let maxStars = ratingMax(f)
+        let curStars = ratingValue(idx: idx, f: f)
         HStack {
             Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
             Spacer()
@@ -3347,7 +3392,7 @@ private struct FormBodyView: View {
                             color: s <= curStars ? accent : Aero.textTertiary.opacity(0.45)
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
                 }
             }
         }
@@ -3355,10 +3400,12 @@ private struct FormBodyView: View {
 
     @ViewBuilder
     private func formSliderRow(idx: Int, f: [String: Any], label: String, isRequired: Bool) -> some View {
-        let minV = dbl(f, "min", fallback: 0)
-        let maxV = max(dbl(f, "max", fallback: 100), minV + 1)
-        let stepV = max(dbl(f, "step", fallback: 1), 0.01)
-        let cur = numValues[idx] ?? dbl(f, "value", "default", fallback: minV)
+        let bounds = numberBounds(f)
+        let minV = bounds.lowerBound
+        let maxV = bounds.upperBound
+        let requestedStep = dbl(f, "step", fallback: 1)
+        let stepV = requestedStep.isFinite ? max(requestedStep, 0.01) : 1
+        let cur = numericValue(idx: idx, f: f)
         let unit = str(f, "unit")
         HStack {
             Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
@@ -3367,100 +3414,98 @@ private struct FormBodyView: View {
                 .font(Aero.mono(11))
                 .foregroundStyle(accent)
         }
+        if maxV > minV {
         Slider(value: Binding(
-            get: { min(max(cur, minV), maxV) },
+            get: { cur },
             set: { (newVal: Double) in
                 let snapped = round((newVal - minV) / stepV) * stepV + minV
                 numValues[idx] = min(max(snapped, minV), maxV)
             }
         ), in: minV...maxV)
         .tint(accent)
+        .accessibilityLabel(label)
+        }
     }
 
-    @ViewBuilder
-    private func formFileRow(idx: Int, label: String, isRequired: Bool) -> some View {
-        let presets = ["Document.pdf", "Dataset.csv", "Image.png", "Report.xlsx"]
-        let current = textValues[idx] ?? ""
-        Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(presets, id: \.self) { (fileOpt: String) in
-                    let active = current == fileOpt
-                    Button {
-                        GSHaptics.select()
-                        textValues[idx] = active ? "" : fileOpt
-                    } label: {
-                        HStack(spacing: 4) {
-                            NexlyGlyph(name: active ? "circle-check" : "file", size: 12, color: active ? .white : accent)
-                            Text(fileOpt).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(active ? .white : Aero.text)
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
+    private func formUnsupportedRow(label: String, isRequired: Bool, type: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(isRequired ? "\(label) *" : label).font(.subheadline.weight(.medium)).foregroundStyle(Aero.text)
+            Text(type == "file" ? "Use the chat composer to attach a real file. This form cannot upload attachments." :
+                 "Verification codes are not supported in chat forms. Enter codes only in the service that requested them.")
+                .font(.caption).foregroundStyle(Aero.textSecondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .gsGlass(.cardLight, corner: 12)
+    }
+
+    private func fieldValue(idx: Int, f: [String: Any]) -> String {
+        let type = str(f, "type").lowercased()
+        let opts = extractFieldOptions(f)
+        if ["file", "otp"].contains(type) { return "" }
+        if type == "checkbox" && !opts.isEmpty {
+            return multiValues[idx, default: []].sorted().joined(separator: ", ")
+        }
+        if ["switch", "toggle", "checkbox", "boolean"].contains(type) {
+            return (boolValues[idx] ?? ((f["value"] as? Bool) ?? false)) ? "Yes" : "No"
+        }
+        if type == "rating" {
+            let value = ratingValue(idx: idx, f: f)
+            return value > 0 ? String(value) : ""
+        }
+        if ["slider", "range", "number"].contains(type) {
+            return String(numericValue(idx: idx, f: f)) + str(f, "unit")
+        }
+        if ["select", "dropdown", "radio", "segmented"].contains(type) || !opts.isEmpty {
+            return choiceValue(idx: idx, f: f, opts: opts)
+        }
+        return (textValues[idx] ?? str(f, "value", "default")).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     @ViewBuilder
     private func formSubmitButton(fields: [[String: Any]]) -> some View {
+        let summary = fields.enumerated().map { idx, f in
+            let label = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
+            let value = fieldValue(idx: idx, f: f)
+            return "\(label): \(value.isEmpty ? "—" : value)"
+        }.joined(separator: "\n")
+        let missing = fields.enumerated().compactMap { idx, f -> String? in
+            guard (f["required"] as? Bool) == true, fieldValue(idx: idx, f: f).isEmpty else { return nil }
+            return NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
+        }
+        let blocked = fields.contains { f in
+            (f["required"] as? Bool) == true && ["file", "otp"].contains(str(f, "type").lowercased())
+        }
+        let alreadySent = submittedSummary == summary
+        if blocked {
+            Text("Required file or verification fields must be completed outside this form.")
+                .font(.caption).foregroundStyle(Aero.textSecondary)
+        }
+        if widgetAction == nil {
+            Text("Sending is unavailable in this view.").font(.caption).foregroundStyle(Aero.textSecondary)
+        }
         Button {
-            GSHaptics.select()
-            var missingLabels: [String] = []
-            for (idx, f) in fields.prefix(10).enumerated() {
-                guard (f["required"] as? Bool) == true else { continue }
-                let lbl = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
-                let fType = str(f, "type").lowercased()
-                let opts = extractFieldOptions(f)
-                if fType == "checkbox" && !opts.isEmpty {
-                    if multiValues[idx, default: []].isEmpty { missingLabels.append(lbl) }
-                } else if !["switch", "toggle", "checkbox", "boolean", "slider", "range", "number", "select", "dropdown", "radio", "segmented"].contains(fType) && opts.isEmpty {
-                    let v = (textValues[idx] ?? str(f, "value", "default")).trimmingCharacters(in: .whitespacesAndNewlines)
-                    if v.isEmpty { missingLabels.append(lbl) }
-                }
-            }
-            if !missingLabels.isEmpty {
-                errorMsg = "Required: \(missingLabels.joined(separator: ", "))"
-                submitted = false
+            guard let widgetAction else { return }
+            if !missing.isEmpty {
+                errorMsg = "Required: \(missing.joined(separator: ", "))"
                 return
             }
             errorMsg = ""
-            submitted = true
-            let summary = fields.prefix(10).enumerated().map { idx, f in
-                let lbl = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
-                let fType = str(f, "type").lowercased()
-                let opts = extractFieldOptions(f)
-                if fType == "checkbox" && !opts.isEmpty {
-                    return "\(lbl): \(multiValues[idx, default: []].sorted().joined(separator: ", "))"
-                } else if ["switch", "toggle", "checkbox", "boolean"].contains(fType) {
-                    return "\(lbl): \((boolValues[idx] ?? ((f["value"] as? Bool) ?? false)) ? "Yes" : "No")"
-                } else if ["slider", "range", "number", "rating"].contains(fType) {
-                    let cur = numValues[idx] ?? dbl(f, "value", "default", fallback: dbl(f, "min", fallback: 0))
-                    return String(format: "%@: %.1f", lbl, cur)
-                } else {
-                    let defChoice = str(f, "value", "default").ifEmptyIOS(opts.first ?? "")
-                    return "\(lbl): \(textValues[idx] ?? defChoice)"
-                }
-            }.joined(separator: ", ")
-            if !summary.isEmpty {
-                widgetAction?(summary)
-            }
+            GSHaptics.select()
+            widgetAction(summary)
+            submittedSummary = summary
         } label: {
-            HStack(spacing: 5) {
-                if submitted {
-                    NexlyGlyph(name: "circle-check", size: 12, color: .white)
-                }
-                Text(submitted ? "Submitted" : (str(obj, "submitLabel").isEmpty ? "Submit" : str(obj, "submitLabel")))
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(accent, in: Capsule())
+            Label(alreadySent ? "Sent to chat" : (str(obj, "submitLabel").ifEmptyIOS("Submit")),
+                  systemImage: alreadySent ? "checkmark" : "arrow.up")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Aero.onAccent)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(Aero.accent))
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
+        .disabled(blocked || alreadySent || widgetAction == nil || fields.isEmpty)
     }
 }
 
