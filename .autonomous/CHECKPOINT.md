@@ -30,3 +30,11 @@
 - Table pagination now uses previous/next plus first/last and rows-per-page controls instead of rendering all page numbers in a cramped footer. Code cards preserve the dark editor palette; misleading partial inferred series are omitted rather than silently misplotted.
 - Next: audit native widget controls and rich media cards, including theme-aware surfaces, data fidelity, interactive state recovery, and action availability. Inspect actual main before edits, retain existing functional contracts and artwork, and make bounded focused commits.
 - User requested development/design rather than test-only work. No build, runtime, or device visual verification performed during this round; full native cleanup remains incomplete. No web or CI files edited. Prior overnight schedule is not evidence of continuous execution.
+
+## Native widget and media continuation — 2026-12-02
+
+- Latest native source head: 7681cb41988a53ea00a10df3e44ad4f3657feeb0.
+- Completed: 6120ff6 native action widgets with real copy/open/prompt behavior, disabled unsupported handlers, HTTP(S) destination validation, accessible panel controls; 99603e4 Android media source glass, removal of unsupported trust labels, correct inline media selection, bounded HTTPS image downloads and longest-edge decoding; 7681cb4 iOS native media cards with real remote images and actionable web links, no inferred trust badges.
+- Next: fix remaining native widget controls (form, calculator, checklist, panel, table) and investigate generic placeholder behavior, media playback, image caching parity, dark/high-contrast surfaces and adaptive layouts. Preserve real state and existing native architecture. Inspect current head and source before editing; do not repeat completed work. Use guarded commits and respect root AGENTS.md.
+- Scope: Android/iOS only, no web or CI modifications, no test-only work. Builds and device verification not executed. No claim of full completion.
+- User authorized five additional hours of continuation on December 2; independent hourly sessions scheduled for 13:00–17:00 Asia/Dhaka, with no new edits after 17:05. Do not schedule further sessions or treat scheduling as proof of execution.
