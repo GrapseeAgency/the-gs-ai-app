@@ -7,18 +7,10 @@ import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import android.webkit.RenderProcessGoneDetail
-import android.webkit.WebResourceError
-import androidx.compose.runtime.key
-import androidx.compose.runtime.DisposableEffect
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,25 +76,19 @@ private val BRIDGE_SCRIPT = """
 (function(){
   if(window.__gsNativeHeightBridge)return;
   window.__gsNativeHeightBridge=true;
-  var last=0,pending=false;
-  function measure(){
-    pending=false;
+  function h(){
     var b=document.body,d=document.documentElement;
-    if(!b||!d)return;
-    var attr=parseFloat(b.getAttribute('data-gs-height'));
-    var v=Math.max(b.scrollHeight||0,b.getBoundingClientRect().height||0);
-    if(Number.isFinite(attr)&&attr>0)v=Math.max(v,attr);
-    if(d.scrollHeight>window.innerHeight+2)v=Math.max(v,d.scrollHeight);
+    var attr=b&&b.getAttribute&&b.getAttribute('data-gs-height');
+    if(attr&&parseInt(attr)>0){GsHost.setHeight(parseInt(attr));return;}
+    var v=Math.max(b?(b.scrollHeight||b.offsetHeight):0,d?d.scrollHeight:0);
     var svg=document.querySelector('svg');
     if(svg){var r=svg.getBoundingClientRect();if(r.height>0&&r.bottom>v)v=r.bottom;}
-    if(v>0&&Math.abs(Math.ceil(v)-last)>=2){
-      last=Math.ceil(v);
-      window.__gsReportedHeight=last;
-      try{GsHost.setHeight(Math.ceil(v));window.__gsNativeBridgeReceived=last;window.__gsHeightBridgeError=null;}
+    if(v>0){
+      window.__gsReportedHeight=Math.ceil(v);
+      try{GsHost.setHeight(Math.ceil(v));window.__gsHeightBridgeError=null;}
       catch(error){window.__gsHeightBridgeError=String(error);throw error;}
     }
   }
-  function h(){if(!pending){pending=true;setTimeout(function(){requestAnimationFrame(measure);},80);}}
   document.addEventListener('submit',function(e){e.preventDefault();},true);
   document.addEventListener('click',function(e){
     var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
@@ -111,11 +97,7 @@ private val BRIDGE_SCRIPT = """
   h();
   window.addEventListener('load',h);
   window.addEventListener('resize',h);
-  document.addEventListener('input',h,true);
-  document.addEventListener('load',h,true);
-  if(window.MutationObserver){new MutationObserver(h).observe(document.body||document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true});}
-  if(window.ResizeObserver){var observer=new ResizeObserver(h);if(document.body)observer.observe(document.body);observer.observe(document.documentElement);}
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(h);
+  if(window.ResizeObserver){new ResizeObserver(h).observe(document.body||document.documentElement);}
   setTimeout(h,300);setTimeout(h,900);setTimeout(h,2500);
 })();
 """.trimIndent()
@@ -193,12 +175,8 @@ private fun htmlCss(t: DocTokens): String {
 --gs-radius:14px;--gs-space:8px;--gs-font:Roboto,system-ui,-apple-system,sans-serif}
 html,body{margin:0;padding:0;background:transparent}
 body{padding:10px 12px;color:var(--gs-text);font-family:var(--gs-font);font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
-*{box-sizing:border-box}
-html,body{min-width:0;overflow-wrap:anywhere}
-img,video,svg{max-width:100%;height:auto}
-canvas,table{max-width:100%}
-pre{max-width:100%;overflow-x:auto}
-input,select,textarea,button{max-width:100%}
+*{box-sizing:border-box;max-width:100%}
+img,video,canvas,svg,table{max-width:100%;height:auto}
 iframe{max-width:100%;border:0}
 a{color:var(--gs-accent)}
 h1,h2,h3{margin:.4em 0}
@@ -227,17 +205,11 @@ fun HtmlBlockView(block: Block.HtmlBlock, streaming: Boolean) {
         }
         return
     }
-    val request = Triple(block.mode, block.code, tokens)
-    val result by produceState<Pair<Triple<String, String, DocTokens>, String?>?>(null, request) {
-        val document = if (block.code.length > MAX_DOC_CHARS) null
-            else withContext(Dispatchers.Default) { buildDocument(block.mode, block.code, tokens) }
-        value = request to document
+    val doc by produceState<String?>(null, block.mode, block.code, tokens) {
+        value = if (block.code.length > MAX_DOC_CHARS) null
+        else withContext(Dispatchers.IO) { buildDocument(block.mode, block.code, tokens) }
     }
-    if (result?.first != request) {
-        HarnessSkeleton(block.mode)
-        return
-    }
-    val built = result?.second
+    val built = doc
     if (built == null) {
         // Honest degradation: an over-cap or unbuildable document shows as code.
         CodeBlockCard(language = block.mode, code = block.code, open = block.open,
@@ -253,20 +225,12 @@ fun HtmlBlockView(block: Block.HtmlBlock, streaming: Boolean) {
 @Composable
 internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     val context = LocalContext.current
-    val prepared by produceState<Pair<String, String?>?>(null, context, doc) {
-        val protected = withContext(Dispatchers.IO) {
-            runCatching {
-                val policy = context.assets.open("emoji-dom-policy.json").bufferedReader().use { it.readText() }
-                withDOMDisplayPolicyAndroid(doc, org.json.JSONObject(policy).getString("script"))
-            }.getOrNull()
-        }
-        value = doc to protected
+    val protectedDoc = remember(context, doc) {
+        runCatching {
+            val policy = context.assets.open("emoji-dom-policy.json").bufferedReader().use { it.readText() }
+            withDOMDisplayPolicyAndroid(doc, org.json.JSONObject(policy).getString("script"))
+        }.getOrNull()
     }
-    if (prepared?.first != doc) {
-        HarnessSkeleton("html")
-        return
-    }
-    val protectedDoc = prepared?.second
     if (protectedDoc == null) {
         Text("Interactive preview unavailable: display policy could not be loaded.")
         return
@@ -274,61 +238,45 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     // DOM scrollHeight is CSS pixels (device-independent with our viewport),
     // NOT physical screen pixels. Dividing by Android density clips the app.
     var heightCss by remember(doc) { mutableStateOf(0) }
-    var expanded by remember(doc) { mutableStateOf(false) }
-    var failed by remember(doc, fileBase) { mutableStateOf(false) }
-    var attempt by remember(doc, fileBase) { mutableStateOf(0) }
-    val textZoom = (LocalDensity.current.fontScale * 100).toInt().coerceIn(80, 200)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val viewportWidth = if (constraints.hasBoundedWidth) maxWidth else 320.dp
-    val physicalCap = with(LocalDensity.current) { 4096.toDp() }
-    val inlineCap = (viewportWidth * 1.8f).coerceIn(320.dp, 760.dp).coerceAtMost(physicalCap)
-    val expandedCap = (viewportWidth * 4f).coerceIn(600.dp, 2400.dp).coerceAtMost(physicalCap)
-    val measured = if (heightCss <= 0) DEFAULT_HEIGHT_DP.dp else heightCss.coerceIn(120, 6000).dp
-    val heightDp = minOf(measured, if (expanded) expandedCap else inlineCap)
-    Column(Modifier.fillMaxWidth()) {
-    if (measured > inlineCap || expanded) TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(if (expanded) "Compact preview" else "Expand preview")
-    }
-    if (failed) {
-        Text("The visualization renderer stopped. Retry to reopen the preview.",
-            style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = { heightCss = 0; attempt++; failed = false },
-            modifier = Modifier.heightIn(min = 48.dp)) { Text("Retry visualization") }
-    } else key(protectedDoc, fileBase, attempt) {
-        // A document owns its WebView and its bridge. A late callback from
-        // an obsolete document cannot mutate the next document's layout.
-        val lifetime = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
-        DisposableEffect(Unit) { onDispose { lifetime.set(false) } }
-        AndroidView(
-            factory = { ctx ->
-                createHarnessWebView(ctx, serveAssets = fileBase,
-                    onFailure = { if (lifetime.get()) failed = true },
-                    onHeight = { h ->
-                        if (lifetime.get() && h > 0 && kotlin.math.abs(heightCss - h) >= 2) heightCss = h
-                    }).apply {
-                    settings.textZoom = textZoom
-                    loadDataWithBaseURL("https://gsai.local/", protectedDoc, "text/html", "utf-8", null)
-                }
-            },
-            onReset = null,
-            onRelease = { view -> lifetime.set(false); view.releasePreview() },
-            update = { view ->
-                if (!view.rendererGone && view.settings.textZoom != textZoom) view.settings.textZoom = textZoom
-            },
-            modifier = Modifier.fillMaxWidth().height(heightDp)
-        )
-    }
-    }
-    }
+    val heightDp = if (heightCss <= 0) DEFAULT_HEIGHT_DP.dp else heightCss.coerceIn(120, 2400).dp
+    // AndroidView may reuse its native View when doc changes. Its factory's
+    // callback must write the CURRENT document's state, not a captured old one.
+    val reportHeight by rememberUpdatedState<(Int) -> Unit> { h -> heightCss = h }
+    AndroidView(
+        factory = { ctx ->
+            lateinit var web: WebView
+            web = createHarnessWebView(ctx, serveAssets = fileBase) { h ->
+                reportHeight(h)
+                web.evaluateJavascript("window.__gsNativeBridgeReceived=$h;window.__gsNativeMeasuredHeight=" + web.height, null)
+            }
+            web
+        },
+        onReset = null,
+        onRelease = { view ->
+            view.stopLoading()
+            view.removeJavascriptInterface("GsHost")
+            view.loadUrl("about:blank")
+            view.destroy()
+        },
+        update = { view ->
+            view.evaluateJavascript("window.__gsComposeHeight=" + heightCss + ";window.__gsNativeMeasuredHeight=" + view.height, null)
+            if (view.tag != protectedDoc) {
+                view.tag = protectedDoc
+                // Always an https origin: map/mermaid assets are intercepted
+                // from the APK, while remote calls (OSRM routing) stay a normal
+                // CORS request instead of a blocked file:// one.
+                view.loadDataWithBaseURL("https://gsai.local/", protectedDoc, "text/html", "utf-8", null)
+            }
+        },
+        modifier = Modifier.fillMaxWidth().height(heightDp)
+    )
 }
 
 /** Install before model scripts without rewriting their executable source. */
 internal fun withDOMDisplayPolicyAndroid(doc: String, policy: String): String {
     val head = Regex("<head(?:\\s[^>]*)?>", RegexOption.IGNORE_CASE)
     val match = head.find(doc)
-    val hasViewport = Regex("""<meta\b[^>]*\bname\s*=\s*["']?viewport\b""", RegexOption.IGNORE_CASE).containsMatchIn(doc)
-    val viewport = if (hasViewport) "" else "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-    val injection = "$viewport<script>$policy</script>"
+    val injection = "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><script>$policy</script>"
     return if (match != null) doc.replaceRange(match.range.last + 1, match.range.last + 1, injection)
     else injection + doc
 }
@@ -581,7 +529,7 @@ private fun buildMapDoc(code: String, textHex: String, accentHex: String): Strin
 <script src="leaflet.js"></script>
 <style>
 html,body{margin:0;background:transparent;color:$textHex;font-family:Roboto,system-ui,sans-serif}
-#map{width:100%;height:clamp(160px,75vw,${height}px);border-radius:12px}
+#map{width:100%;height:${height}px;border-radius:12px}
 .leaflet-popup-content{color:#222;font-size:13px}
 h3{margin:2px 0 8px;font-size:15px}
 .cards{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;-webkit-overflow-scrolling:touch}
@@ -672,9 +620,6 @@ function fitAll(){
 if(STOPS.length>=2){STOPS.forEach(function(s,i){addPin({lat:s.lat,lng:s.lng,label:s.label||('Stop '+(i+1)),detail:s.detail});});}
 if(ROUTE.length>=2){L.polyline(ROUTE,{color:ACCENT,weight:4,dashArray:'6 6'}).addTo(map);}
 fitAll();
-function resizeMap(){map.invalidateSize({pan:false,debounceMoveend:true});}
-if(window.ResizeObserver)new ResizeObserver(resizeMap).observe(document.getElementById('map'));
-window.addEventListener('resize',resizeMap);setTimeout(resizeMap,200);
 drawPins();
 map.on('zoomend',function(){if(CLUSTER)drawPins();});
 buildCards();
@@ -740,7 +685,7 @@ private fun buildCompareMapDoc(
 <style>
 html,body{margin:0;background:transparent;color:$textHex;font-family:Roboto,system-ui,sans-serif}
 h3{margin:2px 0 8px;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .mp{width:100%;height:${h}px;border-radius:12px}
 .cap{font-size:11.5px;opacity:.75;padding:4px 2px 0;font-weight:500}
 .leaflet-popup-content{color:#222;font-size:13px}
@@ -760,9 +705,7 @@ function initPanel(id,center,zoom,pins,route){
   var pts=pins.map(function(p){return [p.lat,p.lng];}).concat(route);
   if(center){map.setView(center,zoom);}
   else if(pts.length){try{map.fitBounds(L.latLngBounds(pts).pad(.15));}catch(e){}}
-  function resized(){map.invalidateSize({pan:false,debounceMoveend:true});}
-  if(window.ResizeObserver)new ResizeObserver(resized).observe(document.getElementById(id));
-  window.addEventListener('resize',resized);setTimeout(resized,250);
+  setTimeout(function(){map.invalidateSize();},250);
 }
 $initJs
 </script>
@@ -780,7 +723,7 @@ private fun buildMermaidDoc(source: String, textHex: String, accentHex: String):
     <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
     <script src="mermaid.min.js"></script>
     <style>html,body{margin:0;background:transparent;color:$textHex;font-family:Roboto,system-ui,sans-serif}
-    .mermaid{background:transparent;overflow-x:auto;min-width:0}.mermaid svg{display:block;max-width:100%;height:auto}</style></head><body>
+    .mermaid{background:transparent}</style></head><body>
     <div class="mermaid">$escaped</div>
     <script>
     mermaid.initialize({startOnLog:false,startOnLoad:true,theme:'base',securityLevel:'strict',
@@ -930,61 +873,22 @@ fun CodeSandboxView(code: String, language: String, title: String = "") {
 
 internal class HeightBridge(val onHeight: (Int) -> Unit) {
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
-    private val latest = java.util.concurrent.atomic.AtomicInteger(0)
-    private val scheduled = java.util.concurrent.atomic.AtomicBoolean(false)
-    private var delivered = 0
 
     @JavascriptInterface
     fun setHeight(px: Int) {
-        if (px <= 0) return
-        latest.set(px.coerceAtMost(6000))
-        enqueue()
-    }
-
-    // Even if an authored document calls the bridge directly on every
-    // animation frame, it cannot enqueue an unbounded stream of UI work.
-    private fun enqueue() {
-        if (!scheduled.compareAndSet(false, true)) return
-        main.postDelayed({
-            val next = latest.get()
-            if (kotlin.math.abs(next - delivered) >= 2) {
-                delivered = next
-                onHeight(next)
-            }
-            scheduled.set(false)
-            if (kotlin.math.abs(latest.get() - delivered) >= 2) enqueue()
-        }, 80L)
-    }
-}
-
-/** A terminated WebView cannot be reused. Disposal avoids invoking its dead
- * renderer, and is idempotent even if Compose releases after termination. */
-internal class RecoverablePreviewWebView(context: Context) : WebView(context) {
-    var rendererGone = false
-        private set
-    private var released = false
-
-    fun markRendererGone() { rendererGone = true }
-
-    fun releasePreview() {
-        if (released) return
-        released = true
-        if (!rendererGone) {
-            stopLoading()
-            removeJavascriptInterface("GsHost")
-        }
-        (parent as? android.view.ViewGroup)?.removeView(this)
-        destroy()
+        val v = if (px < 0) 0 else px.coerceAtMost(6000)
+        // JavascriptInterface invokes on WebView's bridge thread, not the UI
+        // thread. Publish layout changes through the main Compose snapshot.
+        main.post { onHeight(v) }
     }
 }
 
 private fun createHarnessWebView(
     context: Context,
     serveAssets: Boolean,
-    onFailure: () -> Unit,
     onHeight: (Int) -> Unit
-): RecoverablePreviewWebView =
-    RecoverablePreviewWebView(context).apply {
+): WebView =
+    WebView(context).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = false
         settings.allowFileAccess = false
@@ -995,29 +899,19 @@ private fun createHarnessWebView(
         settings.setSupportZoom(false)
         settings.textZoom = 100
         settings.useWideViewPort = true
-        settings.loadWithOverviewMode = false
+        settings.loadWithOverviewMode = true
         setBackgroundColor(Color.Transparent.toArgb())
         overScrollMode = View.OVER_SCROLL_NEVER
-        isVerticalScrollBarEnabled = true
-        isHorizontalScrollBarEnabled = true
+        isVerticalScrollBarEnabled = false
+        isHorizontalScrollBarEnabled = false
         addJavascriptInterface(HeightBridge(onHeight), "GsHost")
         webViewClient = object : WebViewClient() {
-            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                (view as? RecoverablePreviewWebView)?.markRendererGone()
-                onFailure()
-                return true
-            }
-
-            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) onFailure()
-            }
-
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 // Trusted presentation code, not source rewriting. Direct
                 // Worker/terminal documents need this too, not just HTML built
                 // by buildDocument. The bridge is idempotent and observes growth.
-                if ((view as? RecoverablePreviewWebView)?.rendererGone != true) view.evaluateJavascript(BRIDGE_SCRIPT, null)
+                view.evaluateJavascript(BRIDGE_SCRIPT, null)
             }
 
             override fun shouldInterceptRequest(

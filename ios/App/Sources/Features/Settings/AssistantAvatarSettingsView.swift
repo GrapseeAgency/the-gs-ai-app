@@ -6,10 +6,7 @@ struct AssistantAvatarSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = SettingsStore.shared
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 250 : 120), spacing: 12)]
-    }
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     private var selectedStyle: AssistantAvatarStyle {
         AssistantAvatarStyle.fromStoredValue(settings.assistantAvatar)
@@ -47,13 +44,15 @@ struct AssistantAvatarSettingsView: View {
             GSHaptics.select()
         } label: {
             VStack(spacing: 8) {
-                GsNativeBotAvatar(style: style, size: 72, animate: isSelected)
-                    .accessibilityHidden(true)
+                BotAvatar(
+                    type: style.botAvatarType,
+                    state: .default,
+                    size: 72,
+                    interactive: false
+                )
                 Text(style.title)
                     .font(Aero.label())
                     .foregroundStyle(Aero.text)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                 Label(
                     isSelected ? "Selected" : "Tap to select",
                     systemImage: isSelected ? "checkmark.circle.fill" : "circle"
@@ -63,10 +62,11 @@ struct AssistantAvatarSettingsView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 138)
             .padding(10)
-            .gsGlass(.compactControl, corner: 18)
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(isSelected ? Aero.accentStrong : .clear, lineWidth: 2))
-            .contentShape(RoundedRectangle(cornerRadius: 18))
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(isSelected ? Aero.accent.opacity(0.12) : Aero.container)
+            )
+            .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 18, style: .continuous), fallback: isSelected ? Aero.accent : Aero.outline, preserveBorder: isSelected, fallbackWidth: isSelected ? 1.5 : 1)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel("\(style.title) bot avatar")

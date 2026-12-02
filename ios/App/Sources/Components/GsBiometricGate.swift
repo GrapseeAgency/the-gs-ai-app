@@ -58,23 +58,13 @@ struct GsBiometricGate<Content: View>: View {
     private var lockScreen: some View {
         ZStack {
             GsSettingsBackdrop().allowsHitTesting(false)
-            ViewThatFits(in: .vertical) {
-                lockContents.fixedSize(horizontal: false, vertical: true)
-                ScrollView { lockContents }
-            }
-            .frame(maxWidth: 480)
-        }
-    }
-
-    private var lockContents: some View {
-        VStack(spacing: 10) {
+            VStack(spacing: 10) {
                 NexlyGlyph(name: "fingerprint", size: 42, color: ExplorePalette.peachDeep)
                     .frame(width: 66, height: 66)
                     .background(Circle().fill(.white.opacity(0.55)))
                 Text("Nexly is locked")
                     .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
-                    .multilineTextAlignment(.center)
                 Text("Confirm your fingerprint or face to continue.")
                     .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
@@ -92,9 +82,7 @@ struct GsBiometricGate<Content: View>: View {
                     Text("Try again")
                         .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .caption))
                         .foregroundStyle(ExplorePalette.peachDeep)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        .padding(8)
                 }
                 .buttonStyle(.plain)
                 // The only escape a locked shell can offer without lying: turn
@@ -106,15 +94,12 @@ struct GsBiometricGate<Content: View>: View {
                     Text("Turn off app lock")
                         .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        .padding(8)
                 }
                 .buttonStyle(.plain)
             }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 20)
-        .frame(maxWidth: .infinity)
+            .padding(32)
+        }
     }
 
     // MARK: Real evaluation

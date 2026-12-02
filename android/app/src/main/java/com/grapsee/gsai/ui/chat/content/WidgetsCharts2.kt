@@ -65,7 +65,7 @@ private fun boxStats(values: List<Float>): BoxStats? {
 }
 
 private fun categoryLabels(w: ChartWidget, count: Int): List<String> =
-    List(count) { index -> w.labels.getOrNull(index) ?: "S${index + 1}" }
+    if (w.labels.size >= count) w.labels else (0 until count).map { "S${it + 1}" }
 
 // --- grouped bar -------------------------------------------------------------
 
@@ -145,11 +145,9 @@ internal fun GroupedBarChart(w: ChartWidget) {
         }
     }
     ChartInspectBar(probe, w.unit, "Tap a bar to inspect", colors.firstOrNull() ?: GsTheme.colors.accent)
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        val visible = chartAxisLabelIndicesAndroid(labels.size).toSet()
-        labels.forEachIndexed { index, label ->
-            Text(if (index in visible) label else "", style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary,
-                modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        labels.take(8).forEach {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary)
         }
     }
     SeriesLegend(w)
@@ -246,7 +244,7 @@ internal fun HeatmapChart(w: ChartWidget, diverging: Boolean = false) {
     val span = (vmax - vmin).takeIf { it > 0f } ?: 1f
     Canvas(
         Modifier.fillMaxWidth()
-            .height(maxOf(160, rows.size.coerceAtMost(100) * 32).dp)
+            .height(if (rows.size > 6) 220.dp else 160.dp)
             .padding(top = 8.dp)
             .pointerInput(rows, cols) {
                 detectTapGestures { tap ->
@@ -535,7 +533,7 @@ internal fun GanttChart(w: ChartWidget) {
     val labels = categoryLabels(w, tasks.size)
     val probe = rememberChartProbe()
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        tasks.forEachIndexed { i, pair ->
+        tasks.take(12).forEachIndexed { i, pair ->
             val start = pair.first.coerceAtLeast(0f)
             val end = pair.second.coerceAtLeast(start)
             val left = (start / maxEnd).coerceIn(0f, 0.98f)

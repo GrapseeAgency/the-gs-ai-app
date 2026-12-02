@@ -22,10 +22,7 @@ struct ProfilePersonalizationView: View {
     @ObservedObject private var onboarding = OnboardingProfileStore.shared
     @Environment(\.dismiss) private var dismiss
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private var chipColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 190 : 104), spacing: Aero.Spacing.xs)]
-    }
+    private let chipColumns = [GridItem(.adaptive(minimum: 104), spacing: Aero.Spacing.xs)]
 
     var body: some View {
         GsSheetPage(
@@ -42,7 +39,7 @@ struct ProfilePersonalizationView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("I'm mostly here for")
-                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 LazyVGrid(columns: chipColumns, alignment: .leading, spacing: Aero.Spacing.xs) {
                     ForEach(OnboardingView.interestOptions, id: \.self) { topic in
@@ -56,9 +53,9 @@ struct ProfilePersonalizationView: View {
                 }
                 if onboarding.interests.isEmpty {
                     Text("With nothing picked, Home leads with the six starting tools rather than a guess.")
-                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                         .lineSpacing(3)
-                        .foregroundStyle(Aero.textSecondary)
+                        .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -92,35 +89,35 @@ struct ProfilePersonalizationView: View {
                             GsWellTile(glyph: option.variant.glyph, tone: option.variant.tone, size: 28)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(option.title)
-                                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
+                                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
                                     .foregroundStyle(Aero.text)
                                 Text(option.caption)
-                                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
-                                    .foregroundStyle(Aero.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                    .foregroundStyle(Aero.textTertiary)
+                                    .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
                             Spacer(minLength: 6)
                             // A lit ring when pinned, an empty one when not —
                             // the same language the wizard's rows use.
                             ZStack {
+                                Circle()
+                                    .strokeBorder(
+                                        onboarding.capabilities.contains(option.title)
+                                            ? Aero.accentStrong : Aero.outline,
+                                        lineWidth: onboarding.capabilities.contains(option.title) ? 0 : 1)
                                 if onboarding.capabilities.contains(option.title) {
-                                    Circle().fill(Aero.accent)
-                                    NexlyGlyph(name: "check", size: 17, color: Aero.onAccent)
-                                } else {
-                                    Color.clear.gsCapsuleGlass(.inlineLabel)
-                                    Circle().strokeBorder(Aero.outline, lineWidth: 1)
+                                    Circle().fill(Aero.accentStrong)
+                                    NexlyGlyph(name: "check", size: 10, color: .white)
                                 }
                             }
-                            .frame(width: 26, height: 26)
-                            .accessibilityHidden(true)
+                            .frame(width: 18, height: 18)
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .contentShape(Rectangle())
+                        .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(KineticPressStyle())
+                    .buttonStyle(.plain)
                     .accessibilityLabel("\(option.title): \(option.caption)")
                     .accessibilityAddTraits(
                         onboarding.capabilities.contains(option.title) ? [.isSelected] : [])
@@ -130,9 +127,9 @@ struct ProfilePersonalizationView: View {
 
             Spacer().frame(height: 14)
             Text("These shape the first suggestions and the quick actions on Home. They are not a hidden instruction to the model, and they never override an answer.")
-                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                 .lineSpacing(3)
-                .foregroundStyle(Aero.textSecondary)
+                .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)
             Spacer().frame(height: 10)
         }

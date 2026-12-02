@@ -28,7 +28,6 @@ import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.data.liveupdate.LiveUpdater
 import com.grapsee.gsai.data.notifications.AppForeground
 import com.grapsee.gsai.ui.components.ReferenceBackdrop
-import com.grapsee.gsai.ui.components.FoldAwarePane
 import com.grapsee.gsai.ui.navigation.GsNavHost
 import com.grapsee.gsai.ui.navigation.GsRoutes
 import com.grapsee.gsai.ui.theme.GsMotion
@@ -128,12 +127,12 @@ class MainActivity : ComponentActivity() {
                         // The app lock lives here, above the nav host, so a
                         // locked install cannot route past it: every
                         // destination is inside this gate.
-                        FoldAwarePane(activity = this@MainActivity) {
-                            com.grapsee.gsai.ui.components.BiometricLockGate {
-                                // Keep the same navigation instance across fold
-                                // posture changes; only its layout bounds change.
-                                GsNavHost(navController = navController)
-                            }
+                        com.grapsee.gsai.ui.components.BiometricLockGate {
+                            // The first-run model consent is composed INSIDE the
+                            // nav host, where it can wait for the onboarding gate
+                            // to finish. Hosting it here painted the dialog over
+                            // the welcome pages.
+                            GsNavHost(navController = navController)
                         }
                     }
                 }

@@ -3,11 +3,6 @@ import SwiftUI
 struct TravelAgentView: View {
     let onBack: () -> Void
     let onSendToChat: (String) -> Void
-    @State private var brief = ""
-    @FocusState private var briefFocused: Bool
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ObservedObject private var settings = SettingsStore.shared
 
     /// The same four starting points Android offers, with the same prompts —
     /// the screen is reachable from Explore/Discover now, so its content has
@@ -49,21 +44,19 @@ struct TravelAgentView: View {
                         .foregroundStyle(Aero.textMuted)
                         .multilineTextAlignment(.center)
                 }
-                briefCard
                 chips
-                AeroCard {
+                AeroCard(action: { onSendToChat("Help me plan a thoughtful trip") }) {
                     HStack(spacing: Aero.Spacing.s) {
                         Image(systemName: "globe")
                             .foregroundStyle(Aero.accent)
-                            .font(.system(size: 20, weight: .medium))
-                            .frame(width: 44, height: 44)
-                            .gsCapsuleGlass(.compactControl)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(Aero.accentSoft))
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Plan your next escape").font(Aero.title()).foregroundStyle(Aero.text)
                             Text("Destinations, stays, routes, and beautiful details.").font(Aero.caption()).foregroundStyle(Aero.textMuted)
                         }
                         Spacer()
-                        Image(systemName: "sparkles").foregroundStyle(Aero.accentStrong).accessibilityHidden(true)
+                        Image(systemName: "chevron.right").foregroundStyle(Aero.textMuted)
                     }
                 }
                 AeroCard {
@@ -88,66 +81,39 @@ struct TravelAgentView: View {
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textMuted)
                     .padding(.horizontal, 6)
-
+                Spacer(minLength: 90)
+                Button { onSendToChat("Help me plan a thoughtful trip") } label: {
+                    HStack {
+                        Text("Ask me anything...").font(Aero.body()).foregroundStyle(Aero.textMuted)
+                        Spacer()
+                        Image(systemName: "arrow.up").foregroundStyle(Aero.onAccent).frame(width: 38, height: 38).background(Circle().fill(Aero.accent))
+                    }
+                    .padding(.horizontal, Aero.Spacing.m)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(Aero.surface))
+                    .overlay(Capsule().stroke(Aero.outline, lineWidth: 1))
+                    .aeroCardShadow()
+                }
+                .buttonStyle(KineticPressStyle())
             }
             .padding(.horizontal, Aero.Spacing.m)
             .padding(.top, Aero.Spacing.s)
             .padding(.bottom, Aero.Spacing.l)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(LinearGradient(colors: [
-            Color(red: 1, green: 0.70, blue: 0.43).opacity(settings.highContrast || contrast == .increased ? 0 : scheme == .dark ? 0.05 : 0.24),
-            Aero.background
-        ], startPoint: .topLeading, endPoint: .center).ignoresSafeArea())
+        .background(LinearGradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.24), Aero.background], startPoint: .topLeading, endPoint: .center).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
     }
 
     private var header: some View {
         HStack(spacing: Aero.Spacing.s) {
-            AeroIconButton(systemImage: "chevron.left", accessibilityLabel: "Back", action: onBack)
-            Text("Travel Agent").font(Aero.title()).foregroundStyle(Aero.text)
-            Spacer()
-            Image(systemName: "globe")
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(Aero.accentStrong)
-                .frame(width: 44, height: 44)
-                .gsCapsuleGlass(.compactControl)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var briefCard: some View {
-        AeroCard {
-            SectionHeader(title: "Start with a brief")
-            Text("Your trip")
-                .font(Aero.label())
-                .foregroundStyle(Aero.textSecondary)
-            TextField("e.g. Lisbon in April, four nights, two of us, medium budget",
-                      text: $brief, axis: .vertical)
-                .font(Aero.body())
-                .foregroundStyle(Aero.text)
-                .lineLimit(3...7)
-                .focused($briefFocused)
-                .padding(12)
-                .gsGlass(.sunken, corner: 16)
-                .accessibilityLabel("Your trip")
-            Button {
-                let prompt = brief.trimmingCharacters(in: .whitespacesAndNewlines)
-                briefFocused = false
-                onSendToChat(prompt.isEmpty
-                    ? "Help me plan a thoughtful trip. Ask me where, when, who's coming and the budget."
-                    : prompt)
-            } label: {
-                Label("Plan with GS", systemImage: "arrow.up")
-                    .font(Aero.label().weight(.semibold))
-                    .foregroundStyle(Aero.onAccent)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Aero.accent))
-                    .contentShape(RoundedRectangle(cornerRadius: 16))
+            Button(action: onBack) {
+                Image(systemName: "chevron.left").foregroundStyle(Aero.text).frame(width: 42, height: 42).background(Circle().fill(Aero.surface))
             }
             .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("Back")
+            Text("Travel Agent").font(Aero.title()).foregroundStyle(Aero.text)
+            Spacer()
+            Image(systemName: "globe").foregroundStyle(Aero.accent).frame(width: 42, height: 42).background(Circle().fill(Aero.accentSoft))
         }
     }
 
@@ -171,11 +137,9 @@ struct TravelAgentView: View {
     private func capability(_ glyph: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 9) {
             Image(systemName: glyph)
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(Aero.accentStrong)
-                .frame(width: 36, height: 36)
-                .gsGlass(.inlineLabel, corner: 11)
-                .accessibilityHidden(true)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Aero.accent)
+                .frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Aero.label()).foregroundStyle(Aero.text)
                 Text(detail).font(Aero.caption()).foregroundStyle(Aero.textMuted)
@@ -192,13 +156,7 @@ private struct AgentChip: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(Aero.label())
-                .foregroundStyle(Aero.text)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
-                .gsCapsuleGlass(.compactControl)
-                .contentShape(Capsule())
+            Label(title, systemImage: icon).font(Aero.label()).foregroundStyle(Aero.text).padding(.horizontal, 14).padding(.vertical, 10).background(Capsule().fill(Aero.surface))
         }.buttonStyle(KineticPressStyle())
     }
 }

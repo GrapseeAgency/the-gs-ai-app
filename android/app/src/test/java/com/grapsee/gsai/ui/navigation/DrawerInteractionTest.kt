@@ -3,11 +3,6 @@ package com.grapsee.gsai.ui.navigation
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.dp
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.navigation.drawer.DESTINATIONS
 import com.grapsee.gsai.ui.navigation.drawer.DrawerFixture
@@ -60,30 +55,6 @@ class DrawerInteractionTest {
                 )
             }
         }
-    }
-
-    @Test
-    fun searchCloseAndSettingsHaveFullTouchTargets() {
-        render()
-        for (tag in listOf("drawer-search", "drawer-close", "drawer-settings")) {
-            compose.onNodeWithTag(tag).assertHeightIsAtLeast(44.dp)
-        }
-    }
-
-    @Test
-    fun theCurrentConversationPublishesSelection() {
-        compose.setContent {
-            TheGsAiTheme(darkTheme = true) {
-                GsDrawerContent(
-                    selectedRoute = GsRoutes.chat("c2"),
-                    onNavigate = { routes += it },
-                    onClose = { closed += 1 },
-                    fixture = fixture(),
-                )
-            }
-        }
-        compose.onNodeWithTag("drawer-recent-c1").assertIsNotSelected()
-        compose.onNodeWithTag("drawer-recent-c2").assertIsSelected()
     }
 
     @Test

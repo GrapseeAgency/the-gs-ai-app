@@ -24,7 +24,7 @@ import com.grapsee.gsai.ui.theme.GsColors
 import com.grapsee.gsai.ui.theme.GsTheme
 
 /*
- * THE GLASS — one material, nine semantic roles.
+ * THE GLASS — one material, seven semantic roles.
  *
  * The reference is a photograph of light through blossom, seen through frosted
  * glass, and the material carries four optical cues at once. Only the first was
@@ -97,17 +97,8 @@ enum class GsGlassRole(
      */
     CardDim(fillAlpha = 0.565f, veilingAlpha = 0.05f, rimStrength = 0.20f, elevation = 10.dp),
 
-    /** Inline, non-interactive metadata. The body is glass, but casting
-     *  a 10dp card shadow from a 20dp tag makes a row of muddy blotches. */
-    InlineLabel(fillAlpha = 0.72f, veilingAlpha = 0.06f, rimStrength = 0.65f, elevation = 0.dp),
-
     /** Popovers and cards lifted above other content. */
     Elevated(fillAlpha = 1f, veilingAlpha = 0.08f, rimStrength = 0.75f, elevation = 16.dp),
-
-    /** Small standalone controls need a visible glass body, not the 16–20dp
-     * shadow of a floating panel. A stronger veil and a static reflected rim
-     * keep the disc readable on a busy or flat background at native scale. */
-    CompactControl(fillAlpha = 0.86f, veilingAlpha = 0.10f, rimStrength = 1f, elevation = 5.dp),
 
     /** Floating tab bars, tool clusters, the send affordance. Same glass as the
      *  cards, brightest rim and the most lift — it has to look like it hovers.
@@ -152,17 +143,13 @@ fun Modifier.gsGlass(
     metalEdge: Boolean? = null,
 ): Modifier {
     val colors = GsTheme.colors
-    val argentEnabled = metalEdge ?: (role != GsGlassRole.Modal &&
-        role != GsGlassRole.Elevated && role != GsGlassRole.InlineLabel)
+    val argentEnabled = metalEdge ?: (role != GsGlassRole.Modal && role != GsGlassRole.Elevated)
     val overlayRim = role == GsGlassRole.Modal && metalEdge == true
     val highContrast = com.grapsee.gsai.data.SettingsStore.highContrast
-    // High contrast applies to the whole native material system, not just
-    // the smallest buttons. Avoid blur/shadow work behind an opaque surface.
-    val shadowMod = if (role.elevation > 0.dp && !highContrast) {
+    val shadowMod = if (role.elevation > 0.dp) {
         this.shadow(
             elevation = role.elevation,
             shape = shape,
-            clip = false,
             ambientColor = colors.glassShadowAmbient,
             spotColor = colors.glassShadowSpot,
         )
@@ -173,18 +160,17 @@ fun Modifier.gsGlass(
     return shadowMod
         .clip(shape)
         .drawWithCache {
-            val opaqueSurface = highContrast
-            val fill = if (opaqueSurface) colors.raisedSurface.copy(alpha = 1f) else colors.glassSurface
-            val rim = if (opaqueSurface) colors.textPrimary.copy(alpha = 0.85f) else colors.glassHighlight
+            val fill = colors.glassSurface
+            val rim = colors.glassHighlight
 
             // 4. Interior luminance fall — lit at the top, deeper at the bottom.
             val body = Brush.verticalGradient(
                 0f to fill,
-                1f to fill.copy(alpha = if (opaqueSurface) 1f else fill.alpha * 0.82f),
+                1f to fill.copy(alpha = fill.alpha * 0.82f),
             )
             // 2. In-scatter as a broad soft wash rather than a flat tint, so the
             //    lift concentrates where the light enters and fades downward.
-            val veil = if (role.veilingAlpha > 0f && !opaqueSurface) {
+            val veil = if (role.veilingAlpha > 0f) {
                 Brush.verticalGradient(
                     0f to rim.copy(alpha = role.veilingAlpha),
                     0.62f to rim.copy(alpha = role.veilingAlpha * 0.25f),
@@ -201,11 +187,11 @@ fun Modifier.gsGlass(
             //    left corner; the old brush ran corner to corner through
             //    glassBorder, which is 11 L DARKER than the fill and so painted a
             //    shadow line along the one edge that carries the material.
-            val lean = (size.height * 0.075f).coerceAtMost(size.width * 0.49f)
-            val lit = if (opaqueSurface) rim.alpha else rim.alpha * role.rimStrength
+            val lean = size.height * 0.075f
+            val lit = rim.alpha * role.rimStrength
             val rimBrush = Brush.linearGradient(
                 0f to rim.copy(alpha = lit),
-                1f to rim.copy(alpha = if (opaqueSurface) lit else lit * RIM_FALL),
+                1f to rim.copy(alpha = lit * RIM_FALL),
                 start = Offset(size.width * 0.5f - lean, 0f),
                 end = Offset(size.width * 0.5f + lean, size.height),
             )
@@ -215,7 +201,7 @@ fun Modifier.gsGlass(
             // The surface is already clipped, so a path stroke loses its outer
             // half to the clip. Double the width to land on a true 1dp hairline.
             val rimWidth = 2.dp.toPx()
-            val fillAlpha = if (opaqueSurface) 1f else role.fillAlpha
+            val fillAlpha = role.fillAlpha
 
             onDrawBehind {
                 drawRect(body, alpha = fillAlpha)
@@ -229,9 +215,8 @@ fun Modifier.gsGlass(
         }
         .argentComponentRim(
             shape,
-            enabled = argentEnabled && !highContrast,
+            enabled = argentEnabled,
             overlay = overlayRim,
-            compact = role == GsGlassRole.CompactControl,
         )
 }
 
@@ -242,7 +227,7 @@ fun Modifier.gsGlassShadow(
     shape: Shape,
 ): Modifier {
     val colors = GsTheme.colors
-    return if (role.elevation <= 0.dp || com.grapsee.gsai.data.SettingsStore.highContrast) this else this.shadow(
+    return if (role.elevation <= 0.dp) this else this.shadow(
         elevation = role.elevation,
         shape = shape,
         ambientColor = colors.glassShadowAmbient,
@@ -317,10 +302,7 @@ fun FrostedBloom(
     modifier: Modifier = Modifier,
     radius: Dp = GsBlurTier.radius,
 ) {
-    if (com.grapsee.gsai.data.SettingsStore.highContrast ||
-        com.grapsee.gsai.data.SettingsStore.backgroundStyle == "Solid") {
-        Box(modifier = modifier.background(GsTheme.colors.appBackground))
-    } else if (GsBlurTier.realBlur) {
+    if (GsBlurTier.realBlur) {
         ReferenceBackdrop(modifier.blur(radius))
     } else {
         // API 26 tier (b9). There is no RenderEffect pass, so bake the frost the
@@ -356,7 +338,6 @@ fun GlassFrostedPanel(
     role: GsGlassRole = GsGlassRole.Modal,
     modifier: Modifier = Modifier,
     metalEdge: Boolean = false,
-    decorativeBackdrop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val realBlur = GsBlurTier.realBlur
@@ -366,16 +347,11 @@ fun GlassFrostedPanel(
         // the diffused edge is trimmed back to the glass shape. It fills
         // whatever size the glass content above gives the box.
         val frost = Modifier.matchParentSize().clip(shape)
-        if (com.grapsee.gsai.data.SettingsStore.highContrast ||
-            com.grapsee.gsai.data.SettingsStore.backgroundStyle == "Solid") {
-            Box(frost.background(GsTheme.colors.appBackground))
-        } else if (realBlur) {
-            ReferenceBackdrop(frost.blur(radius), showBlossom = decorativeBackdrop,
-                bokeh = decorativeBackdrop, showPearls = decorativeBackdrop)
+        if (realBlur) {
+            ReferenceBackdrop(frost.blur(radius))
         } else {
             // b9 baked frost: bloom, then the airlight veil, then the glass fill.
-            ReferenceBackdrop(frost, showBlossom = decorativeBackdrop,
-                bokeh = decorativeBackdrop, showPearls = decorativeBackdrop)
+            ReferenceBackdrop(frost)
             val colors = GsTheme.colors
             Box(
                 Modifier

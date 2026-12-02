@@ -271,16 +271,12 @@ enum ExplorePalette {
 /// pearls, the same rule Home obeys and Android's ExplorePage enforces.
 struct ExploreBackdrop: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
-        if settings.highContrast || contrast == .increased {
-            Aero.background.ignoresSafeArea()
-        } else if scheme == .dark {
+        if scheme == .dark {
             ZStack {
                 LinearGradient(
-                    colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.05), Aero.background],
+                    colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background],
                     startPoint: .topLeading, endPoint: .center
                 )
                 PearlBackdrop()
@@ -295,41 +291,26 @@ struct ExploreBackdrop: View {
     }
 }
 
-/// Keep bright reference artwork subordinate to the readable content surface.
-private struct ExploreHeroArtwork: View {
-    let name: String
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ObservedObject private var settings = SettingsStore.shared
-
-    var body: some View {
-        let highContrast = settings.highContrast || contrast == .increased
-        ZStack {
-            if !highContrast {
-                Image(name)
-                    .resizable()
-                    .scaledToFill()
-                    .opacity(scheme == .dark ? 0.30 : 1)
-                LinearGradient(stops: [
-                    .init(color: Aero.raisedSurface.opacity(0.96), location: 0),
-                    .init(color: Aero.raisedSurface.opacity(scheme == .dark ? 0.76 : 0.45), location: 0.65),
-                    .init(color: .clear, location: 1)
-                ], startPoint: .leading, endPoint: .trailing)
-            }
-        }
-        .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 private struct ExploreGlass: ViewModifier {
     var corner: CGFloat
     var elevation: CGFloat = 12
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content.gsGlass(elevation <= 8 ? .compactControl : elevation >= 14 ? .elevated : .cardLight,
-                        corner: corner)
+        // Dark keeps the warm glass, lifted one notch of alpha — the exact
+        // numbers Android's exploreGlass carries (b10 parity).
+        let dark = scheme == .dark
+        content
+            .shadow(
+                color: Color(red: 0.886, green: 0.612, blue: 0.486).opacity(0.33),
+                radius: elevation, x: 0, y: elevation * 0.5
+            )
+            .background(
+                RoundedRectangle(cornerRadius: corner)
+                    .fill(ExplorePalette.glassFill(dark: dark))
+            )
+            .gsArgentComponentBorder(RoundedRectangle(cornerRadius: corner), fallback: Color.white.opacity(dark ? 0.30 : 0.95))
+            .clipShape(RoundedRectangle(cornerRadius: corner))
     }
 }
 
@@ -431,34 +412,8 @@ private func exploreGlyph(name: String, size: CGFloat, tint: Color) -> some View
     }
 }
 
-/// Shared tool artwork for Explore, Discover, collections and tool details.
-struct ExploreToolWell: View {
-    let tool: ExploreTool
-    var diameter: CGFloat = 36
-    var corner: CGFloat? = nil
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ObservedObject private var settings = SettingsStore.shared
-
-    var body: some View {
-        let highContrast = settings.highContrast || contrast == .increased
-        let dark = scheme == .dark
-        let ink = highContrast ? Aero.text : dark ? tool.bg : tool.filledTile ? Aero.text : tool.fg
-        let radius = corner ?? diameter / 2
-        let wash = highContrast ? Color.clear :
-            (dark || tool.filledTile ? tool.fg : tool.bg).opacity(dark ? 0.16 : 0.24)
-        ZStack {
-            if tool.glyph == "player-play" {
-                PlayTriangle().fill(ink).frame(width: diameter * 0.52, height: diameter * 0.52)
-            } else {
-                exploreGlyph(name: tool.glyph, size: diameter * 0.52, tint: ink)
-            }
-        }
-        .frame(width: diameter, height: diameter)
-        .background(RoundedRectangle(cornerRadius: radius).fill(wash))
-        .gsGlass(.inlineLabel, corner: radius)
-        .accessibilityHidden(true)
-    }
+private func exploreToolGlyph(_ tool: ExploreTool, size: CGFloat) -> some View {
+    exploreGlyph(name: tool.glyph, size: size, tint: tool.filledTile ? .white : tool.fg)
 }
 
 /// The "Ask me anything…" bar from the reference: a real field with a real send.
@@ -475,18 +430,44 @@ struct ExploreComposerBar: View {
         HStack(spacing: 8) {
             // The mock seats the sparkles in a small white well, tinted the
             // warm apricot the empty composer wears before anything is typed.
-            NexlyGlyph(name: "sparkles", size: 19, color: Aero.accentStrong)
-                .frame(width: 34, height: 34)
-                .gsCapsuleGlass(.inlineLabel)
-                .accessibilityHidden(true)
+            ZStack {
+                Circle()
+                    .fill(.white.opacity(0.60))
+                    .frame(width: 30, height: 30)
+                Circle()
+                    .strokeBorder(.white.opacity(0.85), lineWidth: 1)
+                    .frame(width: 30, height: 30)
+                NexlyGlyph(name: "sparkles", size: 15, color: ExplorePalette.apricotFg)
+            }
             TextField("Ask me anything…", text: $draft)
                 .font(Aero.bodyMedium())
                 .focused($focused)
                 .submitLabel(.send)
                 .onSubmit(send)
                 .accessibilityIdentifier("explore-composer-input")
-            AeroIconButton(systemImage: "arrow.up", accessibilityLabel: "Send message",
-                           action: send, enabled: canSend)
+            Button(action: send) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(red: 1.0, green: 0.867, blue: 0.722), ExplorePalette.peach],
+                                startPoint: .topLeading, endPoint: .bottomTrailing
+                            )
+                        )
+                    NexlyGlyph(name: "send", size: 15, color: .white)
+                }
+                .frame(width: 38, height: 38)
+                .overlay(
+                    Circle().strokeBorder(
+                        LinearGradient(colors: [.white.opacity(0.90), .white.opacity(0.40)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1.4
+                    )
+                )
+                .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.40), radius: 10, x: 0, y: 5)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canSend)
+            .accessibilityLabel("Send message")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -499,9 +480,9 @@ struct ExploreComposerBar: View {
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        onSend(text)
         draft = ""
         focused = false
-        onSend(text)
     }
 }
 
@@ -580,20 +561,11 @@ struct ExploreView: View {
         ZStack {
             ExploreBackdrop()
                 .allowsHitTesting(false)
-            GeometryReader { viewport in
-            let short = viewport.size.height < 400 || searchOpen
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
-                    if !short {
-                        header
-                        if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
-                    }
+                    header
+                    if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
                     ScrollView(showsIndicators: false) {
-                        VStack(spacing: 0) {
-                        if short {
-                            header.id("explore-compact-top")
-                            if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
-                        }
                         VStack(alignment: .leading, spacing: 12) {
                             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                                 resultsSection
@@ -610,23 +582,21 @@ struct ExploreView: View {
                         .id("explore-top")
                         .padding(.horizontal, 16)
                         .padding(.top, 6)
-                        .padding(.bottom, 16)
-                        }
+                        // clearance for the floating dock (height + margins)
+                        .padding(.bottom, 96)
                     }
+                }
+                .overlay(alignment: .bottom) {
                     ExploreDock(
                         onOpenHome: onOpenHome,
                         onScrollToTop: {
-                            withAnimation { proxy.scrollTo(short ? "explore-compact-top" : "explore-top", anchor: .top) }
+                            withAnimation { proxy.scrollTo("explore-top", anchor: .top) }
                         },
                         onOpenSettings: onOpenSettings
                     )
-                    .padding(.horizontal, 12)
-                    .frame(maxWidth: 560)
-                    .padding(.bottom, 6)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
                 }
-                .frame(maxWidth: 800)
-                .frame(maxWidth: .infinity)
-            }
             }
         }
         // The page paints its own header and dock; a system bar on top of them
@@ -645,7 +615,7 @@ struct ExploreView: View {
                 .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1))
             VStack(alignment: .leading, spacing: 0) {
                 Text("Nexly")
-                    .font(Aero.specFont(15, .bold, relativeTo: .title3))
+                    .font(.custom(Aero.productName(.bold), size: 15, relativeTo: .title3))
                     .foregroundStyle(Aero.text)
                 Text("AI Companion")
                     .font(Aero.caption())
@@ -658,12 +628,10 @@ struct ExploreView: View {
                     if !searchOpen { query = "" }
                 }
             } label: {
-                NexlyGlyph(name: searchOpen ? "x" : "search", size: 20, color: Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                NexlyGlyph(name: "search", size: 16, color: Aero.text)
+                    .modifier(IconCircleStyle(bg: Color(red: 0.996, green: 0.953, blue: 0.933), diameter: 36))
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel(searchOpen ? "Close search" : "Open search")
         }
         .padding(.horizontal, 16)
@@ -673,22 +641,22 @@ struct ExploreView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            NexlyGlyph(name: "search", size: 19, color: Aero.textSecondary)
+            NexlyGlyph(name: "search", size: 14, color: Aero.textMuted)
             TextField("Search tools and abilities", text: $query)
                 .font(Aero.bodyMedium())
-                .foregroundStyle(Aero.text)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .accessibilityIdentifier("explore-search-input")
             if !query.isEmpty {
-                AeroIconButton(systemImage: "xmark", accessibilityLabel: "Clear search",
-                               action: { query = "" })
+                Button { query = "" } label: {
+                    NexlyGlyph(name: "x", size: 13, color: Aero.textMuted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
-        .padding(.vertical, 4)
-        .frame(minHeight: 48)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
         .modifier(ExploreGlass(corner: 22, elevation: 8))
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
@@ -707,7 +675,7 @@ struct ExploreView: View {
             .background(Capsule().fill(ExplorePalette.discoverBg))
 
             Text("Explore AI\nPossibilities")
-                .font(Aero.specFont(17.5, .bold, relativeTo: .title2))
+                .font(.custom(Aero.productName(.bold), size: 17.5, relativeTo: .title2))
                 .foregroundStyle(Aero.text)
                 .lineSpacing(2)
 
@@ -726,11 +694,12 @@ struct ExploreView: View {
                     NexlyGlyph(name: "arrow-right", size: 11, color: Aero.text)
                 }
                 .padding(.horizontal, 13)
-                .frame(minHeight: 44)
-                .gsCapsuleGlass(.compactControl)
-                .contentShape(Capsule())
+                .padding(.vertical, 7)
+                .background(Capsule().fill(ExplorePalette.ctaPink))
+                    .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
+                        .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel("Explore all tools")
         }
         .padding(13)
@@ -742,18 +711,40 @@ struct ExploreView: View {
         // art). Reversed, the 90%-opaque glass painted over the bubbles and
         // the hero read as a washed-out rectangle the mock never shows.
         .background(alignment: .topTrailing) {
-            ExploreHeroArtwork(name: "GSExploreHero")
+            Image("GSExploreHero")
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .clipped()
+                .overlay(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.55), location: 0),
+                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.0), location: 0.5),
+                            .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                )
+                .allowsHitTesting(false)
         }
         .modifier(ExploreGlass(corner: 24, elevation: 14))
     }
 
-    @ScaledMetric(relativeTo: .body) private var toolCellWidth: CGFloat = 148
-    @ScaledMetric(relativeTo: .body) private var collectionCardWidth: CGFloat = 150
-
     private var toolsGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: toolCellWidth), spacing: 10)], alignment: .leading, spacing: 10) {
-            ForEach(Array(ExploreCatalog.tools.prefix(4))) { tool in
-                toolCardHorizontal(tool)
+        VStack(spacing: 10) {
+            let tools = Array(ExploreCatalog.tools.prefix(4))
+            ForEach(0..<tools.count, id: \.self) { i in
+                if i % 2 == 0, i < tools.count {
+                    HStack(alignment: .top, spacing: 10) {
+                        toolCardHorizontal(tools[i])
+                        if i + 1 < tools.count {
+                            toolCardHorizontal(tools[i + 1])
+                        } else {
+                            Spacer().frame(maxWidth: .infinity)
+                        }
+                    }
+                }
             }
         }
     }
@@ -773,16 +764,22 @@ struct ExploreView: View {
         } label: {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 9) {
-                    ExploreToolWell(tool: tool, diameter: 36)
+                    exploreToolGlyph(tool, size: 15)
+                        .modifier(IconCircleStyle(
+                            bg: tool.filledTile ? tool.fg : tool.bg,
+                            diameter: 36,
+                            solidTile: tool.filledTile,
+                            playGlyph: tool.glyph == "player-play"
+                        ))
                     Text(tool.title)
                         .font(Aero.bodyMedium().weight(.semibold))
                         .foregroundStyle(Aero.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
                 Text(tool.subtitle)
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
                     .frame(minHeight: 26, alignment: .top)
                 HStack {
                     Spacer()
@@ -816,19 +813,19 @@ struct ExploreView: View {
                                     Text(collection.title)
                                         .font(Aero.bodyMedium().weight(.semibold))
                                         .foregroundStyle(Aero.text)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                        .lineLimit(1)
                                     Spacer()
                                     NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textMuted)
                                 }
                                 Text(collection.subtitle)
                                     .font(Aero.caption())
                                     .foregroundStyle(Aero.textMuted)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .lineLimit(1)
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
                         }
-                        .frame(width: collectionCardWidth)
+                        .frame(width: 150)
                         .clipShape(RoundedRectangle(cornerRadius: 18))
                         .modifier(ExploreGlass(corner: 18, elevation: 10))
                     }
@@ -985,7 +982,13 @@ struct ExploreView: View {
             openTool(tool)
         } label: {
             HStack(spacing: 10) {
-                ExploreToolWell(tool: tool, diameter: 34)
+                exploreToolGlyph(tool, size: 15)
+                    .modifier(IconCircleStyle(
+                        bg: tool.filledTile ? tool.fg : tool.bg,
+                        diameter: 34,
+                        solidTile: tool.filledTile,
+                        playGlyph: tool.glyph == "player-play"
+                    ))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tool.title)
                         .font(Aero.bodyMedium().weight(.semibold))
@@ -1068,19 +1071,10 @@ struct DiscoverView: View {
         ZStack {
             ExploreBackdrop()
                 .allowsHitTesting(false)
-            GeometryReader { viewport in
-            let short = viewport.size.height < 400 || searchOpen
             VStack(spacing: 0) {
-                if !short {
-                    header
-                    if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
-                }
+                header
+                if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                    if short {
-                        header
-                        if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
-                    }
                     VStack(alignment: .leading, spacing: 12) {
                         if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                             resultsSection
@@ -1094,12 +1088,8 @@ struct DiscoverView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                     .padding(.bottom, 14)
-                    }
                 }
                 composer
-            }
-            .frame(maxWidth: 800)
-            .frame(maxWidth: .infinity)
             }
         }
         // Same as Explore: this header is the chrome, and the system bar sat
@@ -1110,12 +1100,11 @@ struct DiscoverView: View {
     private var header: some View {
         HStack(spacing: 10) {
             Button(action: onBack) {
-                NexlyGlyph(name: "chevron-left", size: 20, color: Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                NexlyGlyph(name: "chevron-left", size: 16, color: Aero.text)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Color.white.opacity(0.55)))
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel("Back")
             Image("GSCompanionOrb")
                 .resizable()
@@ -1125,7 +1114,7 @@ struct DiscoverView: View {
                 .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1))
             VStack(alignment: .leading, spacing: 0) {
                 Text("Nexly")
-                    .font(Aero.specFont(15, .bold, relativeTo: .title3))
+                    .font(.custom(Aero.productName(.bold), size: 15, relativeTo: .title3))
                     .foregroundStyle(Aero.text)
                 Text("AI Companion")
                     .font(Aero.caption())
@@ -1138,12 +1127,10 @@ struct DiscoverView: View {
                     if !searchOpen { query = "" }
                 }
             } label: {
-                NexlyGlyph(name: searchOpen ? "x" : "search", size: 20, color: Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                NexlyGlyph(name: "search", size: 16, color: Aero.text)
+                    .modifier(IconCircleStyle(bg: Color(red: 0.996, green: 0.953, blue: 0.933), diameter: 36))
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel(searchOpen ? "Close search" : "Open search")
         }
         .padding(.horizontal, 16)
@@ -1153,22 +1140,22 @@ struct DiscoverView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            NexlyGlyph(name: "search", size: 19, color: Aero.textSecondary)
+            NexlyGlyph(name: "search", size: 14, color: Aero.textMuted)
             TextField("Search tools and abilities", text: $query)
                 .font(Aero.bodyMedium())
-                .foregroundStyle(Aero.text)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .accessibilityIdentifier("explore-search-input")
             if !query.isEmpty {
-                AeroIconButton(systemImage: "xmark", accessibilityLabel: "Clear search",
-                               action: { query = "" })
+                Button { query = "" } label: {
+                    NexlyGlyph(name: "x", size: 13, color: Aero.textMuted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
-        .padding(.vertical, 4)
-        .frame(minHeight: 48)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
         .modifier(ExploreGlass(corner: 22, elevation: 8))
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
@@ -1182,7 +1169,7 @@ struct DiscoverView: View {
                 .foregroundStyle(Aero.textMuted)
                 .kerning(2)
             Text("Discover what\nyou can do with Nexly")
-                .font(Aero.specFont(17, .bold, relativeTo: .title2))
+                .font(.custom(Aero.productName(.bold), size: 17, relativeTo: .title2))
                 .foregroundStyle(Aero.text)
                 .lineSpacing(2)
             Text("AI tools, creative features and smart experiences — all in one place.")
@@ -1199,11 +1186,12 @@ struct DiscoverView: View {
                     NexlyGlyph(name: "arrow-right", size: 11, color: Aero.text)
                 }
                 .padding(.horizontal, 13)
-                .frame(minHeight: 44)
-                .gsCapsuleGlass(.compactControl)
-                .contentShape(Capsule())
+                .padding(.vertical, 7)
+                .background(Capsule().fill(ExplorePalette.ctaPearl))
+                    .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
+                        .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel("Start exploring")
         }
         .padding(13)
@@ -1213,7 +1201,22 @@ struct DiscoverView: View {
         .background(alignment: .topTrailing) {
             // The Discover mock's own bubble cluster — purple bloom over the
             // orange sphere, cropped from the committed reference.
-            ExploreHeroArtwork(name: "GSDiscoverHero")
+            Image("GSDiscoverHero")
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .clipped()
+                .overlay(
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.55), location: 0),
+                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.0), location: 0.5),
+                            .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                )
+                .allowsHitTesting(false)
         }
         .modifier(ExploreGlass(corner: 24, elevation: 14))
     }
@@ -1228,18 +1231,33 @@ struct DiscoverView: View {
                     } label: {
                         Text(cat.rawValue)
                             .font(Aero.bodyMedium())
-                            .foregroundStyle(active ? Aero.onAccent : Aero.text)
+                            .foregroundStyle(active ? Color.white : Aero.textMuted)
                             .padding(.horizontal, 13)
-                            .frame(minHeight: 44)
-                            .background {
-                                if active { Capsule().fill(Aero.accent) }
-                                else { Color.clear.gsCapsuleGlass(.compactControl) }
-                            }
-                            .contentShape(Capsule())
+                            .padding(.vertical, 6)
+                            .background(
+                                Group {
+                                    if active {
+                                        Capsule().fill(LinearGradient(colors: [Color(red: 1.0, green: 0.804, blue: 0.635), ExplorePalette.peach], startPoint: .top, endPoint: .bottom))
+                                            .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.45)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
+                                            .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 8, x: 0, y: 4)
+                                    } else {
+                                        // The mock's inactive chips are translucent
+                                        // glass the page shows through, not opaque
+                                        // white — the shared glassFill (dark-aware,
+                                        // Android's numbers) on the shape itself.
+                                        // (A bare Capsule() wrapped in ExploreGlass
+                                        // renders black: a shape-as-view's default
+                                        // fill sits ON TOP of its own background.)
+                                        Capsule()
+                                            .fill(ExplorePalette.glassFill(dark: scheme == .dark))
+                                            .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.60))
+                                            .shadow(color: Color(red: 0.886, green: 0.612, blue: 0.486).opacity(0.33), radius: 5, x: 0, y: 3)
+                                    }
+                                }
+                            )
                     }
-                    .buttonStyle(KineticPressStyle())
+                    .buttonStyle(.plain)
                     .accessibilityLabel(cat.rawValue)
-                    .accessibilityAddTraits(active ? .isSelected : [])
                 }
             }
             .padding(.vertical, 2)
@@ -1252,17 +1270,22 @@ struct DiscoverView: View {
         withAnimation(.easeOut(duration: 0.2)) { searchOpen = true }
     }
 
-    @ScaledMetric(relativeTo: .body) private var featuredCellWidth: CGFloat = 148
-
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             ExploreSectionHeader(title: "Featured Tools", action: openSearch, actionLabel: "See all")
             let tools = ExploreCatalog.discoverFeatured.filter {
                 category == .all || $0.category == category
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: featuredCellWidth), spacing: 10)], alignment: .leading, spacing: 10) {
-                ForEach(tools) { tool in
-                    toolCardVertical(tool)
+            ForEach(0..<tools.count, id: \.self) { i in
+                if i % 2 == 0, i < tools.count {
+                    HStack(alignment: .top, spacing: 10) {
+                        toolCardVertical(tools[i])
+                        if i + 1 < tools.count {
+                            toolCardVertical(tools[i + 1])
+                        } else {
+                            Spacer().frame(maxWidth: .infinity)
+                        }
+                    }
                 }
             }
         }
@@ -1274,25 +1297,37 @@ struct DiscoverView: View {
             openTool(tool)
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                ExploreToolWell(tool: tool, diameter: 36)
+                exploreToolGlyph(tool, size: 15)
+                    .modifier(IconCircleStyle(
+                        bg: tool.filledTile ? tool.fg : tool.bg,
+                        diameter: 36,
+                        solidTile: tool.filledTile,
+                        playGlyph: tool.glyph == "player-play"
+                    ))
                 Text(tool.title)
                     .font(Aero.bodyMedium().weight(.semibold))
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
                 // The mock seats the arrow in a small glass well beside the
                 // subtitle, not on its own row below it.
                 HStack(alignment: .center, spacing: 5) {
                     Text(tool.subtitle)
                         .font(Aero.caption())
                         .foregroundStyle(Aero.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                         // SF is wider than the mock's face; shrink before
                         // ellipsizing (the first render cut "with AI." to "wit…").
-
+                        .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    NexlyGlyph(name: "arrow-right", size: 15, color: Aero.text)
-                        .frame(width: 26, height: 26)
-                        .gsCapsuleGlass(.inlineLabel)
+                    ZStack {
+                        Circle()
+                            .fill(.white.opacity(0.60))
+                            .frame(width: 22, height: 22)
+                        Circle()
+                            .strokeBorder(.white.opacity(0.85), lineWidth: 1)
+                            .frame(width: 22, height: 22)
+                        NexlyGlyph(name: "arrow-right", size: 11, color: Aero.textMuted)
+                    }
                 }
             }
             .padding(11)
@@ -1314,16 +1349,22 @@ struct DiscoverView: View {
                         openTool(tool)
                     } label: {
                         HStack(spacing: 10) {
-                            ExploreToolWell(tool: tool, diameter: 34)
+                            exploreToolGlyph(tool, size: 15)
+                                .modifier(IconCircleStyle(
+                                    bg: tool.filledTile ? tool.fg : tool.bg,
+                                    diameter: 34,
+                                    solidTile: tool.filledTile,
+                                    playGlyph: tool.glyph == "player-play"
+                                ))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(tool.title)
                                     .font(Aero.bodyMedium().weight(.semibold))
                                     .foregroundStyle(Aero.text)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .lineLimit(1)
                                 Text(tool.subtitle)
                                     .font(Aero.caption())
                                     .foregroundStyle(Aero.textMuted)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .lineLimit(1)
                             }
                             Spacer()
                             NexlyGlyph(name: "chevron-right", size: 14, color: Aero.textMuted)
@@ -1352,7 +1393,13 @@ struct DiscoverView: View {
                             openTool(tool)
                         } label: {
                             HStack(spacing: 10) {
-                                ExploreToolWell(tool: tool, diameter: 34)
+                                exploreToolGlyph(tool, size: 15)
+                                    .modifier(IconCircleStyle(
+                                        bg: tool.filledTile ? tool.fg : tool.bg,
+                                        diameter: 34,
+                                        solidTile: tool.filledTile,
+                                        playGlyph: tool.glyph == "player-play"
+                                    ))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(tool.title)
                                         .font(Aero.bodyMedium().weight(.semibold))

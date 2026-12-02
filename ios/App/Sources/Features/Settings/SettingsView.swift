@@ -27,9 +27,6 @@ struct SettingsView: View {
     var onRoute: ((AeroRoute) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     /// The same session flag the auth gate reads (GSApp.swift).
     @AppStorage("gs.session.active") private var sessionActive = true
 
@@ -94,20 +91,11 @@ struct SettingsView: View {
                 HStack(spacing: 11) {
                     GsWellTile(glyph: "sparkles", tone: .peach, size: 34)
                     VStack(alignment: .leading, spacing: 2) {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) {
-                                Text("Upgrade to Nexly Pro")
-                                    .font(Aero.bodyMedium().weight(.semibold))
-                                    .foregroundStyle(Aero.text)
-                                GsMetallicBadge(label: "PRO")
-                            }
-                            .fixedSize(horizontal: true, vertical: false)
-                            VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
                             Text("Upgrade to Nexly Pro")
                                 .font(Aero.bodyMedium().weight(.semibold))
                                 .foregroundStyle(Aero.text)
                             GsMetallicBadge(label: "PRO")
-                            }
                         }
                         // The mock's caption is 12.5pt (settings-geometry.json),
                         // the same size as a row's detail. `Aero.caption()` is 13pt,
@@ -116,15 +104,15 @@ struct SettingsView: View {
                         // shipped render lost the last two words of the mock's own
                         // copy. fixedSize keeps the second line from being clipped.
                         Text("Get more power, faster responses, and exclusive features.")
-                            .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
+                            .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                             .foregroundStyle(Aero.textTertiary)
+                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
-                        GsInlinePill(label: "Upgrade", trailingGlyph: "arrow-right") {
-                            onRoute?(.subscriptionUsage)
-                        }
-                        .padding(.top, 4)
                     }
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 8)
+                    GsInlinePill(label: "Upgrade", trailingGlyph: "arrow-right") {
+                        onRoute?(.subscriptionUsage)
+                    }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
@@ -210,14 +198,18 @@ struct SettingsView: View {
     private var identityRow: some View {
         HStack(alignment: .center, spacing: 11) {
             ZStack(alignment: .bottomTrailing) {
-                Color.clear.frame(width: 52, height: 52)
-                    .gsCapsuleGlass(.compactControl)
+                Circle()
+                    .fill(Aero.raisedSurface)
+                    .frame(width: 52, height: 52)
+                    .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 2))
                 Text(account.displayName.isEmpty ? "NX" : initialsFor(account.displayName))
-                    .font(Aero.specFont(17, .semibold, relativeTo: .headline))
+                    .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
-                NexlyGlyph(name: "pencil", size: 16, color: Aero.text)
-                    .frame(width: 26, height: 26)
-                    .gsCapsuleGlass(.compactControl)
+                Circle()
+                    .fill(Aero.raisedSurface)
+                    .frame(width: 18, height: 18)
+                    .overlay(NexlyGlyph(name: "pencil", size: 10, color: Aero.textSecondary))
+                    .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1))
                     .offset(x: 3, y: 3)
             }
             // The mock's identity type: 15 / 12.5 with a 10pt plan pill, which is
@@ -225,19 +217,19 @@ struct SettingsView: View {
             // 63. Android's hub card carries the same numbers.
             VStack(alignment: .leading, spacing: 1) {
                 Text(account.displayName.isEmpty ? "Your account" : account.displayName)
-                    .font(Aero.specFont(15, .semibold, relativeTo: .subheadline))
+                    .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
                 Text(account.email.isEmpty ? "Add your Grapsee Mail address" : account.email)
-                    .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
-                    .foregroundStyle(Aero.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                    .foregroundStyle(Aero.textTertiary)
+                    .lineLimit(1)
                 Text(plan.planName)
-                    .font(Aero.specFont(10, .medium, relativeTo: .caption2))
-                    .foregroundStyle(Aero.text)
+                    .font(.custom(Aero.productName(.medium), size: 10, relativeTo: .caption2))
+                    .foregroundStyle(Color(red: 0.541, green: 0.290, blue: 0.122))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2.5)
-                    .gsCapsuleGlass(.inlineLabel)
+                    .background(Capsule().fill(Color(red: 0.961, green: 0.812, blue: 0.710).opacity(0.55)))
                     .padding(.top, 2)
             }
             Spacer(minLength: 6)
@@ -263,7 +255,7 @@ struct SettingsView: View {
                     .frame(width: 190, height: geo.size.height)
                     .clipped()
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .opacity(settings.highContrast || contrast == .increased || reduceTransparency ? 0 : scheme == .dark ? 0.12 : 0.45)
+                    .opacity(0.45)
                     .mask(
                         LinearGradient(
                             colors: [.clear, .white.opacity(0.55), .white],
@@ -304,7 +296,7 @@ struct SettingsView: View {
     }
 
     private var chevron: some View {
-        NexlyGlyph(name: "chevron-right", size: 19, color: Aero.textSecondary)
+        NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
     }
 
     private func initialsFor(_ name: String) -> String {
@@ -366,12 +358,12 @@ struct SettingsView: View {
                 title: "Bot avatar",
                 subtitle: AssistantAvatarStyle.fromStoredValue(settings.assistantAvatar).title,
                 leading: {
-                    GsNativeBotAvatar(
-                        style: AssistantAvatarStyle.fromStoredValue(settings.assistantAvatar),
+                    BotAvatar(
+                        type: AssistantAvatarStyle.fromStoredValue(settings.assistantAvatar).botAvatarType,
+                        state: .default,
                         size: 34,
-                        animate: false
+                        interactive: false
                     )
-                    .accessibilityHidden(true)
                 },
                 trailing: { chevron },
                 action: { onRoute?(.assistantAvatar) }
@@ -418,9 +410,10 @@ struct SettingsView: View {
             Text("The quick brown fox jumps over the lazy dog.")
                 .font(Aero.body())
                 .foregroundStyle(Aero.text)
-                .fixedSize(horizontal: false, vertical: true)
+                .scaleEffect(settings.fontScale)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, Aero.Spacing.s)
+                .animation(Aero.gentle, value: settings.fontScale)
             toggleRow("High contrast", isOn: $settings.highContrast)
             toggleRow("Reduce motion", isOn: $settings.reduceMotion)
             toggleRow("Screen reader hints", isOn: $settings.screenReaderHints)
@@ -523,32 +516,30 @@ struct SettingsView: View {
     /// a third again as tall as everything else on the page and the one piece of
     /// chrome that was not made of light. The tap target is the whole row.
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        Button {
-            isOn.wrappedValue.toggle()
-            GSHaptics.select()
-        } label: {
-            HStack(spacing: 12) {
-                Text(title).font(Aero.body()).foregroundStyle(Aero.text)
-                Spacer(minLength: 8)
-                GsGlassSwitch(isOn: isOn)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 48)
-            .contentShape(Rectangle())
+        HStack(spacing: 12) {
+            Text(title)
+                .font(Aero.body())
+                .foregroundStyle(Aero.text)
+            Spacer(minLength: 8)
+            GsGlassSwitch(isOn: isOn)
         }
-        .buttonStyle(KineticPressStyle())
-        .accessibilityRepresentation {
-            Toggle(title, isOn: isOn).toggleStyle(.switch)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.62)) {
+                isOn.wrappedValue.toggle()
+            }
+            // Inline state flip — the selection tick (Task 85-e I10).
+            GSHaptics.select()
         }
     }
 
     private func leadingIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 20, weight: .medium))
-            .foregroundStyle(Aero.text)
-            .frame(width: 36, height: 36)
-            .gsCapsuleGlass(.inlineLabel)
+            .font(.system(size: 14))
+            .foregroundStyle(Aero.accent)
+            .frame(width: 34, height: 34)
+            .background(Circle().fill(Aero.container))
     }
 }
 

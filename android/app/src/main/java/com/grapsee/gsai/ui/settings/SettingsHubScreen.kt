@@ -4,9 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,10 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.data.AccountStore
-import com.grapsee.gsai.data.SettingsStore
-import com.grapsee.gsai.ui.theme.LocalGsIsDark
-import com.grapsee.gsai.ui.theme.kineticPress
-import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsGlassRole
 import com.grapsee.gsai.ui.components.GsMetallicBadge
 import com.grapsee.gsai.ui.components.GsWellTone
@@ -104,8 +97,7 @@ fun SettingsHubScreen(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .alpha(if (SettingsStore.highContrast || SettingsStore.backgroundStyle == "Solid") 0f
-                            else if (LocalGsIsDark.current) LOTUS_BLEED_ALPHA * 0.25f else LOTUS_BLEED_ALPHA),
+                        .alpha(LOTUS_BLEED_ALPHA),
                 )
                 Box(
                     Modifier
@@ -121,7 +113,6 @@ fun SettingsHubScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .kineticPress()
                         .clickable(
                             role = Role.Button,
                             onClickLabel = "Profile and preferences",
@@ -136,15 +127,15 @@ fun SettingsHubScreen(
                             Modifier
                                 .align(Alignment.BottomEnd)
                                 .offset(x = 3.dp, y = 3.dp)
-                                .size(26.dp)
-                                .gsGlass(GsGlassRole.CompactControl, CircleShape),
+                                .size(18.dp)
+                                .background(colors.raisedSurface, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 GsIcons.PenLine,
                                 contentDescription = null,
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(16.dp),
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(10.dp),
                             )
                         }
                     }
@@ -156,25 +147,29 @@ fun SettingsHubScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = GsFonts.Product,
                             color = colors.textPrimary,
+                            maxLines = 1,
                         )
                         Text(
                             email.ifBlank { "No Grapsee address on this device" },
                             fontSize = 11.sp,
                             fontFamily = GsFonts.Product,
                             color = colors.textTertiary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(3.dp))
                         Box(
                             Modifier
-                                .gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(999.dp))
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xFFF5CFB5).copy(alpha = 0.55f))
+                                .padding(horizontal = 8.dp, vertical = 2.5.dp),
                         ) {
                             Text(
                                 com.grapsee.gsai.data.PlanStore.planName,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                                 fontFamily = GsFonts.Product,
-                                color = colors.textPrimary,
+                                color = Color(0xFF8A4A1F),
                             )
                         }
                     }
@@ -182,8 +177,8 @@ fun SettingsHubScreen(
                     Icon(
                         GsIcons.ChevronRight,
                         contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(19.dp),
+                        tint = colors.textTertiary,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
@@ -192,33 +187,27 @@ fun SettingsHubScreen(
         // ---- Upgrade card -------------------------------------------------
         Spacer(Modifier.height(10.dp))
         RefCard(role = GsGlassRole.CardLight) {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            val compact = maxWidth < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val planAction: @Composable () -> Unit = {
-                RefInlinePill(label = "View plan", icon = GsIcons.ArrowRight) {
-                    onNavigate(GsRoutes.SETTINGS_PLAN)
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 RefWellTile(icon = GsIcons.Sparkles, tone = GsWellTone.Peach, size = 34.dp)
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
-                    val label: @Composable () -> Unit = {
-                        Text("Upgrade to Nexly Pro", fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold, fontFamily = GsFonts.Product,
-                            color = colors.textPrimary)
-                    }
-                    if (compact) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            label()
-                            GsMetallicBadge("PRO")
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Box(Modifier.weight(1f, fill = false)) { label() }
-                            GsMetallicBadge("PRO")
-                        }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Upgrade to Nexly Pro",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = GsFonts.Product,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        GsMetallicBadge("PRO")
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -227,17 +216,17 @@ fun SettingsHubScreen(
                         lineHeight = 15.sp,
                         fontFamily = GsFonts.Product,
                         color = colors.textTertiary,
+                        maxLines = 2,
                     )
-                    if (compact) {
-                        Spacer(Modifier.height(6.dp))
-                        planAction()
-                    }
                 }
-                if (!compact) {
-                    Spacer(Modifier.width(8.dp))
-                    planAction()
-                }
-            }
+                Spacer(Modifier.width(8.dp))
+                // The plan page is the destination the card describes: one
+                // plan, its real price and this month's usage. Billing is
+                // reached from there, not the other way round.
+                RefInlinePill(
+                    label = "View plan",
+                    icon = GsIcons.ArrowRight,
+                ) { onNavigate(GsRoutes.SETTINGS_PLAN) }
             }
         }
 

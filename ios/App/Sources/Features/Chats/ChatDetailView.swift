@@ -19,8 +19,6 @@ struct ChatDetailView: View {
 
     // Attach + local toasts (added 8-d; streaming/VM logic untouched)
     @State private var showingAttachments = false
-    @State private var managingAttachments = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var toast: String?
 
     // Translate — the tapped turn streams its translation in a bottom sheet.
@@ -73,7 +71,6 @@ struct ChatDetailView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dismiss) private var dismiss
     @FocusState private var composerFocused: Bool
-    @FocusState private var searchFocused: Bool
     @ObservedObject private var settings = SettingsStore.shared
     @ObservedObject private var conversations = ConversationStore.shared
     // Voice entry (Step 4): the same shared Router every pushed surface reads
@@ -113,76 +110,32 @@ struct ChatDetailView: View {
     var body: some View {
         ZStack {
             NexlyChatBackdrop()
-            GeometryReader { viewport in
-            let compactHeight = viewport.size.height < 400 || (viewport.size.height < 560 && dynamicTypeSize.isAccessibilitySize)
-            let editingOwnsViewport = viewport.size.height < 220 ||
-                (viewport.size.height < 300 && (searchActive || composerFocused))
-            let compactSearch = viewport.size.width < 430 || dynamicTypeSize.isAccessibilitySize ||
-                GSAccessibilityFlags.shared.fontScale > 1.2
             VStack(spacing: 0) {
-                if !editingOwnsViewport { brandHeader }
+                brandHeader
 
-                if !compactHeight { connectionNotices }
-
-                transcript(compactSearch: compactSearch, scrollNotices: compactHeight)
-
-                if compactHeight && searchActive {
-                    if vm.isStreaming {
-                        Button(action: { vm.stop() }) {
-                            NexlyGlyph(name: "player-stop", size: 20, color: Aero.danger)
-                                .frame(width: 44, height: 44)
-                                .gsCapsuleGlass(.compactControl, metalEdge: false)
-                        }
-                        .buttonStyle(KineticPressStyle())
-                        .accessibilityLabel("Stop generating")
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .padding(.horizontal, Aero.Spacing.m)
-                        .layoutPriority(2)
-                    }
-                } else if compactHeight {
-                    ViewThatFits(in: .vertical) {
-                        composerZone(compactHeight: true)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ScrollView(showsIndicators: false) {
-                            composerZone(compactHeight: true)
-                        }
-                        .defaultScrollAnchor(.bottom)
-                    }
-                    .frame(maxHeight: max(1, viewport.size.height - (editingOwnsViewport ? 0 : 60)))
-                    .layoutPriority(2)
-                } else {
-                    composerZone(compactHeight: false)
-                        .layoutPriority(2)
+                if let error = vm.errorMessage {
+                    ErrorStateView(message: error, retry: {
+                        vm.errorMessage = nil
+                        vm.retry()
+                    })
+                    .padding(.horizontal, Aero.Spacing.m)
+                    .padding(.top, Aero.Spacing.s)
                 }
+
+                if network.isOffline {
+                    offlinePill
+                }
+
+                transcript
+
+                composerZone
             }
             // Pin the column to the proposed height so the transcript absorbs
             // the slack. Without this the VStack can keep its content height
             // and push the composer past the bottom edge in landscape.
-            .frame(maxWidth: 800, maxHeight: .infinity, alignment: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .gsDialog(isPresented: managingAttachments) {
-            GsDialogFrame(onDismiss: { managingAttachments = false }) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Attachments").font(Aero.body().weight(.semibold))
-                    if let reason = attachments.sendBlockReason {
-                        Text(reason).font(Aero.label()).foregroundStyle(Aero.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    AttachmentChipRow(drafts: attachments.drafts,
-                        onRetry: { attachments.retry(id: $0) },
-                        onRemove: { attachments.remove(id: $0) })
-                    Button("Done") { managingAttachments = false }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .padding(16)
-            }
-        }
-        .onChange(of: attachments.drafts.isEmpty) { _, empty in
-            if empty { managingAttachments = false }
-        }
         .gsDialog(isPresented: showRename) {
             GsPromptDialog(
                 title: "Rename chat",
@@ -402,10 +355,7 @@ struct ChatDetailView: View {
         withAnimation(.easeOut(duration: 0.18)) {
             searchActive.toggle()
         }
-        if searchActive {
-            composerFocused = false
-        } else {
-            searchFocused = false
+        if !searchActive {
             searchQuery = ""
             searchIndex = 0
         }
@@ -449,29 +399,15 @@ struct ChatDetailView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 
-    @ViewBuilder
-    private var connectionNotices: some View {
-        if let error = vm.errorMessage {
-            ErrorStateView(message: error, retry: {
-                vm.errorMessage = nil
-                vm.retry()
-            })
-            .padding(.horizontal, Aero.Spacing.m)
-            .padding(.top, Aero.Spacing.s)
-        }
-        if network.isOffline { offlinePill }
-    }
-
-    private func transcript(compactSearch: Bool, scrollNotices: Bool) -> some View {
+    private var transcript: some View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 if searchActive {
-                    searchBar(proxy, compact: compactSearch)
+                    searchBar(proxy)
                         .transition(.opacity)
                 }
                 ScrollView {
                 LazyVStack(spacing: 20) {
-                    if scrollNotices { connectionNotices }
                     // One search-match resolution per body pass — read per-row
                     // it was O(visible rows × messages) contains() scans on
                     // every keystroke while find-in-chat is open.
@@ -715,10 +651,9 @@ struct ChatDetailView: View {
                     proxy.scrollTo(liveEdgeID, anchor: .bottom)
                 }
             } label: {
-                GsIconView(GsIcons.arrowDown, size: 20, color: Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                GsIconView(GsIcons.arrowDown, size: 14, color: Aero.text)
+                    .frame(width: 36, height: 36)
+                    .gsGlass(.floatingControl, corner: 18)
                     .accessibilityLabel("Jump to latest")
             }
             .buttonStyle(KineticPressStyle())
@@ -735,7 +670,7 @@ struct ChatDetailView: View {
     /// edge. Attach, mode, and voice all remain reachable from the sparkle
     /// (tap = attachments/modes sheet, long-press = voice/search/new chat), so
     /// no capability was traded for the single-pill composition.
-    private func composerZone(compactHeight: Bool) -> some View {
+    private var composerZone: some View {
         VStack(spacing: 6) {
             if let message = toast {
                 HStack(spacing: Aero.Spacing.xs) {
@@ -752,34 +687,12 @@ struct ChatDetailView: View {
                 .accessibilityElement(children: .combine)
             }
             if !attachments.drafts.isEmpty {
-                if compactHeight {
-                    Button { managingAttachments = true } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "paperclip")
-                            Text("\(attachments.drafts.count) attachment\(attachments.drafts.count == 1 ? "" : "s")" +
-                                 (attachments.sendBlockReason == nil ? "" : " · Check status"))
-                                .font(Aero.label())
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                        }
-                        .foregroundStyle(Aero.text)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .frame(minHeight: 44)
-                        .gsGlass(.compactControl, corner: 14)
-                    }
-                    .buttonStyle(KineticPressStyle())
-                    .accessibilityLabel("Manage attachments, \(attachments.drafts.count) files" +
-                        (attachments.sendBlockReason == nil ? "" : ", check status"))
-                } else {
-                    AttachmentChipRow(
-                        drafts: attachments.drafts,
-                        onRetry: { attachments.retry(id: $0) },
-                        onRemove: { attachments.remove(id: $0) })
-                }
+                AttachmentChipRow(
+                    drafts: attachments.drafts,
+                    onRetry: { attachments.retry(id: $0) },
+                    onRemove: { attachments.remove(id: $0) })
             }
-            if let reason = attachments.sendBlockReason, !compactHeight {
+            if let reason = attachments.sendBlockReason {
                 HStack(spacing: Aero.Spacing.xs) {
                     GsIconView(GsIcons.info, size: 12, color: Aero.textMuted)
                     Text(reason)
@@ -806,8 +719,7 @@ struct ChatDetailView: View {
                 onStop: { vm.stop() },
                 onSubmit: submitComposer,
                 selectedMode: vm.chatMode,
-                onModeSelected: { vm.setChatMode($0) },
-                compactHeight: compactHeight
+                onModeSelected: { vm.setChatMode($0) }
             )
         }
         .padding(.horizontal, Aero.Spacing.m)
@@ -1016,7 +928,7 @@ struct ChatDetailView: View {
     /// iPad / regular width: the transcript column and the composer row cap
     /// at one readable measure, centred. Compact (iPhone) is untouched.
     private var columnMaxWidth: CGFloat? {
-        720
+        horizontalSizeClass == .regular ? 640 : nil
     }
 
     /// Sends and, when the composer actually empties, drops the parked draft.
@@ -1095,79 +1007,62 @@ struct ChatDetailView: View {
         }
     }
 
-    private func searchBar(_ proxy: ScrollViewProxy, compact: Bool) -> some View {
-        // One field identity across keyboard and width changes, so adapting the
-        // match toolbar never steals the reader's text selection or focus.
-        let layout = compact
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            HStack(spacing: 4) {
-                searchField(proxy)
-                closeSearchButton
-            }
-            .frame(maxWidth: .infinity)
-            ScrollView(.horizontal, showsIndicators: false) {
-                searchControls(proxy)
-            }
-            .frame(maxWidth: compact ? .infinity : 210)
-        }
-        .padding(8)
-        .gsGlass(.floatingControl, corner: Aero.Radius.md)
-        .onAppear { searchFocused = true }
-    }
-
-    private func searchField(_ proxy: ScrollViewProxy) -> some View {
-        HStack(spacing: 8) {
-            GsIconView(GsIcons.search, size: 18, color: Aero.textSecondary)
-                .accessibilityHidden(true)
+    private func searchBar(_ proxy: ScrollViewProxy) -> some View {
+        HStack(spacing: 10) {
+            GsIconView(GsIcons.search, size: 13, color: Aero.textMuted)
             TextField("Search in chat", text: $searchQuery)
                 .font(Aero.body())
                 .foregroundStyle(Aero.text)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
-                .focused($searchFocused)
                 .gsKeyboardDoneBar()
-                .onSubmit {
-                    searchFocused = false
-                    stepSearch(1, proxy: proxy)
-                }
+                .onSubmit { stepSearch(1, proxy: proxy) }
                 .onChange(of: searchQuery) { _ in
+                    let matches = searchMatches
+                    guard !matches.isEmpty else { return }
                     searchIndex = 0
-                    guard let first = searchMatches.first else { return }
-                    withAnimation(Aero.motion(Aero.chatCurve)) {
-                        proxy.scrollTo(vm.messages[first].id, anchor: .center)
+                    withAnimation(Aero.chatCurve) {
+                        proxy.scrollTo(vm.messages[matches[0]].id, anchor: .center)
                     }
                 }
+            if !matchCountLabel.isEmpty {
+                Text(matchCountLabel)
+                    .font(Aero.label())
+                    .foregroundStyle(Aero.textMuted)
+            }
+            Button {
+                stepSearch(-1, proxy: proxy)
+            } label: {
+                GsIconView(GsIcons.chevronUp, size: 14, color: Aero.text)
+            }
+            .buttonStyle(KineticPressStyle())
+            .disabled(searchMatches.isEmpty)
+            .accessibilityLabel("Previous match")
+            Button {
+                stepSearch(1, proxy: proxy)
+            } label: {
+                GsIconView(GsIcons.chevronDown, size: 14, color: Aero.text)
+            }
+            .buttonStyle(KineticPressStyle())
+            .disabled(searchMatches.isEmpty)
+            .accessibilityLabel("Next match")
+            Button {
+                searchActive = false
+                searchQuery = ""
+                searchIndex = 0
+            } label: {
+                GsIconView(GsIcons.x, size: 14, color: Aero.text)
+            }
+            .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("Close search")
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 44)
-        .gsGlass(.sunken, corner: Aero.Radius.md)
-    }
-
-    private func searchControls(_ proxy: ScrollViewProxy) -> some View {
-        HStack(spacing: 4) {
-            Text(matchCountLabel.isEmpty ? "Find in chat" : matchCountLabel)
-                .font(Aero.label())
-                .foregroundStyle(Aero.textSecondary)
-                .fixedSize(horizontal: true, vertical: false)
-            AeroIconButton(systemImage: "chevron.up", accessibilityLabel: "Previous match",
-                           action: { stepSearch(-1, proxy: proxy) }, enabled: !searchMatches.isEmpty)
-            AeroIconButton(systemImage: "chevron.down", accessibilityLabel: "Next match",
-                           action: { stepSearch(1, proxy: proxy) }, enabled: !searchMatches.isEmpty)
-            // Close is outside the scrolling controls so it is never clipped.
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private var closeSearchButton: some View {
-        AeroIconButton(systemImage: "xmark", accessibilityLabel: "Close search", action: {
-            searchFocused = false
-            searchActive = false
-            searchQuery = ""
-            searchIndex = 0
-        })
+        .padding(.horizontal, Aero.Spacing.m)
+        .padding(.vertical, Aero.Spacing.s)
+        // FloatingControl glass — the find bar hovers over the transcript, so
+        // thinnest glass + brightest rim, the iOS twin of the Android search
+        // surfaces (role contract, not a flat fill).
+        .gsGlass(.floatingControl, corner: Aero.Radius.md)
     }
 
     // MARK: Empty state
@@ -1266,7 +1161,7 @@ struct ChatDetailView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
+        .frame(minHeight: UIScreen.main.bounds.height * 0.5)
         .accessibilityElement(children: .contain)
     }
 }
@@ -1359,59 +1254,6 @@ private struct TranslationSheet: View {
 
 // MARK: - Bubble
 
-/// A single isolated parser owns the caches. No parse, JSON validation or
-/// streaming-prefix mutation executes on SwiftUI's main actor.
-private struct ResponseParseRequestIOS: Equatable {
-    let id: UUID
-    let content: String
-    let streaming: Bool
-}
-
-private actor ResponseBlockParserIOS {
-    static let shared = ResponseBlockParserIOS()
-
-    private final class Box {
-        let blocks: [Block]
-        init(_ blocks: [Block]) { self.blocks = blocks }
-    }
-    private struct LiveEntry {
-        let content: String
-        let blocks: [Block]
-    }
-    private let completed = NSCache<NSString, Box>()
-    private var live: [UUID: LiveEntry] = [:]
-
-    init() {
-        completed.countLimit = 96
-        completed.totalCostLimit = 8 * 1024 * 1024
-    }
-
-    func blocks(_ request: ResponseParseRequestIOS) -> [Block] {
-        guard !Task.isCancelled else { return [] }
-        if request.streaming {
-            if let entry = live[request.id], entry.content == request.content { return entry.blocks }
-            let previous = live[request.id]
-            let parsed = parseStreamingBlocks(previousContent: previous?.content ?? "",
-                previousBlocks: previous?.blocks ?? [], content: request.content)
-            if !Task.isCancelled {
-                if live.count >= 8 && previous == nil { live.removeAll(keepingCapacity: true) }
-                live[request.id] = LiveEntry(content: request.content, blocks: parsed)
-            }
-            return parsed
-        }
-        live.removeValue(forKey: request.id)
-        let key = "\(request.id.uuidString):\(request.content)" as NSString
-        if let hit = completed.object(forKey: key) { return hit.blocks }
-        let parsed = request.content.isEmpty
-            ? [.paragraph(spans: [.text("…")], sourceStart: 0)]
-            : parseBlocks(request.content)
-        if !Task.isCancelled {
-            completed.setObject(Box(parsed), forKey: key, cost: request.content.utf8.count * 4)
-        }
-        return parsed
-    }
-}
-
 struct MessageBubble: View, Equatable {
 
     let message: ChatViewModel.ChatMessage
@@ -1449,15 +1291,12 @@ struct MessageBubble: View, Equatable {
     var onFeedback: (String?) -> Void = { _ in }
 
     @State private var copied = false
-    @State private var renderedBlocks: [Block] = []
     @State private var menuShareItems: [Any]? = nil
     @State private var sawThinking = false
     @State private var lastEffort: String? = nil
     @State private var lastReasoningHint: String? = nil
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var bubbleWidth: CGFloat = 320
-    @Environment(\.dynamicTypeSize) private var bubbleDynamicType
 
     /**
      * Deep-perf pass 80-b: equality covers the body's visible inputs only —
@@ -1508,13 +1347,6 @@ struct MessageBubble: View, Equatable {
                 ResponseActivityPresenterIOS(items: menuShareItems) { self.menuShareItems = nil }
                     .frame(width: 0, height: 0)
             }
-        }
-        .task(id: ResponseParseRequestIOS(id: message.id, content: message.content, streaming: message.isStreaming)) {
-            guard message.role != "user" else { return }
-            let request = ResponseParseRequestIOS(id: message.id, content: message.content, streaming: message.isStreaming)
-            let parsed = await ResponseBlockParserIOS.shared.blocks(request)
-            guard !Task.isCancelled else { return }
-            renderedBlocks = parsed
         }
         .onChange(of: effectiveMode) { value in
             if value == "thinking" { sawThinking = true }
@@ -1657,21 +1489,17 @@ struct MessageBubble: View, Equatable {
     }
 
     private var assistantBubble: some View {
-        let layout = bubbleWidth < 340 || bubbleDynamicType.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        return layout {
-            GsNativeBotAvatar(
-                style: assistantAvatarStyle,
+        HStack(alignment: .top, spacing: 8) {
+            BotAvatar(
+                type: assistantAvatarStyle.botAvatarType,
                 state: message.isStreaming ? .working : .default,
                 size: 32,
-                animate: message.isStreaming
+                interactive: false
             )
-            .gsReflectiveContextMenu { bubbleMenu }
 
             VStack(alignment: .leading, spacing: 6) {
                 NexlyAssistantBlocksView(
-                    blocks: renderedBlocks,
+                    blocks: message.isStreaming ? streamingBlocks : finalizedBlocks,
                     sourceText: message.content,
                     isStreaming: message.isStreaming,
                     showStatus: showThinkingCard,
@@ -1697,43 +1525,44 @@ struct MessageBubble: View, Equatable {
                             .strokeBorder(Aero.accent, lineWidth: 2)
                     }
                 }
-                // Keep the response's interactive controls outside the parent long-press recognizer.
+                .gsReflectiveContextMenu { bubbleMenu }
 
-                // On compact phones, keep the action and feedback rows separate
-                // instead of reducing their hit targets or hiding the timestamp.
-                if !message.isStreaming {
-                    if hasPlan {
-                        verdictRow.frame(maxWidth: .infinity, alignment: .trailing)
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) {
-                                assistantActionChips
-                                Spacer(minLength: 6)
-                                footerMetadata.fixedSize(horizontal: true, vertical: false)
-                            }
-                            VStack(alignment: .leading, spacing: 0) {
-                                assistantActionChips
-                                footerMetadata.frame(maxWidth: .infinity, alignment: .trailing)
-                            }
+                // The reference footer: a timestamp, then a quiet action-chip row.
+                // Each chip calls the same real handler the long-press menu carries.
+                if !message.isStreaming && !hasPlan {
+                    HStack(alignment: .center, spacing: 6) {
+                        assistantActionChips
+                        Spacer(minLength: 0)
+                        if let stamp = timeLabel(message.createdAt) {
+                            Text(stamp)
+                                .font(.system(size: 10.5, weight: .regular))
+                                .foregroundStyle(Aero.textMuted.opacity(0.85))
+                                .padding(.trailing, 2)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        verdictRow
                     }
+                    .padding(.trailing, 2)
                 }
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            if width.isFinite, width > 0 { bubbleWidth = width }
         }
     }
     /// True once the turn carries (or is streaming) a `plan` fence. The
     /// Thinking/Reasoning/Effort panel survives finalize for these turns.
     private var hasPlan: Bool {
         if message.content.range(of: "```plan", options: .caseInsensitive) != nil { return true }
-        return renderedBlocks.contains { block in
+        return finalizedBlocks.contains { block in
             if case .plan(_, _, _) = block { return true }
             return false
         }
+    }
+
+    /// Finalized content → ordered blocks (STEP 5). Empty content renders the
+    /// quiet ellipsis paragraph; everything else parses once and caches.
+    private var finalizedBlocks: [Block] {
+        if message.content.isEmpty {
+            return [.paragraph(spans: [.text("…")], sourceStart: 0)]
+        }
+        return Self.cachedBlocks(for: message)
     }
 
     /// PHASE 8.1: ordinal → URL for the answer's `[N]` citation chips. Built
@@ -1748,6 +1577,63 @@ struct MessageBubble: View, Equatable {
             links[source.ordinal] = source.url
         }
         return links
+    }
+
+    // MARK: Per-message parse cache (deep-perf pass 80-b, STEP 5 upgrade)
+
+    /// Block parse per finished message, keyed by turn id AND content — the
+    /// content suffix keeps a regenerated turn from serving a stale parse.
+    /// LazyVStack rows re-evaluate on every (re)materialisation — without the
+    /// cache, scrolling back through a thread re-parsed per bubble per pass.
+    /// NSCache auto-evicts under memory pressure; blocks are style-free data,
+    /// so one entry serves both appearances.
+    private static let blockCache = NSCache<NSString, BlockBox>()
+
+    private final class BlockBox {
+        let blocks: [Block]
+        init(_ blocks: [Block]) { self.blocks = blocks }
+    }
+
+    private static func cachedBlocks(for message: ChatViewModel.ChatMessage) -> [Block] {
+        let key = "\(message.id.uuidString):\(message.content)" as NSString
+        if let box = blockCache.object(forKey: key) { return box.blocks }
+        let blocks = parseBlocks(message.content)
+        blockCache.setObject(BlockBox(blocks), forKey: key)
+        return blocks
+    }
+
+    // MARK: Live streaming parse cache (TASK 1b)
+
+    /// Incremental block parse for the LIVE bubble. One entry per streaming
+    /// message: the previous input + its frozen-prefix parse feed
+    /// parseStreamingBlocks so each ~30 Hz flush re-parses only the tail.
+    /// Bounded: a handful of live bubbles exist at once; entries for settled
+    /// messages simply age out of the ring.
+    private static let streamParseCache = StreamParseCache()
+
+    private var streamingBlocks: [Block] {
+        Self.streamParseCache.blocks(id: message.id, content: message.content)
+    }
+
+    private final class StreamParseCache {
+        private struct Entry {
+            let input: String
+            let blocks: [Block]
+        }
+        private var entries: [UUID: Entry] = [:]
+
+        func blocks(id: UUID, content: String) -> [Block] {
+            if let hit = entries[id], hit.input == content { return hit.blocks }
+            let previous = entries[id]
+            let parsed = parseStreamingBlocks(
+                previousContent: previous?.input ?? "",
+                previousBlocks: previous?.blocks ?? [],
+                content: content
+            )
+            if entries.count > 8 { entries.removeAll(keepingCapacity: true) }
+            entries[id] = Entry(input: content, blocks: parsed)
+            return parsed
+        }
     }
 
     private var bubbleMenu: some View {
@@ -1786,20 +1672,8 @@ struct MessageBubble: View, Equatable {
     /// words that read as a menu bar and competed with the answer itself. Four
     /// quiet glass discs say the same thing at a quarter of the visual weight —
     /// the words survive as the accessibility label and the long-press menu.
-    private var footerMetadata: some View {
-        HStack(spacing: 6) {
-            if let stamp = timeLabel(message.createdAt) {
-                Text(stamp)
-                    .font(Aero.metadata())
-                    .foregroundStyle(Aero.textMuted)
-                    .lineLimit(1)
-            }
-            verdictRow
-        }
-    }
-
     private var assistantActionChips: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             actionChip(GsIcons.copy, "Copy") { copyAndConfirm(message.content) }
             actionChip(GsIcons.refreshCw, "Regenerate", action: onRegenerate)
             actionChip(isSpeaking ? GsIcons.volumeX : GsIcons.volume2,
@@ -1831,9 +1705,9 @@ struct MessageBubble: View, Equatable {
         if message.serverId != nil {
             HStack(spacing: 4) {
                 Text(verdictCaption)
-                    .font(Aero.metadata())
-                    .foregroundStyle(Aero.textSecondary)
-                    .lineLimit(2)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Aero.textMuted)
+                    .lineLimit(1)
                 verdictChip(GsIcons.thumbsUp, "Helpful", value: "up")
                 verdictChip(GsIcons.thumbsDown, "Not helpful", value: "down")
             }
@@ -1856,30 +1730,27 @@ struct MessageBubble: View, Equatable {
             // cannot take back is a trap, and the server accepts "" for that.
             onFeedback(active ? nil : value)
         } label: {
-            GsIconView(icon, size: 18, color: active ? Aero.accentStrong : Aero.text)
-                .frame(width: 32, height: 32)
-                .gsCapsuleGlass(.compactControl, metalEdge: !active)
-                .overlay {
-                    if active {
-                        Circle().strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-                .accessibilityLabel(title)
-                .accessibilityAddTraits(active ? .isSelected : [])
+            Image(uiImage: GsMenuGlyph.image(icon, side: 14))
+                .resizable().scaledToFit().frame(width: 14, height: 14)
+                .foregroundStyle(active ? Aero.accent : Aero.text.opacity(0.62))
+                .frame(width: 26, height: 26)
+                .background(
+                    Circle().fill(active ? Aero.accent.opacity(0.16) : Color.clear)
+                )
+                .gsArgentComponentBorder(Circle(),
+                    fallback: active ? Aero.accent.opacity(0.45) : Aero.text.opacity(0.10),
+                    preserveBorder: active)
+                .accessibilityLabel(active ? "\(title), selected" : title)
         }
         .buttonStyle(KineticPressStyle())
     }
 
     private func chipLabel(_ icon: GsIconPaths, _ title: String) -> some View {
-        GsIconView(icon, size: 18, color: Aero.text)
-            .frame(width: 32, height: 32)
-            .gsCapsuleGlass(.compactControl)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
+        Image(uiImage: GsMenuGlyph.image(icon, side: 15))
+            .resizable().scaledToFit().frame(width: 15, height: 15)
+            .foregroundStyle(Aero.text.opacity(0.72))
+            .frame(width: 30, height: 30)
+            .gsGlass(.floatingControl, corner: 15)
             .accessibilityLabel(title)
     }
 }

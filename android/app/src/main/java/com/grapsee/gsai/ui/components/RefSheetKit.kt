@@ -29,9 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -50,8 +47,6 @@ import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.GsTheme
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
-import com.grapsee.gsai.ui.theme.kineticPress
-import com.grapsee.gsai.data.SettingsStore
 
 /**
  * REFERENCE SHEET KIT — the primitives the six owner sheets share and the
@@ -125,6 +120,7 @@ fun RefTagPill(
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = tone,
+            maxLines = 1,
         )
     }
 }
@@ -139,19 +135,15 @@ fun RefHeroCard(
     bleed: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val opaque = SettingsStore.highContrast
-    val dark = LocalGsIsDark.current
-    val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .gsGlass(GsGlassRole.CardLight, shape)
-            .clip(shape)
-            .then(if (opaque) Modifier else Modifier.background(
-                Brush.linearGradient(heroWash.map { it.copy(alpha = if (dark) 0.10f else 0.72f) }), shape)),
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(heroWash))
+            .border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(20.dp)),
     ) {
         // The mock's sheen: a white bloom in the upper-left third.
-        if (!opaque && !dark) Canvas(Modifier.matchParentSize()) {
+        Canvas(Modifier.matchParentSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
                     listOf(Color.White.copy(alpha = 0.55f), Color.Transparent),
@@ -162,8 +154,8 @@ fun RefHeroCard(
                 center = Offset(size.width * 0.22f, size.height * 0.30f),
             )
         }
-        if (bleed != null && !opaque) {
-            Box(Modifier.matchParentSize().alpha(if (dark) 0.28f else 1f), contentAlignment = Alignment.CenterEnd) {
+        if (bleed != null) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
                 bleed()
             }
         }
@@ -184,19 +176,15 @@ fun RefQuietWashCard(
     bleed: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val opaque = SettingsStore.highContrast
-    val dark = LocalGsIsDark.current
-    val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .gsGlass(GsGlassRole.CardLight, shape)
-            .clip(shape)
-            .then(if (opaque) Modifier else Modifier.background(
-                Brush.linearGradient(quietWash.map { it.copy(alpha = if (dark) 0.10f else 0.72f) }), shape)),
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(quietWash))
+            .border(1.dp, Color.White.copy(alpha = 0.50f), RoundedCornerShape(20.dp)),
     ) {
-        if (bleed != null && !opaque) {
-            Box(Modifier.matchParentSize().alpha(if (dark) 0.28f else 1f), contentAlignment = Alignment.CenterEnd) {
+        if (bleed != null) {
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
                 bleed()
             }
         }
@@ -260,11 +248,19 @@ fun RefSheetTile(
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
-            .heightIn(min = if (onClick != null) maxOf(48.dp, minHeight) else minHeight)
-            .gsGlass(GsGlassRole.CardLight, shape)
+            .heightIn(min = minHeight)
+            .clip(shape)
+            .background(
+                if (LocalGsIsDark.current) {
+                    colors.glassSurface.copy(alpha = 0.55f)
+                } else {
+                    Color.White.copy(alpha = 0.42f)
+                }
+            )
+            .argentComponentBorder(shape, Color.White.copy(alpha = 0.62f))
             .then(
                 if (onClick != null) {
-                    Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
+                    Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
                 } else {
                     Modifier
                 }
@@ -284,13 +280,13 @@ fun RefSheetTile(
             } else if (glyph != null) {
                 RefGlyphWell(glyph = glyph, tone = tone, size = wellSize)
             }
-            if (onClick != null && corner != TileCorner.None) {
+            if (corner != TileCorner.None) {
                 when (corner) {
                     TileCorner.Chevron -> Icon(
                         GsIcons.ChevronRight,
                         contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp),
+                        tint = colors.textTertiary,
+                        modifier = Modifier.size(13.dp),
                     )
                     TileCorner.Plus, TileCorner.None, TileCorner.BottomChevron -> Unit
                 }
@@ -299,22 +295,26 @@ fun RefSheetTile(
         if (centered) Spacer(Modifier.height(6.dp)) else Spacer(Modifier.height(9.dp))
         Text(
             title,
-            fontSize = 13.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         )
         Spacer(Modifier.height(1.dp))
         Text(
             caption,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
+            fontSize = 10.5.sp,
+            lineHeight = 10.sp,
             fontFamily = GsFonts.Product,
-            color = colors.textSecondary,
+            color = colors.textTertiary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         )
-        if (onClick != null && corner == TileCorner.Plus) {
+        if (corner == TileCorner.Plus) {
             if (pinCorner) {
                 Spacer(Modifier.weight(1f))
             } else {
@@ -322,27 +322,28 @@ fun RefSheetTile(
             }
             Box(
                 Modifier
-                    .size(30.dp)
-                    .gsGlass(GsGlassRole.InlineLabel, CircleShape)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(colors.border.copy(alpha = 0.30f))
                     .align(if (centered) Alignment.CenterHorizontally else Alignment.Start),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     GsIcons.Plus,
                     contentDescription = null,
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(19.dp),
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(10.dp),
                 )
             }
         }
-        if (onClick != null && corner == TileCorner.BottomChevron) {
+        if (corner == TileCorner.BottomChevron) {
             Spacer(Modifier.height(5.dp))
             Icon(
                 GsIcons.ChevronRight,
                 contentDescription = null,
-                tint = colors.textSecondary,
+                tint = colors.textTertiary,
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(12.dp)
                     .align(if (centered) Alignment.CenterHorizontally else Alignment.Start),
             )
         }
@@ -374,46 +375,57 @@ fun RefSheetRow(
     trailing: @Composable () -> Unit = { DefaultChevron() },
 ) {
     val colors = GsTheme.colors
-    RefMeasuredTrailingRow(
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .then(if (onClick != null) Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        leading = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (leading != null) {
-                    leading()
-                    Spacer(Modifier.width(11.dp))
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
                 } else {
-                    Spacer(Modifier.width(2.dp))
+                    Modifier
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = GsFonts.Product,
-                        color = colors.textPrimary,
-                    )
-                    if (subtitle != null) {
-                        Spacer(Modifier.height(1.dp))
-                        Text(
-                            subtitle,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                            fontFamily = GsFonts.Product,
-                            color = colors.textSecondary,
-                        )
-                    }
-                    if (extra != null) {
-                        Spacer(Modifier.height(4.dp))
-                        extra()
-                    }
-                }
+            )
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(11.dp))
+        } else {
+            Spacer(Modifier.width(2.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = GsFonts.Product,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    subtitle,
+                    fontSize = 10.5.sp,
+                    lineHeight = 10.5.sp,
+                    fontFamily = GsFonts.Product,
+                    color = colors.textTertiary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-        },
-        trailing = trailing,
-    )
+            if (extra != null) {
+                Spacer(Modifier.height(4.dp))
+                extra()
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        trailing()
+    }
 }
 
 /** The same row with the sheet's own 34×20 switch in the trailing slot. */
@@ -431,7 +443,7 @@ fun RefSheetToggle(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 44.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -450,25 +462,29 @@ fun RefSheetToggle(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
                 fontWeight = FontWeight.Medium,
                 fontFamily = GsFonts.Product,
                 color = if (enabled) colors.textPrimary else colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
                 Spacer(Modifier.height(1.dp))
                 Text(
                     subtitle,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 10.5.sp,
                     fontFamily = GsFonts.Product,
-                    color = colors.textSecondary,
+                    color = colors.textTertiary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         Spacer(Modifier.width(8.dp))
-        GsGlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+        RefSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
 
@@ -491,21 +507,31 @@ fun RefGlyphWell(
     Box(
         modifier = modifier
             .size(size)
-            .gsTonalWell(tone, shape),
+            .shadow(
+                elevation = 4.dp,
+                shape = shape,
+                ambientColor = tone.ink.copy(alpha = 0.10f),
+                spotColor = tone.ink.copy(alpha = 0.16f),
+            )
+            .background(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), tone.wash)),
+                shape,
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.85f), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = gsTonalWellInk(tone),
-                modifier = Modifier.size(size * 0.52f),
+                tint = tone.ink,
+                modifier = Modifier.size(size * 0.46f),
             )
         } else {
             com.grapsee.gsai.ui.chat.content.NexlyGlyph(
                 name = glyph,
-                size = size * 0.52f,
-                color = gsTonalWellInk(tone),
+                size = size * 0.50f,
+                color = tone.ink,
             )
         }
     }
@@ -522,7 +548,9 @@ fun RefBrandWell(
     Box(
         modifier = modifier
             .size(size)
-            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(size * 0.30f)),
+            .clip(RoundedCornerShape(size * 0.30f))
+            .background(Color.White.copy(alpha = if (LocalGsIsDark.current) 0.14f else 0.86f))
+            .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(size * 0.30f)),
         contentAlignment = Alignment.Center,
     ) {
         com.grapsee.gsai.ui.chat.content.NexlyGlyph(
@@ -547,15 +575,17 @@ fun RefSheetPillButton(
 ) {
     val colors = GsTheme.colors
     Row(
-        modifier = modifier.heightIn(min = 44.dp).kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.78f))
+            .argentComponentBorder(RoundedCornerShape(999.dp), Color.White.copy(alpha = 0.90f))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             label,
-            fontSize = 12.sp,
+            fontSize = 10.5.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = colors.textPrimary,
@@ -565,8 +595,8 @@ fun RefSheetPillButton(
         Icon(
             GsIcons.ChevronRight,
             contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(17.dp),
+            tint = colors.textTertiary,
+            modifier = Modifier.size(10.dp),
         )
     }
 }
@@ -586,7 +616,7 @@ fun RefProgressBar(
             .clip(RoundedCornerShape(2.dp))
             .background(colors.border.copy(alpha = 0.30f)),
     ) {
-        if (fraction != null && fraction.isFinite() && fraction > 0f) {
+        if (fraction != null) {
             Box(
                 Modifier
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
@@ -613,12 +643,12 @@ fun RefHeaderAction(
     val colors = GsTheme.colors
     Box(
         modifier = modifier
-            .size(44.dp)
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            .size(34.dp)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(19.dp))
+        Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(15.dp))
     }
 }
 
@@ -628,15 +658,15 @@ fun RefDotsButton(onClick: () -> Unit, label: String, modifier: Modifier = Modif
     val colors = GsTheme.colors
     Box(
         modifier = modifier
-            .size(44.dp).kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            .size(28.dp)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         com.grapsee.gsai.ui.chat.content.NexlyGlyph(
             name = "dots",
-            size = 20.dp,
-            color = colors.textPrimary,
+            size = 13.dp,
+            color = colors.textSecondary,
         )
     }
 }

@@ -6,9 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -163,20 +160,20 @@ fun NotificationsInboxScreen(
         },
     ) {
         // ---- Tabs with real counts ---------------------------------------
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            val minimum = 64.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val columns = ((maxWidth + 7.dp) / (minimum + 7.dp)).toInt().coerceIn(1, tabs.size)
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                tabs.chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        row.forEach { item ->
-                            InboxChip(tab = item, count = counts[item.id] ?: 0,
-                                selected = tab == item.id, modifier = Modifier.weight(1f),
-                                onClick = { tab = item.id })
-                        }
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            tabs.forEach { item ->
+                InboxChip(
+                    tab = item,
+                    count = counts[item.id] ?: 0,
+                    selected = tab == item.id,
+                    modifier = Modifier.weight(1f),
+                    onClick = { tab = item.id },
+                )
             }
         }
 
@@ -220,7 +217,6 @@ fun NotificationsInboxScreen(
                                     // tabs the reader never opened.
                                     NoticeInbox.markAllRead(context, tabKinds)
                                 }
-                                .heightIn(min = 48.dp)
                                 .padding(horizontal = 3.dp, vertical = 2.dp),
                         ) {
                             Icon(
@@ -325,7 +321,6 @@ private fun InboxChip(
     val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = modifier
-            .heightIn(min = 48.dp)
             .clip(shape)
             .background(
                 if (selected) {
@@ -349,7 +344,8 @@ private fun InboxChip(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = colors.textPrimary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(2.dp))
         Box(
@@ -403,7 +399,6 @@ private fun NoticeRow(entry: NoticeInbox.Entry, now: Long, onClick: () -> Unit) 
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
             .testTag("notice-row-${entry.id}")
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -412,14 +407,17 @@ private fun NoticeRow(entry: NoticeInbox.Entry, now: Long, onClick: () -> Unit) 
         RefWellTile(style.icon, style.tone, 34.dp)
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     entry.title,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.width(5.dp))
                 RefTagPill(style.label, style.tone.ink)
             }
             Spacer(Modifier.height(1.dp))
@@ -429,6 +427,8 @@ private fun NoticeRow(entry: NoticeInbox.Entry, now: Long, onClick: () -> Unit) 
                 lineHeight = 10.5.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(8.dp))

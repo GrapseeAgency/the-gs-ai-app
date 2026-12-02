@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,9 +43,6 @@ import com.grapsee.gsai.ui.components.RefAvatar
 import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsTheme
-import com.grapsee.gsai.ui.theme.LocalGsIsDark
-import com.grapsee.gsai.ui.theme.kineticPress
-import com.grapsee.gsai.data.SettingsStore
 
 /**
  * The drawer's drawing primitives. No data, no navigation decisions — every row
@@ -69,8 +65,8 @@ fun DrawerSectionLabel(text: String, modifier: Modifier = Modifier) {
                     DrawerMetrics.sectionTracking).sp,
             fontWeight = FontWeight.Medium,
         ),
-        color = drawerLabelInk(),
-        maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+        color = DrawerMetrics.labelInk,
+        maxLines = 1,
         modifier = modifier.padding(
             start = DrawerMetrics.contentInset,
             top = 10.dp,
@@ -86,10 +82,9 @@ fun DrawerSearchPill(onOpenSearch: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DrawerMetrics.contentInset)
-            .heightIn(min = maxOf(DrawerMetrics.searchHeight, 44.dp))
+            .heightIn(min = DrawerMetrics.searchHeight)
             .testTag("drawer-search")
-            .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            .gsGlass(GsGlassRole.Sunken, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -104,14 +99,14 @@ fun DrawerSearchPill(onOpenSearch: () -> Unit, modifier: Modifier = Modifier) {
         Icon(
             GsIcons.Search,
             contentDescription = null,
-            tint = drawerLabelInk(),
+            tint = DrawerMetrics.labelInk,
             modifier = Modifier.size(DrawerMetrics.searchGlyph),
         )
         Text(
             text = "Search chats",
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = DrawerMetrics.searchText),
-            color = drawerLabelInk(),
-            maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+            color = DrawerMetrics.labelInk,
+            maxLines = 1,
         )
     }
 }
@@ -125,19 +120,12 @@ fun DrawerHeroRow(label: String, onClick: () -> Unit, modifier: Modifier = Modif
             .padding(horizontal = DrawerMetrics.contentInset)
             .heightIn(min = DrawerMetrics.heroHeight)
             .testTag("drawer-hero")
-            .kineticPress()
             .clip(RoundedCornerShape(DrawerMetrics.heroRadius))
             .background(
                 // The measured gradient: warm apricot at the left stop, the
                 // panel's cream at the right. Flat would pass every geometry
                 // check and lose the one thing this row is for.
-                Brush.horizontalGradient(
-                    when {
-                        SettingsStore.highContrast -> listOf(GsTheme.colors.raisedSurface, GsTheme.colors.raisedSurface)
-                        LocalGsIsDark.current -> listOf(DrawerMetrics.heroLeft.copy(alpha = 0.30f), DrawerMetrics.heroRight.copy(alpha = 0.12f))
-                        else -> listOf(DrawerMetrics.heroLeft, DrawerMetrics.heroRight)
-                    }
-                )
+                Brush.horizontalGradient(listOf(DrawerMetrics.heroLeft, DrawerMetrics.heroRight))
             )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -176,7 +164,7 @@ fun DrawerHeroRow(label: String, onClick: () -> Unit, modifier: Modifier = Modif
             ),
             color = GsTheme.colors.textPrimary,
             modifier = Modifier.weight(1f),
-            maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+            maxLines = 1,
         )
         DrawerChevron()
     }
@@ -196,7 +184,6 @@ fun DrawerDestinationRow(
             .padding(horizontal = DrawerMetrics.contentInset)
             .heightIn(min = DrawerMetrics.destPitch)
             .testTag("drawer-dest-${destination.label}")
-            .kineticPress()
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) DrawerMetrics.selectedFill else Color.Transparent)
             .clickable(
@@ -220,7 +207,7 @@ fun DrawerDestinationRow(
             style = MaterialTheme.typography.titleSmall.copy(fontSize = DrawerMetrics.rowTitle),
             color = GsTheme.colors.textPrimary,
             modifier = Modifier.weight(1f),
-            maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         DrawerChevron()
@@ -248,7 +235,6 @@ fun DrawerRecentRow(
             .padding(horizontal = DrawerMetrics.contentInset)
             .heightIn(min = DrawerMetrics.recentPitch)
             .testTag("drawer-recent-${recent.id}")
-            .kineticPress()
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) DrawerMetrics.selectedFill else Color.Transparent)
             .combinedClickable(
@@ -260,10 +246,6 @@ fun DrawerRecentRow(
                 onLongClickLabel = "Conversation actions",
                 onLongClick = onLongPress,
             )
-            .semantics {
-                this.selected = selected
-                if (selected) stateDescription = "Current conversation"
-            }
             .padding(end = DrawerMetrics.chevronInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DrawerMetrics.discToTitle),
@@ -277,14 +259,14 @@ fun DrawerRecentRow(
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = GsTheme.colors.textPrimary,
-                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = recent.timestamp,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = DrawerMetrics.timestamp),
-                color = drawerTimestampInk(),
-                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                color = DrawerMetrics.timestampInk,
+                maxLines = 1,
             )
         }
         DrawerChevron()
@@ -308,8 +290,6 @@ fun DrawerFooter(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 44.dp)
-                .kineticPress()
                 .clip(RoundedCornerShape(16.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -324,7 +304,7 @@ fun DrawerFooter(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             RefAvatar(initials = identity.initials, size = DrawerMetrics.avatar)
-            Column(Modifier.weight(1f)) {
+            Column {
                 Text(
                     text = identity.name,
                     style = MaterialTheme.typography.bodyMedium.copy(
@@ -332,14 +312,14 @@ fun DrawerFooter(
                         fontWeight = FontWeight.SemiBold,
                     ),
                     color = GsTheme.colors.textPrimary,
-                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = identity.workspace,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = DrawerMetrics.footerSub),
-                    color = drawerTimestampInk(),
-                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                    color = DrawerMetrics.timestampInk,
+                    maxLines = 1,
                 )
             }
         }
@@ -347,8 +327,7 @@ fun DrawerFooter(
             modifier = Modifier
                 .size(DrawerMetrics.gear)
                 .testTag("drawer-settings")
-                .kineticPress()
-                .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -373,7 +352,7 @@ private fun DrawerDisc(icon: ImageVector) {
     Box(
         modifier = Modifier
             .size(DrawerMetrics.disc)
-            .gsGlass(GsGlassRole.CardLight, CircleShape),
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -390,22 +369,7 @@ private fun DrawerChevron() {
     Icon(
         GsIcons.ChevronRight,
         contentDescription = null,
-        tint = drawerLabelInk(),
+        tint = DrawerMetrics.chevronInk,
         modifier = Modifier.size(DrawerMetrics.chevron),
     )
-}
-
-// The measured light palette is not suitable over a dark panel.
-@Composable
-internal fun drawerLabelInk(): Color = when {
-    SettingsStore.highContrast -> GsTheme.colors.textPrimary
-    LocalGsIsDark.current -> GsTheme.colors.textSecondary
-    else -> DrawerMetrics.labelInk
-}
-
-@Composable
-internal fun drawerTimestampInk(): Color = when {
-    SettingsStore.highContrast -> GsTheme.colors.textPrimary
-    LocalGsIsDark.current -> GsTheme.colors.textSecondary
-    else -> DrawerMetrics.timestampInk
 }

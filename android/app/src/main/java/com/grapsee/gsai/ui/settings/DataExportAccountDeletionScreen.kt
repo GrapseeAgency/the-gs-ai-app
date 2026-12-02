@@ -65,7 +65,6 @@ import com.grapsee.gsai.ui.components.RefGroupHeader
 import com.grapsee.gsai.ui.components.RefRowDivider
 import com.grapsee.gsai.ui.components.RefSettingsPage
 import com.grapsee.gsai.ui.components.RefSheetRow
-import com.grapsee.gsai.ui.components.RefAdaptiveTiles
 import com.grapsee.gsai.ui.components.RefSheetToggle
 import com.grapsee.gsai.ui.components.RefWellTile
 import com.grapsee.gsai.ui.icons.GsIcons
@@ -231,9 +230,15 @@ fun DataExportAccountDeletionScreen(
                     color = colors.textTertiary,
                 )
                 Spacer(Modifier.height(8.dp))
-                RefAdaptiveTiles(DataExport.Format.entries, minimum = 92.dp, gap = 6.dp) { option, cell ->
-                    ExportFormatTile(format = option, selected = format == option,
-                        onClick = { format = option }, modifier = cell)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DataExport.Format.entries.forEach { option ->
+                        ExportFormatTile(
+                            format = option,
+                            selected = format == option,
+                            onClick = { format = option },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
@@ -385,7 +390,8 @@ private fun RefActionPill(label: String, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = colors.accentStrong,
-            softWrap = true,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.width(3.dp))
         Icon(
@@ -446,7 +452,7 @@ private fun ExportFormatTile(
     Column(
         modifier = modifier
             .testTag("export-format-${format.id}")
-            .heightIn(min = 48.dp)
+            .heightIn(min = 42.dp)
             .clip(shape)
             .background(
                 if (selected) {
@@ -466,9 +472,9 @@ private fun ExportFormatTile(
                 fontWeight = FontWeight.Medium,
                 fontFamily = GsFonts.Product,
                 color = colors.textPrimary,
-                modifier = Modifier.weight(1f),
+                maxLines = 1,
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.weight(1f))
             if (selected) {
                 Box(
                     Modifier
@@ -492,7 +498,8 @@ private fun ExportFormatTile(
             lineHeight = 10.sp,
             fontFamily = GsFonts.Product,
             color = colors.textTertiary,
-
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

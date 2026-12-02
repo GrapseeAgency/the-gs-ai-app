@@ -30,7 +30,6 @@ struct AttachmentSheetView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var router: Router
 
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -151,13 +150,12 @@ struct AttachmentSheetView: View {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(muted ? Aero.textTertiary : Aero.text)
-                .frame(width: 40, height: 40)
-                .gsCapsuleGlass(.compactControl, metalEdge: !muted)
-                .accessibilityHidden(true)
+                .frame(width: 38, height: 38)
+                .gsGlass(.floatingControl, corner: 19)
             Text(title)
-                .font(Aero.specFont(14.5, .medium, relativeTo: .body))
+                .font(.custom(Aero.productName(.medium), size: 14.5, relativeTo: .body))
                 .foregroundStyle(muted ? Aero.textTertiary : Aero.text)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
@@ -173,7 +171,7 @@ struct AttachmentSheetView: View {
         ) {
             row(symbol: "photo", title: "Photos & videos")
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .disabled(atCapacity || loadingGallery)
         .accessibilityLabel(atCapacity ? "Photos and videos, six attachments per message" : "Add photos or videos")
     }
@@ -184,8 +182,8 @@ struct AttachmentSheetView: View {
         } label: {
             row(symbol: "camera.fill", title: "Camera")
         }
-        .buttonStyle(KineticPressStyle())
-        .disabled(atCapacity || loadingGallery)
+        .buttonStyle(.plain)
+        .disabled(atCapacity)
         .accessibilityLabel(atCapacity ? "Camera, six attachments per message" : "Take a photo")
     }
 
@@ -195,8 +193,8 @@ struct AttachmentSheetView: View {
         } label: {
             row(symbol: "folder", title: "Files")
         }
-        .buttonStyle(KineticPressStyle())
-        .disabled(atCapacity || loadingGallery)
+        .buttonStyle(.plain)
+        .disabled(atCapacity)
         .accessibilityLabel(atCapacity ? "Files, six attachments per message" : "Add a document")
     }
 
@@ -229,36 +227,37 @@ struct AttachmentSheetView: View {
     /// file — but it is a row of small chips, not a carousel of cards. The menu
     /// is a menu all the way down.
     private var modeChips: some View {
-        let modes = [
-            (value: "flash", label: "Flash"),
-            (value: "thinking", label: "Thinking"),
-            (value: "auto", label: "Auto"),
-        ]
-        return VStack(alignment: .leading, spacing: 6) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 190 : 90), spacing: 6)], spacing: 6) {
-                ForEach(modes, id: \.value) { mode in
-                    let on = selectedMode == mode.value
-                    Button { onModeSelected(mode.value) } label: {
-                        Text(mode.label)
-                            .font(Aero.specFont(12, on ? .semibold : .medium, relativeTo: .caption))
-                            .foregroundStyle(on ? Aero.onAccent : Aero.text)
-                            .padding(.horizontal, 4)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background {
-                                if on { Capsule().fill(Aero.accent) }
-                                else { Color.clear.gsCapsuleGlass(.compactControl) }
-                            }
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(KineticPressStyle())
-                    .accessibilityLabel("\(mode.label) mode")
-                    .accessibilityAddTraits(on ? .isSelected : [])
+        HStack(spacing: 6) {
+            ForEach(
+                [
+                    (value: "flash", label: "Flash"),
+                    (value: "thinking", label: "Thinking"),
+                    (value: "auto", label: "Auto"),
+                ],
+                id: \.value
+            ) { mode in
+                let on = selectedMode == mode.value
+                Button {
+                    onModeSelected(mode.value)
+                } label: {
+                    Text(mode.label)
+                        .font(.custom(
+                            Aero.productName(on ? .semibold : .medium),
+                            size: 11.5, relativeTo: .caption2))
+                        .foregroundStyle(on ? Aero.accentStrong : Aero.textSecondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                        .background(
+                            Capsule().fill(
+                                on ? Aero.accent.opacity(0.14) : Aero.text.opacity(0.04)))
+                        .gsArgentComponentBorder(Capsule(),
+                            fallback: on ? Aero.accent.opacity(0.42) : Aero.outline.opacity(0.7),
+                            preserveBorder: on)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(mode.label) mode")
             }
-            Text(modeHint)
-                .font(Aero.caption())
-                .foregroundStyle(Aero.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
@@ -317,10 +316,10 @@ struct AttachmentSheetView: View {
             ]
         }
 
-        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
         var body: some View {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 220 : 105), spacing: 8)], spacing: 8) {
+            // Three equal cards that FIT the panel. The old row was a 148pt
+            // horizontal carousel, so the third mode was half off-screen.
+            HStack(spacing: 8) {
                 ForEach(modes, id: \.value) { mode in
                     ModeCarouselCard(
                         label: mode.label,
@@ -361,8 +360,8 @@ struct AttachmentSheetView: View {
                     }
                     Text(hint)
                         .font(Aero.metadata())
-                        .foregroundStyle(Aero.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle((selected ? Aero.accent : Aero.text).opacity(0.75))
+                        .lineLimit(1)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
@@ -377,14 +376,10 @@ struct AttachmentSheetView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
                         .fill(selected ? Aero.accent.opacity(0.12) : Color.clear)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
-                        .strokeBorder(selected ? Aero.accent.opacity(0.45) : Aero.outline, lineWidth: 1)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                        .stroke(selected ? Aero.accent.opacity(0.45) : Aero.outline, lineWidth: 1)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 14))
             }

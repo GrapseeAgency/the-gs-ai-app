@@ -1,11 +1,6 @@
 package com.grapsee.gsai.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.widthIn
-import com.grapsee.gsai.data.SettingsStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +43,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,8 +95,8 @@ private fun GsModalFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
-    val reduced = SettingsStore.reduceMotion || SettingsStore.reduceAnimations
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -113,35 +105,32 @@ private fun GsModalFrame(
             decorFitsSystemWindows = false
         )
     ) {
-        var shown by remember { mutableStateOf(reduced) }
+        var shown by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { shown = true }
         val progress by animateFloatAsState(
             targetValue = if (shown) 1f else 0f,
-            animationSpec = if (reduced) snap() else GsMotion.snappy(),
+            animationSpec = GsMotion.snappy(),
             label = "gs-dialog-progress"
         )
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .drawBehind { drawRect(Color.Black.copy(alpha = (if (dark) 0.52f else 0.26f) * progress)) }
-                .windowInsetsPadding(gsFullWindowSafeInsets()),
+                .background(Color.Black.copy(alpha = (if (dark) 0.52f else 0.26f) * progress))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = "Dismiss",
+                    onClick = onDismiss
+                )
+                .windowInsetsPadding(WindowInsets.safeDrawing),
             // Low on the page, not dead centre: a modal that covers the middle
             // hides the row that caused it.
             contentAlignment = Alignment.BottomCenter
         ) {
-            Box(Modifier.matchParentSize().clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null, onClickLabel = "Dismiss", onClick = onDismiss
-            ))
-            val bottom = minOf(26.dp, ((maxHeight - 88.dp) / 2).coerceAtLeast(0.dp))
-            val side = minOf(18.dp, ((maxWidth - 44.dp) / 2).coerceAtLeast(0.dp))
-            val cap = (maxHeight - bottom * 2).coerceAtLeast(1.dp)
             Box(
                 modifier = modifier
-                    .padding(horizontal = side, vertical = bottom)
-                    .widthIn(max = 600.dp)
+                    .padding(horizontal = 18.dp, vertical = 26.dp)
                     .fillMaxWidth()
-                    .heightIn(max = cap)
                     .graphicsLayer {
                         alpha = progress
                         scaleX = 0.92f + 0.08f * progress
@@ -149,11 +138,13 @@ private fun GsModalFrame(
                         transformOrigin = TransformOrigin(0.5f, 1f)
                     }
                     .gsOverlayGlass(DialogShape)
-                    .gsConsumePanelTaps()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
             ) {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    content()
-                }
+                content()
             }
         }
     }
@@ -234,7 +225,7 @@ fun GsDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .height(48.dp)
                     .then(
                         if (!destructive) {
                             Modifier.shadow(
@@ -263,8 +254,7 @@ fun GsDialog(
                         }
                     )
                     .argentComponentBorder(pillShape, Color.White.copy(alpha = 0.30f))
-                    .clickable(role = Role.Button, onClick = { onConfirm(); onDismiss() })
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .clickable(role = Role.Button, onClick = { onConfirm(); onDismiss() }),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -273,8 +263,7 @@ fun GsDialog(
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GsFonts.Product,
-                    color = if (destructive) colors.onError else colors.onAccent,
-                    textAlign = TextAlign.Center
+                    color = Color.White
                 )
             }
 
@@ -349,12 +338,10 @@ fun GsFactDialog(
 
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 facts.forEach { (label, value) ->
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val stacked = maxWidth < 240.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-                        val pair: @Composable (Modifier, Modifier) -> Unit = { labelModifier, valueModifier ->
+                    Row(Modifier.fillMaxWidth()) {
                         Text(
                             text = label,
-                            modifier = labelModifier,
+                            modifier = Modifier.width(112.dp),
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
                             fontFamily = GsFonts.Product,
@@ -362,18 +349,14 @@ fun GsFactDialog(
                         )
                         Text(
                             text = value,
-                            modifier = valueModifier,
+                            modifier = Modifier.weight(1f),
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
                             fontFamily = GsFonts.Product,
                             color = colors.textPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        }
-                        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            pair(Modifier.fillMaxWidth(), Modifier.fillMaxWidth())
-                        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pair(Modifier.width(112.dp), Modifier.weight(1f))
-                        }
                     }
                 }
             }
@@ -431,7 +414,7 @@ fun GsPromptDialog(
     confirmLabel: String = "Save",
 ) {
     val colors = GsTheme.colors
-    var draft by rememberSaveable(initial) { mutableStateOf(initial) }
+    var draft by remember { mutableStateOf(initial) }
     val submit: () -> Unit = {
         if (draft.isNotBlank()) {
             onConfirm(draft.trim())
@@ -472,39 +455,38 @@ fun GsPromptDialog(
                 onDone = submit,
             )
             Spacer(Modifier.height(14.dp))
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stacked = maxWidth < 270.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
-                val cancel: @Composable (Modifier) -> Unit = { m ->
-                    Box(m.heightIn(min = 48.dp)
-                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
-                        .clickable(role = Role.Button, onClick = onDismiss)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text("Cancel", fontSize = 13.sp, color = colors.textPrimary, textAlign = TextAlign.Center)
-                    }
-                }
-                val confirm: @Composable (Modifier) -> Unit = { m ->
-                    Box(m.heightIn(min = 48.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Cancel",
+                    fontSize = 12.5.sp,
+                    fontFamily = GsFonts.Product,
+                    color = colors.textSecondary,
+                    modifier = Modifier
+                        .weight(1f)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (draft.isNotBlank()) colors.accent else colors.raisedSurface)
-                        .clickable(enabled = draft.isNotBlank(), role = Role.Button, onClick = submit)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text(confirmLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            color = if (draft.isNotBlank()) colors.onAccent else colors.textSecondary,
-                            textAlign = TextAlign.Center)
-                    }
-                }
-                if (stacked) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        confirm(Modifier.fillMaxWidth())
-                        cancel(Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        cancel(Modifier.weight(1f))
-                        confirm(Modifier.weight(1f))
-                    }
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .padding(vertical = 13.dp),
+                    textAlign = TextAlign.Center
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            Brush.verticalGradient(listOf(colors.accentStrong, colors.accent))
+                        )
+                        .argentComponentBorder(RoundedCornerShape(999.dp), Color.White.copy(alpha = 0.28f))
+                        .clickable(role = Role.Button, onClick = submit),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = confirmLabel,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = GsFonts.Product,
+                        color = Color.White
+                    )
                 }
             }
         }
@@ -567,16 +549,16 @@ fun GsChoiceDialog(
                 }
                 Box(
                     Modifier
-                        .size(44.dp)
-                        .gsGlass(GsGlassRole.CompactControl, CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Close", onClick = onDismiss),
+                        .size(26.dp)
+                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                        .clickable(role = Role.Button, onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         GsIcons.X,
-                        contentDescription = null,
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(19.dp)
+                        contentDescription = "Close",
+                        tint = colors.textTertiary,
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
@@ -601,8 +583,6 @@ fun GsChoiceDialog(
                                 }
                             )
                             .clickable(role = Role.Button) { onSelect(option) }
-                            .semantics { selected = option.selected }
-                            .heightIn(min = 52.dp)
                             .padding(horizontal = 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -610,15 +590,17 @@ fun GsChoiceDialog(
                             RefGlyphWell(glyph = option.glyph, tone = option.tone, size = 30.dp)
                         } else {
                             Box(
-                                Modifier.size(30.dp)
-                                    .gsGlass(GsGlassRole.CardLight, CircleShape),
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.accent.copy(alpha = 0.10f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    if (option.selected) GsIcons.Check else GsIcons.Circle,
+                                    GsIcons.Check,
                                     contentDescription = null,
-                                    tint = if (option.selected) colors.accentStrong else colors.textSecondary,
-                                    modifier = Modifier.size(18.dp)
+                                    tint = colors.accentStrong,
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
@@ -643,9 +625,9 @@ fun GsChoiceDialog(
                         if (option.selected) {
                             Icon(
                                 GsIcons.CheckCircle2,
-                                contentDescription = null,
+                                contentDescription = "Selected",
                                 tint = colors.accentStrong,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }

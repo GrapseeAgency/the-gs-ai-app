@@ -204,7 +204,7 @@ struct NotificationsView: View {
     // MARK: Chips
 
     private var chips: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(64, relativeTo: .caption2)), spacing: 7)], spacing: 7) {
+        HStack(spacing: 7) {
             ForEach(tabs) { item in
                 chip(item)
             }
@@ -221,13 +221,13 @@ struct NotificationsView: View {
                 NexlyGlyph(name: item.glyph, size: 15, color: item.tone.ink)
                 Spacer().frame(height: 5)
                 Text(item.label)
-                    .font(Aero.specFont(9, selected ? .semibold : .medium, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Spacer().frame(height: 2)
                 Text("\(count)")
-                    .font(Aero.specFont(8, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
                     .foregroundStyle(Aero.textSecondary)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
@@ -241,7 +241,6 @@ struct NotificationsView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
             .padding(.horizontal, 4)
-            .frame(minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: 14)
                     .fill(
@@ -266,7 +265,7 @@ struct NotificationsView: View {
                 GsSheetRow(
                     title: entry.title,
                     detail: entry.body,
-                    detailTrailing: AnyView(
+                    titleTrailing: AnyView(
                         GsTagPill(
                             text: GsNoticeStyle.forKind(entry.kindId).label,
                             tone: GsNoticeStyle.forKind(entry.kindId).tone.ink)),
@@ -282,7 +281,7 @@ struct NotificationsView: View {
                 } trailing: {
                     VStack(alignment: .trailing, spacing: 6) {
                         Text(GsNoticeStyle.relative(entry.createdAt, now: now))
-                            .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
+                            .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                         if entry.read {
                             NexlyGlyph(name: "chevron-right", size: 11, color: Aero.textTertiary)
@@ -310,11 +309,9 @@ struct NotificationsView: View {
                     size: 11,
                     color: unreadCount > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.5))
                 Text("Mark all as read")
-                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(unreadCount > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.5))
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(unreadCount == 0)
@@ -337,14 +334,14 @@ struct NotificationsView: View {
                     .fill(Aero.textTertiary.opacity(0.35))
                     .frame(width: 28, height: 1)
                 Text(title)
-                    .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.textSecondary)
                 Rectangle()
                     .fill(Aero.textTertiary.opacity(0.35))
                     .frame(width: 28, height: 1)
             }
             Text(body)
-                .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -352,7 +349,7 @@ struct NotificationsView: View {
                 Spacer().frame(height: 8)
                 Button(action: action) {
                     Text(actionLabel)
-                        .font(Aero.specFont(10, .medium, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.medium), size: 10, relativeTo: .caption2))
                         .foregroundStyle(GsWellTone.peach.ink)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)

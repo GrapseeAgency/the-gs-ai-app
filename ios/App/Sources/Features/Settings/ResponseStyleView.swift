@@ -71,7 +71,7 @@ struct ResponseStyleView: View {
             HStack(alignment: .top, spacing: 8) {
                 NexlyGlyph(name: "sparkles", size: 13, color: Aero.accentStrong)
                 Text("This is sent with every new message as hidden context: tone \(ResponseStyle.summary). It changes how an answer is written, never what it says — facts, sources and structure are untouched.")
-                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                     .lineSpacing(3)
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -89,7 +89,7 @@ struct ResponseStyleView: View {
 
             Spacer().frame(height: 10)
             Text("Interests and content preferences still live in Profile & Preferences, and re-running setup overwrites this page's two choices.")
-                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)
         }
@@ -105,23 +105,22 @@ struct ResponseStyleView: View {
         Button(action: action) {
             HStack(spacing: 11) {
                 ZStack {
-                    if selected { Circle().fill(Aero.accent) }
-                    else { Color.clear.gsCapsuleGlass(.inlineLabel) }
+                    Circle()
+                        .fill(selected ? Aero.accent : Color.clear)
                     Circle()
                         .strokeBorder(selected ? Aero.accentStrong : Aero.outline, lineWidth: 1.4)
                     if selected {
-                        NexlyGlyph(name: "check", size: 16, color: Aero.onAccent)
+                        NexlyGlyph(name: "check", size: 9, color: .white)
                     }
                 }
-                .frame(width: 24, height: 24)
-                .accessibilityHidden(true)
+                .frame(width: 17, height: 17)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(Aero.specFont(14, selected ? .semibold : .medium, relativeTo: .subheadline))
+                        .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 12, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
                     Text(subtitle)
-                        .font(Aero.specFont(12, .regular, relativeTo: .caption))
-                        .foregroundStyle(Aero.textSecondary)
+                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                        .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                 }
@@ -129,16 +128,14 @@ struct ResponseStyleView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background {
-                if selected {
-                    Color.clear.gsGlass(.inlineLabel, corner: 14)
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1))
-                }
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(selected ? Aero.accent.opacity(0.10) : .clear)
+            )
             .contentShape(Rectangle())
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

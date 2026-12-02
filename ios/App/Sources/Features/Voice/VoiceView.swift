@@ -14,9 +14,6 @@ struct VoiceView: View {
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var router: Router
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = SettingsStore.shared
 
     @StateObject private var dictation = VoiceDictation()
     @StateObject private var speech = SpeechPlayer()
@@ -24,44 +21,18 @@ struct VoiceView: View {
     var body: some View {
         ZStack {
             Aero.background.ignoresSafeArea()
-            GeometryReader { viewport in
-                let short = viewport.size.height < 480
-                let padding: CGFloat = viewport.size.width < 320 || short ? 8 : Aero.Spacing.m
-                let width = min(680, max(0, viewport.size.width - padding * 2))
-                let ringSize = min(224, width, short ? 112 : 224)
-                let diameter: CGFloat = width < 280 ? 48 : 64
-                Group {
-                    if short {
-                        ScrollView {
-                            VStack(spacing: 8) {
-                                topBar
-                                controls(diameter: diameter)
-                                status(ringSize: ringSize)
-                                transcript
-                                engineCaption
-                            }
-                        }
-                    } else {
-                        VStack(spacing: Aero.Spacing.m) {
-                            topBar
-                            ScrollView(showsIndicators: false) {
-                                VStack(spacing: Aero.Spacing.l) {
-                                    status(ringSize: ringSize)
-                                    transcript
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, Aero.Spacing.m)
-                            }
-                            .frame(maxHeight: .infinity)
-                            controls(diameter: diameter)
-                            engineCaption
-                        }
-                    }
-                }
-                .frame(width: width)
-                .padding(.vertical, short ? 4 : Aero.Spacing.s)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            VStack(spacing: Aero.Spacing.xl) {
+                topBar
+                Spacer()
+                status
+                Spacer()
+                transcript
+                controls
+                engineCaption
             }
+            .padding(.horizontal, Aero.Spacing.m)
+            .padding(.top, Aero.Spacing.s)
+            .padding(.bottom, Aero.Spacing.l)
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
@@ -71,12 +42,6 @@ struct VoiceView: View {
             if SFSpeechRecognizer.authorizationStatus() == .authorized,
                AVAudioSession.sharedInstance().recordPermission == .granted {
                 dictation.startSession()
-            }
-        }
-        .onChange(of: scenePhase) { phase in
-            if phase == .background {
-                dictation.suspendForBackground()
-                speech.stop()
             }
         }
         .onDisappear {
@@ -95,20 +60,16 @@ struct VoiceView: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                    .frame(width: 36, height: 36)
+                    .gsGlass(.floatingControl, corner: 18)
             }
             .buttonStyle(KineticPressStyle())
-            .accessibilityLabel("Close voice mode")
             Spacer()
             Text("Talk mode")
                 .font(Aero.caption())
-                .foregroundStyle(Aero.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(Aero.textMuted)
             Spacer()
             Button {
                 dictation.suspendForBackground()
@@ -120,9 +81,7 @@ struct VoiceView: View {
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 8)
-                    .frame(minHeight: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Capsule())
+                    .gsCapsuleGlass(.floatingControl)
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Open Voice Position")
@@ -151,14 +110,14 @@ struct VoiceView: View {
         }
     }
 
-    private func status(ringSize: CGFloat) -> some View {
+    private var status: some View {
         VStack(spacing: Aero.Spacing.xs) {
             VoiceRing(
                 .mono,
                 state: ringState,
                 source: .level { dictation.isListening ? Double(dictation.level) : 0 },
                 style: ringStyle,
-                size: ringSize
+                size: 224
             )
             .accessibilityLabel("Voice ring")
             Text(statusLine)
@@ -178,9 +137,8 @@ struct VoiceView: View {
                         .foregroundStyle(Aero.text)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .frame(minHeight: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Capsule())
+                        .background(Capsule().fill(Aero.container))
+                        .overlay(Capsule().stroke(Aero.outline, lineWidth: 1))
                 }
                 .buttonStyle(KineticPressStyle())
             }
@@ -198,7 +156,7 @@ struct VoiceView: View {
 
     private var ringStyle: VoiceStyle {
         var style = VoiceStyle()
-        style.paused = settings.animationReduced || reduceMotion || scenePhase != .active
+        style.paused = SettingsStore.shared.animationReduced || SettingsStore.shared.reduceMotion
         return style
     }
 
@@ -219,7 +177,7 @@ struct VoiceView: View {
                     .foregroundStyle(transcriptText.isEmpty ? Aero.textMuted : Aero.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if dictation.sessionState == .result {
-                    VStack(spacing: Aero.Spacing.s) {
+                    HStack(spacing: Aero.Spacing.s) {
                         AeroChip(text: "Send to chat", selected: true) {
                             // The engine has finished with the mic by now;
                             // the chat opens on top, voice mode stays beneath.
@@ -228,7 +186,6 @@ struct VoiceView: View {
                             // auto-send — Android parity. The reader stays
                             // in control of the send.
                             GSHaptics.success()
-                            speech.stop()
                             router.path.append(.chatPrefill(dictation.lastResult))
                         }
                         AeroChip(text: "Copy", selected: false) {
@@ -237,7 +194,6 @@ struct VoiceView: View {
                         }
                         AeroChip(text: "Try again", selected: false) {
                             GSHaptics.tap()
-                            speech.stop()
                             dictation.startSession()
                         }
                     }
@@ -249,28 +205,16 @@ struct VoiceView: View {
 
     // MARK: Controls
 
-    private func controls(diameter: CGFloat) -> some View {
-        ViewThatFits(in: .horizontal) {
-            controlRow(diameter: diameter).fixedSize(horizontal: true, vertical: false)
-            ScrollView(.horizontal, showsIndicators: false) {
-                controlRow(diameter: 48)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func controlRow(diameter: CGFloat) -> some View {
-        HStack(spacing: diameter == 48 ? 6 : 24) {
+    private var controls: some View {
+        HStack(spacing: 24) {
             controlButton(
-                dictation.isListening || dictation.sessionState == .processing ? "mic" : "mic.slash",
+                dictation.isListening ? "mic" : "mic.slash",
                 dimmed: !dictation.isListening,
-                diameter: diameter,
-                accessibilityLabel: dictation.isListening || dictation.sessionState == .processing ? "Stop listening" : "Start listening"
+                accessibilityLabel: dictation.isListening ? "Stop listening" : "Start listening"
             ) {
-                if dictation.isListening || dictation.sessionState == .processing {
+                if dictation.isListening {
                     dictation.stopSession()
                 } else {
-                    speech.stop()
                     dictation.startSession()
                 }
             }
@@ -278,7 +222,6 @@ struct VoiceView: View {
                 "phone.down.fill",
                 tint: Aero.onError,
                 background: Aero.danger,
-                diameter: diameter,
                 accessibilityLabel: "Close voice mode"
             ) {
                 dismiss()
@@ -286,9 +229,7 @@ struct VoiceView: View {
             controlButton(
                 "speaker.wave.2.fill",
                 dimmed: speech.speakingMessageID != "voice-result",
-                diameter: diameter,
-                accessibilityLabel: speech.speakingMessageID == "voice-result" ? "Stop reading aloud" : "Read result aloud",
-                enabled: dictation.sessionState == .result && !dictation.lastResult.isEmpty
+                accessibilityLabel: speech.speakingMessageID == "voice-result" ? "Stop reading aloud" : "Read result aloud"
             ) {
                 guard dictation.sessionState == .result, !dictation.lastResult.isEmpty else { return }
                 speech.toggle(messageID: "voice-result", text: dictation.lastResult)
@@ -301,34 +242,31 @@ struct VoiceView: View {
         tint: Color = Aero.text,
         background: Color? = nil,
         dimmed: Bool = false,
-        diameter: CGFloat,
         accessibilityLabel: String,
-        enabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             let glyph = Image(systemName: icon)
-                .font(.system(size: 25, weight: .medium))
+                .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(tint)
                 .opacity(dimmed ? 0.55 : 1)
-                .frame(width: diameter, height: diameter)
+                .frame(width: 64, height: 64)
             if let background {
                 // Keep the destructive control's semantic fill intact.
                 glyph.background(Circle().fill(background))
                     .gsArgentComponentBorder(Circle(), fallback: Aero.outline)
             } else {
-                glyph.gsCapsuleGlass(.compactControl)
+                glyph.gsGlass(.floatingControl, corner: 32)
             }
         }
         .buttonStyle(KineticPressStyle())
-        .disabled(!enabled)
         .accessibilityLabel(accessibilityLabel)
     }
 
     // MARK: Engine caption (the honest replacement for the fake voice picker)
 
     private var engineCaption: some View {
-        Text("System speech recognition · \(Locale.current.identifier)")
+        Text("Speech stays on this device · \(Locale.current.identifier)")
             .font(Aero.caption())
             .foregroundStyle(Aero.textMuted)
             .frame(maxWidth: .infinity)

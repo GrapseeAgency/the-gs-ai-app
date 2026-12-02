@@ -85,7 +85,6 @@ struct SearchTraceView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(KineticPressStyle())

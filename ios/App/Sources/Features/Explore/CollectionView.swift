@@ -14,9 +14,6 @@ struct CollectionView: View {
 
     @EnvironmentObject private var router: Router
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ObservedObject private var settings = SettingsStore.shared
 
     private var collection: ExploreCatalog.Collection? {
         ExploreCatalog.collections.first { $0.id == collectionID }
@@ -45,25 +42,30 @@ struct CollectionView: View {
                 LinearGradient(
                     // A quarter-strength wash, not a colour block: the page is cream,
                     // and a saturated green slab beside it reads as a different app.
-                    colors: [(lead?.bg ?? .white).opacity(settings.highContrast || contrast == .increased ? 0 : scheme == .dark ? 0.10 : 0.26), .clear],
+                    colors: [(lead?.bg ?? .white).opacity(0.26), .clear],
                     startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 11) {
-                        NexlyGlyph(name: "sparkles", size: 22, color: Aero.accentStrong)
-                            .frame(width: 42, height: 42)
-                            .gsGlass(.compactControl, corner: 14)
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(Color.white.opacity(0.72))
+                            RoundedRectangle(cornerRadius: 14)
+                                .strokeBorder(Color.white.opacity(0.85), lineWidth: 1)
+                            NexlyGlyph(name: "sparkles", size: 19, color: lead?.fg ?? Aero.accentStrong)
+                        }
+                        .frame(width: 42, height: 42)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(collection.title)
-                                .font(Aero.specFont(14, .semibold, relativeTo: .headline))
+                                .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .headline))
                                 .foregroundStyle(Aero.text)
                             Text("\(collection.category.label) • \(tools.count) tool\(tools.count == 1 ? "" : "s")")
-                                .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
                                 .foregroundStyle(Aero.textTertiary)
                         }
                         Spacer(minLength: 0)
                     }
                     Text(Self.blurb(collection.id, fallback: collection.subtitle))
-                        .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
                         .lineSpacing(4)
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -77,7 +79,7 @@ struct CollectionView: View {
             if tools.isEmpty {
                 GsSheetGroupHeader("Tools", caption: "None in this build yet")
                 Text("This collection is a promise the build cannot keep yet, so it holds no tools. Explore's other collections are complete.")
-                    .font(Aero.specFont(11.5, .regular, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .footnote))
                     .lineSpacing(4)
                     .foregroundStyle(Aero.textSecondary)
                     .padding(16)
@@ -94,7 +96,7 @@ struct CollectionView: View {
 
             Spacer().frame(height: 14)
             Text("Each tool opens its own page first, with three openings to start from. Nothing is sent until you press send.")
-                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)
 
@@ -103,11 +105,10 @@ struct CollectionView: View {
                 router.path.append(.discover)
             } label: {
                 Text("Explore everything")
-                    .font(Aero.specFont(13, .semibold, relativeTo: .callout))
+                    .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .callout))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .frame(minHeight: 50)
+                    .frame(height: 50)
                     .background(
                         Capsule().fill(
                             LinearGradient(colors: [Aero.accentStrong, Aero.accent],
@@ -123,27 +124,33 @@ struct CollectionView: View {
             router.path.append(.tool(tool.id))
         } label: {
             HStack(spacing: 11) {
-                ExploreToolWell(tool: tool, diameter: 38, corner: 12)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(tool.filledTile ? tool.bg : Color.white.opacity(0.66))
+                    NexlyGlyph(name: tool.glyph, size: 16, color: tool.fg)
+                }
+                .frame(width: 36, height: 36)
+                .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 12), fallback: Color.white.opacity(0.80))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tool.title)
-                        .font(Aero.specFont(12, .medium, relativeTo: .footnote))
+                        .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                     Text(tool.subtitle)
-                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 6)
-                NexlyGlyph(name: "arrow-right", size: 17, color: Aero.textSecondary)
+                NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textTertiary)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity)
             .gsGlass(.cardLight, corner: 20)
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("\(tool.title): \(tool.subtitle)")
     }
 
@@ -155,10 +162,10 @@ struct CollectionView: View {
         ) {
             VStack(spacing: 10) {
                 Text("Collections change between versions.")
-                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 Button("Explore everything") { router.path.append(.discover) }
-                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
             }
             .frame(maxWidth: .infinity)
             .padding(18)

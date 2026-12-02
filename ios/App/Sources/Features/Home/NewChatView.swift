@@ -33,8 +33,6 @@ struct NewChatView: View {
     @ObservedObject private var store = ConversationStore.shared
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var recentLabelWidth: CGFloat = 148
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -54,24 +52,22 @@ struct NewChatView: View {
     var body: some View {
         ZStack {
             GsSettingsBackdrop().allowsHitTesting(false)
-            GeometryReader { viewport in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     HStack {
                         Spacer()
-                        BreathingArt(width: min(240, max(0, min(viewport.size.width, 720) - 32) * 0.47),
-                                     breathDuration: 3.0, rotationDegrees: 1.0,
+                        BreathingArt(breathDuration: 3.0, rotationDegrees: 1.0,
                                      lift: -2, startDelay: 0.1)
                         Spacer()
                     }
                     .padding(.top, 4)
                     VStack(spacing: 4) {
                         Text("Start a New Chat")
-                            .font(Aero.specFont(22, .medium, relativeTo: .title2))
+                            .font(.custom(Aero.productName(.medium), size: 22, relativeTo: .title2))
                             .foregroundStyle(Aero.text)
                         Text("Ask anything, get instant answers,\nor explore something new.")
-                            .font(Aero.specFont(10.5, .regular, relativeTo: .caption))
+                            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption))
                             .foregroundStyle(Aero.textTertiary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
@@ -86,11 +82,7 @@ struct NewChatView: View {
                     modelEntry.padding(.top, 14)
                     Spacer(minLength: 24)
                 }
-                .padding(.horizontal, 16)
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
+                .padding(.horizontal, 20)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -113,10 +105,10 @@ struct NewChatView: View {
             .shadow(color: Aero.refAccent.opacity(0.16), radius: 3, x: 0, y: 2)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Nexly")
-                    .font(Aero.specFont(17, .medium, relativeTo: .headline))
+                    .font(.custom(Aero.productName(.medium), size: 17, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 Text("Your AI companion.\nAlways.")
-                    .font(Aero.specFont(9.5, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 9.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -128,8 +120,6 @@ struct NewChatView: View {
                 }
                 .frame(width: 36, height: 36)
                 .gsArgentComponentBorder(Circle(), fallback: Color.white.opacity(scheme == .dark ? 0.14 : 0.75))
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Open menu")
@@ -145,11 +135,11 @@ struct NewChatView: View {
             ZStack(alignment: .leading) {
                 if draft.isEmpty {
                     Text("Type your message...")
-                        .font(Aero.specFont(15, .regular, relativeTo: .body))
+                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                 }
                 TextField("", text: $draft, axis: .vertical)
-                    .font(Aero.specFont(15, .regular, relativeTo: .body))
+                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
                     // The caret is accent-tinted by default; this page reads the
                     // reference's lilac, not the chrome's peach.
@@ -158,30 +148,12 @@ struct NewChatView: View {
                     .focused($focused)
                     .accessibilityIdentifier("new-chat-input")
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
+            HStack(spacing: 8) {
                 composerButton("paperclip", "Attach a file") { onAttach() }
                 composerButton("photo", "Attach an image") { onAttach() }
                 composerButton("sparkles", "Create", action: onOpenExplore)
                 composerButton("dots", "More", action: onOpenExplore)
-                sendControl
-                }.fixedSize(horizontal: true, vertical: false)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
-                    composerButton("paperclip", "Attach a file") { onAttach() }
-                    composerButton("photo", "Attach an image") { onAttach() }
-                    composerButton("sparkles", "Create", action: onOpenExplore)
-                    composerButton("dots", "More", action: onOpenExplore)
-                    sendControl
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .gsGlass(.cardLight, corner: 22)
-    }
-
-    private var sendControl: some View {
+                Spacer(minLength: 0)
                 Button(action: send) {
                     GsMetallicSendFace(
                         enabled: !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -193,17 +165,24 @@ struct NewChatView: View {
                 .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityLabel("Send")
                 .accessibilityIdentifier("new-chat-send")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .gsGlass(.cardLight, corner: 22)
     }
 
     private func composerButton(_ glyph: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            NexlyGlyph(name: glyph, size: 18, color: Aero.text)
-                .frame(width: 36, height: 36)
-                .gsCapsuleGlass(.compactControl)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            ZStack {
+                Circle().fill(.white.opacity(scheme == .dark ? 0.10 : 0.50))
+                NexlyGlyph(name: glyph, size: 14, color: Aero.textSecondary)
+            }
+            .frame(width: 32, height: 32)
+            .gsArgentComponentBorder(Circle(), fallback: Color.white.opacity(scheme == .dark ? 0.14 : 0.75))
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
@@ -227,11 +206,20 @@ struct NewChatView: View {
     // MARK: Tools
 
     private var toolGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 210 : 140), spacing: 7)], spacing: 7) {
-            ForEach(tools, id: \.label) { tool in
-                chip(tool.label, tool.glyph, tool.tone) { onStartChat(tool.prompt, false) }
+        VStack(spacing: 7) {
+            ForEach(Array(tools.enumerated()), id: \.element.label) { index, tool in
+                if index % 2 == 0 {
+                    HStack(spacing: 7) {
+                        chip(tool.label, tool.glyph, tool.tone) { onStartChat(tool.prompt, false) }
+                        if index + 1 < tools.count {
+                            let next = tools[index + 1]
+                            chip(next.label, next.glyph, next.tone) { onStartChat(next.prompt, false) }
+                        } else {
+                            chip("More", "layout-grid", .lilac, action: onOpenExplore)
+                        }
+                    }
+                }
             }
-            chip("More", "layout-grid", .lilac, action: onOpenExplore)
         }
     }
 
@@ -241,20 +229,20 @@ struct NewChatView: View {
             HStack(spacing: 9) {
                 GsWellTile(glyph: glyph, tone: tone, size: 24)
                 Text(label)
-                    .font(Aero.specFont(12, .regular, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 9))
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
             // The measured material, not a white tint: same glass as the
             // composer above, so a chip carries the lit rim and the interior
             // luminance fall the reference draws.
             .gsGlass(.cardLight, corner: 16)
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
@@ -263,14 +251,14 @@ struct NewChatView: View {
     private var recentHeader: some View {
         HStack {
             Text("Recent Chats")
-                .font(Aero.specFont(13, .medium, relativeTo: .subheadline))
+                .font(.custom(Aero.productName(.medium), size: 13))
                 .foregroundStyle(Aero.text)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Button(action: onOpenAllChats) {
                 HStack(spacing: 4) {
                     Text("View all")
-                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 9))
                         .foregroundStyle(Aero.textTertiary)
                     NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textTertiary)
                 }
@@ -286,7 +274,7 @@ struct NewChatView: View {
     private var recentList: some View {
         if recent.isEmpty {
             Text("No conversations yet — your first one starts above.")
-                .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                .font(.custom(Aero.productName(.regular), size: 9))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.vertical, 10)
         } else {
@@ -296,29 +284,27 @@ struct NewChatView: View {
                         HStack(spacing: 10) {
                             GsWellTile(glyph: glyph(for: conversation),
                                        tone: tone(for: conversation), size: 28)
-                            GsMeasuredTrailingRow(minimumLabelWidth: recentLabelWidth) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(conversation.title.isEmpty ? "Untitled chat" : conversation.title)
-                                    .font(Aero.specFont(13, .medium, relativeTo: .body))
+                                    .font(.custom(Aero.productName(.medium), size: 9.5))
                                     .foregroundStyle(Aero.text)
-                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                                    .lineLimit(1)
                                 if let preview = store.lastMessage(for: conversation.id)?.content,
                                    !preview.isEmpty {
                                     Text(Self.preview(preview))
-                                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                                        .font(.custom(Aero.productName(.regular), size: 7.5))
                                         .foregroundStyle(Aero.textTertiary)
-                                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                                        .lineLimit(1)
                                 }
                             }
+                            Spacer(minLength: 8)
                             Text(Self.timeLabel(conversation.updatedAt, now: now))
-                                .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                                .font(.custom(Aero.productName(.regular), size: 7.5))
                                 .foregroundStyle(Aero.textTertiary)
-                            }
                             NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
                         }
                         .padding(.horizontal, 11)
                         .padding(.vertical, 5)
-                        .frame(minHeight: 44)
                         .gsGlass(.cardLight, corner: 18)
                     }
                     .buttonStyle(.plain)
@@ -334,13 +320,13 @@ struct NewChatView: View {
                 GsWellTile(glyph: "sparkles", tone: .lilac, size: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Explore AI Models")
-                        .font(Aero.specFont(13, .medium, relativeTo: .body))
+                        .font(.custom(Aero.productName(.medium), size: 9.5))
                         // The mock inks this entry in the accent, not the row ink.
                         .foregroundStyle(Aero.refAccent)
                     Text("Browse model profiles and save a preference.")
-                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 7.5))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
@@ -435,7 +421,6 @@ struct NewChatView: View {
 /// carried by the drawn hero instead — the mock's lotus dome drawn from
 /// primitives, breathing exactly like its siblings and honest to Reduce Motion.
 private struct BreathingArt: View {
-    let width: CGFloat
     var breathDuration: Double = 2.4
     var rotationDegrees: Double = 2.2
     var lift: CGFloat = -3
@@ -447,7 +432,8 @@ private struct BreathingArt: View {
         Canvas { context, size in
             GsRefScenes.lotusOrb(&context, size)
         }
-        .frame(width: width, height: width * (0.36 / 0.47))
+        .frame(width: UIScreen.main.bounds.width * 0.47,
+               height: UIScreen.main.bounds.width * 0.36)
         .accessibilityLabel("GS companion")
         .scaleEffect(reduceMotion ? 1 : (isAlive ? 1.035 : 1))
             .rotationEffect(.degrees(reduceMotion ? 0 : (isAlive ? rotationDegrees : 0)))

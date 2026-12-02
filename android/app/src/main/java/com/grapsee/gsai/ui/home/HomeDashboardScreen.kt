@@ -2,7 +2,6 @@ package com.grapsee.gsai.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,11 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -225,7 +219,7 @@ internal fun HomeContent(
         .filter { it.conversation.updatedAt.take(10) == todayIso }
         .take(3)
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         // Hoisted so the dock's Home button can scroll this page back to its top.
         // It used to be `onHome = {}` — a labelled, focusable, accessibility-
         // announced control whose action was an empty lambda, which is worse than
@@ -250,16 +244,15 @@ internal fun HomeContent(
                 modifier = Modifier.matchParentSize()
             )
         }
-        BoxWithConstraints(Modifier.align(Alignment.TopCenter).safeDrawingPadding()
-            .widthIn(max = 800.dp).fillMaxSize()) {
-        val compactHeight = maxHeight < 480.dp ||
-            (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.25f)
-        Column(Modifier.fillMaxSize()) {
-            if (!compactHeight) HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
-                if (compactHeight) HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Spacer(Modifier.height(if (compactHeight) 12.dp else 52.dp))
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 20.dp)
+            ) {
+                Spacer(Modifier.height(52.dp))
                 // Reference order: the thread you were just in sits ABOVE the
                 // greeting, as a readable glass preview — the fastest way back
                 // into real work. Hidden when nothing has been said yet.
@@ -271,14 +264,14 @@ internal fun HomeContent(
                     Spacer(Modifier.height(16.dp))
                 }
                 GreetingBlock(greeting = greeting, firstName = firstName)
-                Spacer(Modifier.height(if (compactHeight) 12.dp else 46.dp))
+                Spacer(Modifier.height(46.dp))
                 QuickPills(
                     onNewChat = onNewChat,
                     onExplore = onOpenAgent,
                     onCreate = { onStartPrompt(CREATE_PROMPT) },
                     onMore = onOpenDrawer,
                 )
-                Spacer(Modifier.height(if (compactHeight) 16.dp else 40.dp))
+                Spacer(Modifier.height(40.dp))
                 Bento(
                     onVideo = { onStartPrompt(CREATE_PROMPT) },
                     onMindGuide = {
@@ -311,24 +304,33 @@ internal fun HomeContent(
                     subtitle = "Try suggested questions first.",
                     onClick = { suggestions.firstOrNull()?.let { onStartPrompt(it.prompt) } },
                 )
-                Spacer(Modifier.height(20.dp))
-                }
+                Spacer(Modifier.height(140.dp))
             }
-            // Give the dock real layout space. The scroll viewport ends above
-            // the dock at its actual height; no guessed clearance can hide
-            // the final card when the window or system font size changes.
-            HomeDock(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(max = 560.dp)
-                    .padding(horizontal = 12.dp, vertical = if (compactHeight) 4.dp else 10.dp),
-                onHome = { scrollScope.launch { scrollState.animateScrollTo(0) } },
-                onChats = onOpenChats,
-                onGenerate = onNewChat,
-                onSettings = onOpenSettings,
-            )
         }
-        }
+        // Content scrolls under the floating dock. A canvas-coloured fade
+        // below it keeps the last heading ("Today's Used") from being read
+        // through the glass — the dock floats over atmosphere, not over text.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(150.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, GsTheme.colors.appBackground)
+                    )
+                )
+        )
+        HomeDock(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            onHome = { scrollScope.launch { scrollState.animateScrollTo(0) } },
+            onChats = onOpenChats,
+            onGenerate = onNewChat,
+            onSettings = onOpenSettings,
+        )
     }
 }
 
@@ -361,7 +363,7 @@ private fun HomeHeader(onAssistant: () -> Unit, onMenu: () -> Unit) {
             )
         }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        Column {
             Text(
                 text = "Nexly",
                 // 15: measured over the whole string, the sheet's "Nexly" band is
@@ -384,6 +386,7 @@ private fun HomeHeader(onAssistant: () -> Unit, onMenu: () -> Unit) {
                 color = colors.textSecondary
             )
         }
+        Spacer(Modifier.weight(1f))
         GlassCircleButton(GsIcons.Sparkles, "Assistant", onAssistant)
         Spacer(Modifier.width(8.dp))
         GlassCircleButton(GsIcons.Menu, "Open menu", onMenu)
@@ -414,8 +417,7 @@ private fun GreetingBlock(greeting: String, firstName: String?) {
                     fontWeight = FontWeight.SemiBold,
                     lineHeight = 36.sp
                 ),
-                color = GsTheme.colors.textPrimary,
-                modifier = Modifier.weight(1f, fill = false)
+                color = GsTheme.colors.textPrimary
             )
             Spacer(Modifier.width(8.dp))
             Icon(
@@ -447,7 +449,6 @@ private fun GreetingBlock(greeting: String, firstName: String?) {
 // Quick action pills
 // ---------------------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuickPills(
     onNewChat: () -> Unit,
@@ -462,10 +463,10 @@ private fun QuickPills(
     // exact defect the review flagged when the wide tier measured 360dp.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < 340.dp
-        FlowRow(
+        Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 5.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
             GlassPill(GsIcons.Plus, "New Chat", onNewChat, compact)
             GlassPill(GsIcons.Compass, "Explore", onExplore, compact)
@@ -490,24 +491,19 @@ private fun Bento(
     // row spans y 704..1075 = 214dp. The previous 55.6 / 12 / 224 came from a
     // comment that divided 338 by 680 and called the result 55.6% — it is
     // 49.7%, so the shipped number had no measurement behind it.
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        if (maxWidth < 340.dp || scale > 1.25f) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                VideoCard(onVideo, Modifier.fillMaxWidth().height(214.dp * scale))
-                MindGuideCard(onMindGuide, Modifier.fillMaxWidth().height(100.dp * scale))
-                ReflectionCard(onReflection, Modifier.fillMaxWidth().height(140.dp * scale))
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().height(214.dp * scale),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                VideoCard(onVideo, Modifier.weight(54.5f).fillMaxSize())
-                Column(Modifier.weight(45.5f).fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MindGuideCard(onMindGuide, Modifier.fillMaxWidth().weight(0.375f))
-                    ReflectionCard(onReflection, Modifier.fillMaxWidth().weight(0.625f))
-                }
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(214.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        VideoCard(onVideo, Modifier.weight(54.5f).fillMaxSize())
+        Column(
+            modifier = Modifier.weight(45.5f).fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            MindGuideCard(onMindGuide, Modifier.fillMaxWidth().weight(0.375f))
+            ReflectionCard(onReflection, Modifier.fillMaxWidth().weight(0.625f))
         }
     }
 }
@@ -1069,28 +1065,13 @@ private fun HomeDock(
     onGenerate: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-    val compact = maxWidth < 328.dp || LocalDensity.current.fontScale > 1.3f
-    if (maxWidth < 220.dp) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .gsGlass(GsGlassRole.FloatingControl, GsRadius.pill)
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            DockCircle(FilledHouse, "Home", selected = true, onClick = onHome)
-            DockCircle(FilledBook, "Chats", onClick = onChats)
-            DockCircle(GsIcons.Sparkles, "Generate", onClick = onGenerate)
-            DockCircle(FilledGear, "Settings", onClick = onSettings)
-        }
-    } else {
     Row(
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
             .gsGlass(GsGlassRole.FloatingControl, GsRadius.pill, metalEdge = false)
-            .padding(horizontal = if (compact) 6.dp else 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 14.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         DockCircle(FilledHouse, "Home", selected = true, onClick = onHome)
         DockCircle(FilledBook, "Chats", onClick = onChats)
@@ -1127,7 +1108,6 @@ private fun HomeDock(
                     tint = Color(0xFF3A2116),
                     modifier = Modifier.size(19.dp)
                 )
-                if (!compact) {
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "Generate",
@@ -1142,15 +1122,12 @@ private fun HomeDock(
                     maxLines = 1,
                     softWrap = false
                 )
-                }
             }
             com.grapsee.gsai.ui.components.GsGenerateBorderBeam(
                 modifier = Modifier.matchParentSize()
             )
         }
         DockCircle(FilledGear, "Settings", onClick = onSettings)
-    }
-    }
     }
 }
 
@@ -1311,7 +1288,9 @@ private fun DockCircle(
     Box(
         modifier = Modifier
             .size(46.dp)
-            .gsGlass(if (selected) GsGlassRole.CompactControl else GsGlassRole.CardLight, CircleShape)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = if (selected) 0.62f else 0.44f))
+            .argentComponentBorder(CircleShape, Color.White.copy(alpha = 0.55f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1363,7 +1342,7 @@ private fun GlassCircleButton(icon: ImageVector, label: String, onClick: () -> U
     Box(
         modifier = Modifier
             .size(46.dp)
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

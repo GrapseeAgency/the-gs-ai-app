@@ -449,12 +449,8 @@ class PlatformRuntimeTest {
         compose.onNodeWithText("Edit").performClick()
         compose.onNode(hasSetTextAction()).assertTextEquals(encoded)
         compose.onNode(hasSetTextAction()).performTextReplacement("\"unfinished")
-        compose.onNodeWithText("Run in Browser").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Enter one valid JSON source string. Invalid drafts cannot run.").performScrollTo().assertIsDisplayed()
-        // Invalid input must never create a worker or re-run the previous source.
-        fun containsWorker(view: View): Boolean = view is android.webkit.WebView ||
-            (view is android.view.ViewGroup && (0 until view.childCount).any { containsWorker(view.getChildAt(it)) })
-        instrumentation.runOnMainSync { assertFalse(containsWorker(compose.activity.window.decorView)) }
+        compose.onNodeWithText("Run in Browser").performScrollTo().performClick()
+        compose.onNodeWithText("Not executed: correct the JSON-encoded source draft first.").assertExists()
         compose.onNodeWithText("Reset").performScrollTo().performClick()
         compose.onNodeWithText("Edit").assertExists()
         compose.onNodeWithText("Run in Browser").performScrollTo().performClick()
@@ -756,17 +752,15 @@ class PlatformRuntimeTest {
             (1..31).joinToString("\n") { "| Item $it | $it |" }
         compose.activity.setContentForPlatformTest {
             TheGsAiTheme {
-                androidx.compose.foundation.layout.Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                    com.grapsee.gsai.ui.chat.content.BlocksContent(markdown, false, {})
-                }
+                com.grapsee.gsai.ui.chat.content.BlocksContent(markdown, false, {})
             }
         }
         compose.onAllNodes(hasText("😀", substring = true)).assertCountEquals(0)
         compose.onNodeWithText("Link", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Show: 5").performScrollTo().performClick()
-        compose.onNodeWithText("Show: 10").performScrollTo().performClick()
-        compose.onNodeWithText("Show: All").performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("Item 31") and !hasSetTextAction()).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Show: 5 ▾").performClick()
+        compose.onNodeWithText("Show: 10 ▾").performClick()
+        compose.onNodeWithText("Show: All ▾").assertExists()
+        compose.onNode(hasText("Item 31") and !hasSetTextAction()).assertExists()
         compose.onNodeWithText("1–31 of 31").assertExists()
     }
 

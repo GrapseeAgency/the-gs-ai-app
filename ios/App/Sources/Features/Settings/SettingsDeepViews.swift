@@ -91,7 +91,7 @@ struct SpeechEngineView: View {
             GsGroupCard {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Speed")
-                        .font(Aero.specFont(13, .medium, relativeTo: .body))
+                        .font(.custom(Aero.productName(.medium), size: 13, relativeTo: .body))
                         .foregroundStyle(Aero.text)
                     chipRow(labels: rateLabels, selected: rateStep) { index in
                         rateStep = index
@@ -99,7 +99,7 @@ struct SpeechEngineView: View {
                     }
                     Divider().opacity(0.4).padding(.vertical, 2)
                     Text("Pitch")
-                        .font(Aero.specFont(13, .medium, relativeTo: .body))
+                        .font(.custom(Aero.productName(.medium), size: 13, relativeTo: .body))
                         .foregroundStyle(Aero.text)
                     chipRow(labels: pitchLabels, selected: pitchStep) { index in
                         pitchStep = index
@@ -107,11 +107,10 @@ struct SpeechEngineView: View {
                     }
                     Button(action: testVoice) {
                         Text(speaking ? "Speaking…" : "Test voice")
-                            .font(Aero.specFont(14, .semibold, relativeTo: .body))
+                            .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .body))
                             .foregroundStyle(Aero.onAccent)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .frame(minHeight: 46)
+                            .frame(height: 46)
                             .background(Capsule().fill(Aero.accent))
                     }
                     .buttonStyle(KineticPressStyle())
@@ -139,22 +138,22 @@ struct SpeechEngineView: View {
                 GsWellTile(glyph: "wave-sine", tone: .lilac, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Read aloud")
-                        .font(Aero.specFont(14, .semibold, relativeTo: .subheadline))
+                        .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .subheadline))
                         .foregroundStyle(Aero.text)
                     Text(voice.map { "\($0.name) · \($0.language)" }
                         ?? "No voice is installed for this language.")
-                        .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(voice == nil ? "Unavailable" : "Ready")
-                    .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                Text(voice == nil ? "Unavailable" : "Ready")
+                    .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(voice == nil ? Aero.danger : Aero.success)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(
                         Capsule().fill((voice == nil ? Aero.danger : Aero.success).opacity(0.12)))
-                }
-                Spacer(minLength: 0)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
@@ -170,11 +169,11 @@ struct SpeechEngineView: View {
                 GsArtwork(art: .voice, size: 92)
                     .frame(maxWidth: .infinity)
                 Text("No voice for this language")
-                    .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+                    .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 Text("iOS can download one in Settings → Accessibility → Spoken Content → Voices. " +
                      "Until then, read-aloud has nothing to speak with.")
-                    .font(Aero.specFont(12, .regular, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
@@ -182,11 +181,10 @@ struct SpeechEngineView: View {
                     UIApplication.shared.open(url)
                 } label: {
                     Text("Open iOS Settings")
-                        .font(Aero.specFont(13, .semibold, relativeTo: .body))
+                        .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .body))
                         .foregroundStyle(Aero.onAccent)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 44)
+                        .frame(height: 42)
                         .background(Capsule().fill(Aero.accent))
                 }
                 .buttonStyle(KineticPressStyle())
@@ -197,18 +195,19 @@ struct SpeechEngineView: View {
     }
 
     private func chipRow(labels: [String], selected: Int, onSelect: @escaping (Int) -> Void) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(92, relativeTo: .caption)), spacing: 6)], spacing: 6) {
+        HStack(spacing: 6) {
             ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                 let on = index == selected
                 Button {
                     onSelect(index)
                 } label: {
                     Text(label)
-                        .font(Aero.specFont(12, on ? .semibold : .medium, relativeTo: .caption))
+                        .font(.custom(
+                            Aero.productName(on ? .semibold : .medium),
+                            size: 12, relativeTo: .caption))
                         .foregroundStyle(on ? Aero.accentStrong : Aero.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 44)
+                        .frame(height: 32)
                         .background(
                             Capsule().fill(on ? Aero.accent.opacity(0.14) : Aero.text.opacity(0.04)))
                         .gsArgentComponentBorder(Capsule(), fallback: on ? Aero.accent.opacity(0.42) : Aero.outline.opacity(0.7), preserveBorder: on)
@@ -241,7 +240,7 @@ struct SpeechEngineView: View {
 
     private func footnote(_ text: String) -> some View {
         Text(text)
-            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
             .foregroundStyle(Aero.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
@@ -304,7 +303,7 @@ struct LicencesView: View {
         ) {
             Text("Nexly is built on open-source work. Each entry below names the project, " +
                  "the licence it ships under and what it does here.")
-                .font(Aero.specFont(12, .regular, relativeTo: .caption))
+                .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                 .foregroundStyle(Aero.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
@@ -320,16 +319,19 @@ struct LicencesView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(alignment: .firstTextBaseline) {
                                     Text(entry.title)
-                                        .font(Aero.specFont(13.5, .semibold, relativeTo: .subheadline))
+                                        .font(.custom(Aero.productName(.semibold), size: 13.5,
+                                                      relativeTo: .subheadline))
                                         .foregroundStyle(Aero.text)
                                     Spacer(minLength: 8)
                                     Text(entry.licence)
-                                        .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
+                                        .font(.custom(Aero.productName(.medium), size: 10.5,
+                                                      relativeTo: .caption2))
                                         .foregroundStyle(Aero.accentStrong)
                                         .multilineTextAlignment(.trailing)
                                 }
                                 Text(entry.note)
-                                    .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
+                                    .font(.custom(Aero.productName(.regular), size: 11.5,
+                                                  relativeTo: .caption))
                                     .foregroundStyle(Aero.textTertiary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -362,7 +364,7 @@ struct LicencesView: View {
 
             Text("Model weights carry their own licences, shown before any download. " +
                  "Nothing here is modified from its published form.")
-                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)

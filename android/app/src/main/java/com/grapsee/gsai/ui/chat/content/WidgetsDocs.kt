@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -184,14 +183,17 @@ private fun PdfPages(file: File, pages: Int, title: String) {
         value = withContext(Dispatchers.IO) { renderPdfPage(file, page) }
     }
     Column(Modifier.fillMaxWidth()) {
-        Column(
+        Row(
             Modifier.fillMaxWidth().padding(bottom = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyMedium,
                 color = c.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 "PDF · ${page + 1}/$pages",
@@ -240,10 +242,8 @@ private fun PagerButton(label: String, enabled: Boolean, onClick: () -> Unit) {
         Modifier
             .clip(RoundedCornerShape(8.dp))
             .background(if (enabled) c.raisedSurface else c.raisedSurface.copy(alpha = 0.4f))
-            .heightIn(min = 48.dp)
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(
             label,

@@ -178,7 +178,7 @@ object SettingsStore {
         lastSecurityCheckMillis = p.long(K.lastSecurityCheckMillis, lastSecurityCheckMillis)
         memory = p.bool(K.memory, memory)
         assistantAvatar = AssistantAvatarStyle.fromId(p.string(K.assistantAvatar, assistantAvatar.id))
-        fontScale = validFontScale(p.flt(K.fontScale, fontScale))
+        fontScale = p.flt(K.fontScale, fontScale)
         highContrast = p.bool(K.highContrast, highContrast)
         reduceMotion = p.bool(K.reduceMotion, reduceMotion)
         screenReaderHints = p.bool(K.screenReaderHints, screenReaderHints)
@@ -339,7 +339,11 @@ object SettingsStore {
      *  The timings printed on the tiles ("~ 1–2 seconds" … "~ 10–30 seconds")
      *  are the owner's copy from the reference art, NOT measurements of this
      *  build. They are a label on the choice, not a promise. */
-    fun wireModeForEffort(effort: String): String = ModelRouter.modeFor(effort)
+    fun wireModeForEffort(effort: String): String = when (effort) {
+        "minimal", "light" -> "flash"
+        "high" -> "thinking"
+        else -> "auto"
+    }
 
     /** Inverse of [wireModeForEffort], used when a stored mode is all we have.
      *  `flash` maps to `light` because that is the tier's own name; `minimal`
@@ -477,13 +481,8 @@ object SettingsStore {
     // Accessibility
     /** Live stage during a slider drag: memory only, no disk write per frame.
      *  The commit lands once in [updateFontScale] on release. */
-    private fun validFontScale(v: Float): Float =
-        if (v.isFinite()) v.coerceIn(0.85f, 1.30f) else 1f
-    fun stageFontScale(v: Float) { fontScale = validFontScale(v) }
-    fun updateFontScale(v: Float) {
-        fontScale = validFontScale(v)
-        put(K.fontScale, fontScale)
-    }
+    fun stageFontScale(v: Float) { fontScale = v }
+    fun updateFontScale(v: Float) { fontScale = v; put(K.fontScale, v) }
     fun updateHighContrast(v: Boolean) { highContrast = v; put(K.highContrast, v) }
     fun updateReduceMotion(v: Boolean) { reduceMotion = v; put(K.reduceMotion, v) }
     fun updateScreenReaderHints(v: Boolean) { screenReaderHints = v; put(K.screenReaderHints, v) }

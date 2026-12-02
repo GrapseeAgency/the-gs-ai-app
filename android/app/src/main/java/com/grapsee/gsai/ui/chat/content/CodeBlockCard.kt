@@ -6,9 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.semantics.Role
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -137,7 +132,7 @@ internal fun executeCodePreview(language: String?, code: String): CodeRunResult 
  * bar ([▷ Run in Browser] / [▷ Run Code]), and terminal-style output drawer
  * with ● Success / ● Error status and ↻ Rerun control.
  */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CodeBlockCard(
     language: String?,
@@ -228,58 +223,72 @@ fun CodeBlockCard(
             }
     ) {
         Column {
-            // Keep the language and copy control visible; longer editor
-            // actions wrap instead of squeezing the language out of the row.
-            Column(Modifier.fillMaxWidth().background(Color(0xFF1B1830))
-                .padding(horizontal = 10.dp, vertical = 5.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    NexlyGlyph(name = "code", size = 19.dp, color = Color(0xFFC5BCFF),
-                        modifier = Modifier.padding(end = 7.dp))
+            // Header bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1B1830))
+                    .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NexlyGlyph(
+                    name = "code",
+                    size = 14.dp,
+                    color = Color(0xFF9E86FF),
+                    modifier = Modifier.padding(end = 6.dp)
+                )
+                Text(
+                    text = NexlyIcons.cleanPlainText(langLabel.replaceFirstChar { it.uppercase() }),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFFE6E1FF),
+                    modifier = Modifier.weight(1f)
+                )
+                if (!open && isCollapsible) {
                     Text(
-                        text = NexlyIcons.cleanPlainText(langLabel.replaceFirstChar { it.uppercase() }),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFFE6E1FF), modifier = Modifier.weight(1f),
+                        text = if (expanded) "Collapse" else "Expand (${allLines.size})",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color(0xFFC5BCFF),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable { expanded = !expanded }
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
                     )
-                    IconButton(
-                        onClick = { onCopyCode(currentCode); copied = true },
-                        enabled = currentCode.isNotBlank() && editorError == null,
-                        modifier = Modifier.size(44.dp).kineticPress(),
-                    ) {
-                        Box(Modifier.size(38.dp)
-                            .background(Brush.verticalGradient(listOf(Color(0x605C517D), Color(0x245C517D))), CircleShape)
-                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x99E1D8FF), Color(0x33E1D8FF))), CircleShape),
-                            contentAlignment = Alignment.Center) {
-                            Icon(if (copied) GsIcons.Check else GsIcons.Copy,
-                                contentDescription = if (copied) "Copied" else "Copy code",
-                                tint = if (editorError != null || currentCode.isBlank()) Color(0xFF8E89B4)
-                                    else if (copied) Color(0xFF86EFAC) else Color(0xFFE6E1FF),
-                                modifier = Modifier.size(21.dp))
-                        }
-                    }
+                    Spacer(Modifier.width(6.dp))
                 }
-                if (!open && (isCollapsible || currentCode.isNotBlank() || editing || currentCode != code || editorError != null)) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (isCollapsible && !editing) {
-                            CodeToolbarAction(if (expanded) "Collapse" else "Expand (${allLines.size})") { expanded = !expanded }
-                        }
-                        if (currentCode.isNotBlank() || editing) {
-                            CodeToolbarAction(if (editing) "Done" else "Edit", enabled = editorError == null) {
+                if (!open && currentCode.isNotBlank()) {
+                    Text(
+                        text = if (editing) "Done" else "Edit",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color(0xFFC5BCFF),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable {
                                 if (!editing) {
                                     editorEncoded = CodeDisplay.requiresEncoding(currentCode)
                                     editorDraft = if (editorEncoded) CodeDisplay.encodeEditor(currentCode) else currentCode
                                     editorError = null
                                 }
-                                editing = !editing
+                                if (editorError == null) editing = !editing
                             }
-                        }
-                        if (currentCode != code || editorError != null) {
-                            CodeToolbarAction("Reset") {
-                                currentCode = code; editing = false; editorDraft = ""; editorError = null
-                                editorEncoded = false; sandboxMode = false; runResult = null; runCount = 0
-                            }
-                        }
-                    }
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                }
+                if (currentCode != code || editorError != null) {
+                    Text("Reset", color = Color(0xFFC5BCFF), modifier = Modifier.clickable {
+                        currentCode = code; editing = false; editorDraft = ""; editorError = null
+                        editorEncoded = false; sandboxMode = false; runResult = null; runCount = 0
+                    }.padding(horizontal = 6.dp))
+                }
+                IconButton(onClick = { onCopyCode(currentCode); copied = true }, modifier = Modifier.size(26.dp)) {
+                    Icon(
+                        if (copied) GsIcons.Check else GsIcons.Copy,
+                        contentDescription = if (copied) "Copied" else "Copy code",
+                        tint = if (copied) Color(0xFF86EFAC) else Color(0xFFB5AFD9),
+                        modifier = Modifier.size(14.dp)
+                    )
                 }
             }
 
@@ -309,10 +318,6 @@ fun CodeBlockCard(
                         BasicTextField(
                             value = editorDraft,
                             onValueChange = { draft ->
-                                // Output belongs to the previous source, not the edited draft.
-                                sandboxMode = false
-                                runResult = null
-                                copied = false
                                 if (!editorEncoded && CodeDisplay.requiresEncoding(draft)) {
                                     editorEncoded = true
                                     editorDraft = CodeDisplay.encodeEditor(draft)
@@ -361,48 +366,109 @@ fun CodeBlockCard(
                 Text("Unicode-safe editor: edit one JSON-encoded source string.", color = Color(0xFFC5BCFF), fontSize = 11.sp)
             }
             editorError?.let { Text(it, color = Color(0xFFFCA5A5), fontSize = 11.sp) }
-            fun executeCurrentSource() {
-                sandboxMode = false
-                runResult = null
-                if (editorError != null) {
-                    runResult = CodeRunResult("", "Not executed: correct the JSON-encoded source draft first.")
-                } else if (supportsExecution) {
-                    runCount += 1
-                    if (isBrowserLang) {
-                        sandboxSource = currentCode
-                        sandboxMode = true
-                    } else {
-                        runResult = executeCodePreview(language, currentCode)
-                    }
-                }
-            }
-            // Execution controls wrap on narrow native chat columns.
+            // Bottom Execution Action Bar (04 & 05: Screenshots 1 & 2)
             if (!open && currentCode.isNotBlank()) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth().background(Color(0xFF1B1830))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1B1830))
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (supportsExecution) {
-                        CodeToolbarAction(
-                            if (isBrowserLang) "Run in Browser" else "Validate JSON",
-                            enabled = editorError == null,
-                            primary = true,
-                            onClick = ::executeCurrentSource,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF6C4CF6))
+                            .clickable(enabled = supportsExecution) {
+                                if (editing && editorError != null) {
+                                    sandboxMode = false
+                                    runResult = CodeRunResult("", "Not executed: correct the JSON-encoded source draft first.")
+                                } else if (isBrowserLang) {
+                                    runCount += 1
+                                    runResult = null
+                                    sandboxSource = currentCode
+                                    sandboxMode = true
+                                } else {
+                                    runCount += 1
+                                    runResult = executeCodePreview(language, currentCode)
+                                }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        NexlyGlyph(
+                            name = "player-play",
+                            size = 12.dp,
+                            color = Color.White
+                        )
+                        Text(
+                            text = if (!supportsExecution) "Source only" else if (isBrowserLang) "Run in Browser" else "Validate JSON",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                     }
-                    val result = runResult
-                    if (result != null) {
-                        Text(if (result.error != null) "Error" else "Success",
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            color = if (result.error != null) Color(0xFFFCA5A5) else Color(0xFF86EFAC),
-                            modifier = Modifier.padding(vertical = 14.dp))
-                        CodeToolbarAction("Rerun", enabled = supportsExecution && editorError == null,
-                            onClick = ::executeCurrentSource)
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val currentRun = runResult
+                        if (currentRun != null) {
+                            val hasError = currentRun.error != null
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(
+                                        if (hasError) Color(0xFFEF4444).copy(alpha = 0.2f)
+                                        else Color(0xFF22C55E).copy(alpha = 0.2f)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = if (hasError) "● Error" else "● Success",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (hasError) Color(0xFFFCA5A5) else Color(0xFF86EFAC)
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .clickable {
+                                        if (editing && editorError != null) {
+                                            runResult = CodeRunResult("", "Not executed: correct the JSON-encoded source draft first.")
+                                        } else {
+                                            runCount += 1
+                                            runResult = executeCodePreview(language, currentCode)
+                                        }
+                                    }
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                NexlyGlyph(
+                                    name = "refresh",
+                                    size = 11.dp,
+                                    color = Color(0xFFC5BCFF)
+                                )
+                                Text(
+                                    text = "Rerun",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFC5BCFF)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${allLines.size} lines",
+                            fontSize = 11.sp,
+                            color = Color(0xFF8E89B4)
+                        )
                     }
-                    Text("${allLines.size} lines", fontSize = 12.sp, color = Color(0xFFC5BCFF),
-                        modifier = Modifier.padding(vertical = 14.dp))
                 }
             }
 
@@ -430,9 +496,7 @@ fun CodeBlockCard(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier = Modifier.heightIn(min = 44.dp).kineticPress()
-                                .clickable(role = Role.Button, onClickLabel = "Clear output") { runResult = null }
-                                .padding(horizontal = 8.dp)
+                            modifier = Modifier.clickable { runResult = null }
                         ) {
                             NexlyGlyph(
                                 name = "x",
@@ -487,7 +551,7 @@ fun CodeBlockCard(
 
             // Visual Data Plot Preview (Screenshot 1: Revenue Trend mini bar chart from Python/JS code)
             val embeddedSeries = remember(currentCode) { extractCodeSeriesPreview(currentCode) }
-            if (!open && editorError == null && embeddedSeries != null) {
+            if (embeddedSeries != null) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -496,7 +560,7 @@ fun CodeBlockCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "${embeddedSeries.first} · source data (not execution)",
+                        text = embeddedSeries.first,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF221A47)
@@ -510,7 +574,7 @@ fun CodeBlockCard(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         embeddedSeries.second.forEach { (label, value) ->
-                            val frac = (value / maxVal).toFloat().coerceIn(0f, 1f)
+                            val frac = (value / maxVal).toFloat().coerceIn(0.15f, 1f)
                             Column(
                                 modifier = Modifier.weight(1f),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -539,21 +603,6 @@ fun CodeBlockCard(
     }
 }
 
-@Composable
-private fun CodeToolbarAction(label: String, enabled: Boolean = true, primary: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    Box(Modifier.heightIn(min = 44.dp)
-        .then(if (enabled) Modifier.kineticPress() else Modifier)
-        .background(if (primary && enabled) Color(0xFF5B3DD7) else Color(0x285C517D), shape)
-        .border(1.dp, Color(0x665C517D), shape)
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 10.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            color = if (!enabled) Color(0xFF8E89B4) else if (primary) Color.White else Color(0xFFE6E1FF))
-    }
-}
-
 private fun extractCodeSeriesPreview(code: String): Pair<String, List<Pair<String, Double>>>? {
     val labelMatch = Regex("['\"](?:Month|Label|Category|Quarter|Day|Year)s?['\"]\\s*:\\s*\\[([^\\]]+)]", RegexOption.IGNORE_CASE)
         .find(code)
@@ -563,14 +612,11 @@ private fun extractCodeSeriesPreview(code: String): Pair<String, List<Pair<Strin
     val seriesName = valueMatch.groupValues[1].replaceFirstChar { it.uppercase() } + " Trend"
     val labels = labelMatch.groupValues[1].split(',').map {
         it.trim().trim('\'', '"')
+    }.filter { it.isNotEmpty() }
+    val values = valueMatch.groupValues[2].split(',').mapNotNull {
+        it.trim().toDoubleOrNull()
     }
-    val values = valueMatch.groupValues[2].split(',').map {
-        it.trim().toDoubleOrNull() ?: return null
-    }
-    // Never silently drop an invalid observation, truncate a mismatched
-    // series, or turn a negative number into a positive bar.
-    if (labels.size !in 2..20 || labels.size != values.size || labels.any { it.isBlank() } ||
-        values.any { !it.isFinite() || it < 0.0 }) return null
+    if (labels.size < 2 || values.size < 2) return null
     val pairs = labels.zip(values)
     return seriesName to pairs
 }

@@ -23,10 +23,10 @@ struct VoiceSpeechView: View {
                 VStack(spacing: 6) {
                     GsArtwork(art: .voice, size: 104, label: "Read aloud")
                     Text("Read aloud")
-                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                     Text("Answers can be spoken with your device's speech engine. Voice mode listens when you tap the mic.")
-                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -108,7 +108,7 @@ struct VoiceSpeechView: View {
 
     private func footnote(_ text: String) -> some View {
         Text(text)
-            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
             .foregroundStyle(Aero.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)

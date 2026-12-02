@@ -13,14 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
-import com.grapsee.gsai.ui.components.GsIconButton
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -53,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -133,7 +124,7 @@ fun ThemeCustomisationScreen(onBack: () -> Unit) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 190.dp)
+                .height(190.dp)
                 .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.linearGradient(
@@ -153,7 +144,6 @@ fun ThemeCustomisationScreen(onBack: () -> Unit) {
             Column(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(top = 112.dp)
                     .padding(16.dp)
             ) {
                 Text("GS AI", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
@@ -553,35 +543,34 @@ fun AiIntelligenceScreen(
         // deriving from chatMode would light two tiles at once).
         RefGroupHeader("Reasoning Effort", "Control how much Nexly thinks")
         RefCard(role = GsGlassRole.CardLight) {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
-                val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-                val columns = when {
-                    maxWidth >= 300.dp * scale -> 4
-                    maxWidth >= 180.dp * scale -> 2
-                    else -> 1
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    REASONING_EFFORTS.chunked(columns).forEach { row ->
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            row.forEachIndexed { index, effort ->
-                                if (index > 0) {
-                                    Box(Modifier.width(1.dp).fillMaxHeight().background(colors.glassBorder))
-                                }
-                                ReasoningTile(
-                                    title = effort.label,
-                                    description = effort.description,
-                                    timing = effort.timing,
-                                    icon = effort.icon,
-                                    tone = effort.tone,
-                                    isSelected = com.grapsee.gsai.data.ModelRouter.matchesEffort(SettingsStore.reasoningEffort, effort.id),
-                                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                                    expandedCopy = columns < 4,
-                                    onClick = { SettingsStore.updateReasoningEffort(effort.id) },
-                                )
-                            }
-                        }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                REASONING_EFFORTS.forEachIndexed { index, effort ->
+                    if (index > 0) {
+                        // The mock separates the four tiles with hairlines, not
+                        // just gaps.
+                        Box(
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(colors.glassBorder)
+                        )
                     }
+                    ReasoningTile(
+                        title = effort.label,
+                        description = effort.description,
+                        timing = effort.timing,
+                        icon = effort.icon,
+                        tone = effort.tone,
+                        isSelected = SettingsStore.reasoningEffort == effort.id,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onClick = { SettingsStore.updateReasoningEffort(effort.id) },
+                    )
                 }
             }
         }
@@ -655,39 +644,32 @@ fun AiIntelligenceScreen(
         }
 
         RefSection(label = "Model source") {
-            BoxWithConstraints(Modifier.padding(12.dp).fillMaxWidth()) {
-                val stacked = maxWidth < 250.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-                val choices: @Composable (Modifier) -> Unit = { tileModifier ->
-                    RefChoiceTile(
-                        title = "Nexly Cloud",
-                        subtitle = "Full-quality answers through the GS backend",
-                        selected = !local,
-                        onClick = { SettingsStore.updatePreferLocal(false) },
-                        icon = GsIcons.Globe,
-                        modifier = tileModifier,
-                        expandedCopy = stacked,
-                    )
-                    RefChoiceTile(
-                        title = "On-device",
-                        subtitle = if (installed) {
-                            installedModelLabel()
-                        } else {
-                            "No model installed — tap to download"
-                        },
-                        selected = local && installed,
-                        onClick = {
-                            if (installed) SettingsStore.updatePreferLocal(true) else onLocalAiRequested()
-                        },
-                        icon = GsIcons.Cpu,
-                        modifier = tileModifier,
-                        expandedCopy = stacked,
-                    )
-                }
-                if (stacked) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { choices(Modifier.fillMaxWidth()) }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { choices(Modifier.weight(1f)) }
-                }
+            Row(
+                Modifier.padding(12.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RefChoiceTile(
+                    title = "Nexly Cloud",
+                    subtitle = "Full-quality answers through the GS backend",
+                    selected = !local,
+                    onClick = { SettingsStore.updatePreferLocal(false) },
+                    icon = GsIcons.Globe,
+                    modifier = Modifier.weight(1f)
+                )
+                RefChoiceTile(
+                    title = "On-device",
+                    subtitle = if (installed) {
+                        installedModelLabel()
+                    } else {
+                        "No model installed — tap to download"
+                    },
+                    selected = local && installed,
+                    onClick = {
+                        if (installed) SettingsStore.updatePreferLocal(true) else onLocalAiRequested()
+                    },
+                    icon = GsIcons.Cpu,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -788,7 +770,6 @@ private fun ReasoningTile(
     tone: GsWellTone,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
-    expandedCopy: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = GsTheme.colors
@@ -823,7 +804,7 @@ private fun ReasoningTile(
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = colors.textPrimary,
-            maxLines = if (expandedCopy) Int.MAX_VALUE else 1,
+            maxLines = 1,
         )
         Text(
             description,
@@ -834,7 +815,7 @@ private fun ReasoningTile(
             textAlign = TextAlign.Center,
             // The mock's tiles carry a 2-line description; the smaller size
             // and 2dp side padding are what keep the whole copy inside them.
-            maxLines = if (expandedCopy) Int.MAX_VALUE else 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         // Equal-height tiles put every timing line and radio on one baseline,
@@ -847,7 +828,7 @@ private fun ReasoningTile(
             fontSize = 10.5.sp,
             fontFamily = GsFonts.Product,
             color = colors.textTertiary,
-            maxLines = if (expandedCopy) Int.MAX_VALUE else 1,
+            maxLines = 1,
         )
         Spacer(Modifier.height(6.dp))
         Box(
@@ -886,7 +867,6 @@ private fun ResetToDefaultRow(onClick: () -> Unit) {
  * The copy and the Recommended chip are the mock's own
  * (docs/reference/pending/model-selection.png).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ModelChoiceRow(
     title: String,
@@ -906,7 +886,6 @@ private fun ModelChoiceRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -914,15 +893,17 @@ private fun ModelChoiceRow(
         RefWellTile(icon, tone, 28.dp)
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
+                    maxLines = 1,
                 )
                 if (badge != null) {
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         badge,
                         fontSize = 11.sp,
@@ -940,6 +921,8 @@ private fun ModelChoiceRow(
                 lineHeight = 16.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -978,7 +961,6 @@ private fun ModelChoiceRow(
 // Memory
 // ---------------------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MemorySettingsScreen(
     onBack: () -> Unit,
@@ -990,8 +972,7 @@ fun MemorySettingsScreen(
     var items by remember { mutableStateOf<List<com.grapsee.gsai.data.local.SavedItemEntity>>(emptyList()) }
     var showClearAll by remember { mutableStateOf(false) }
     var showItems by remember { mutableStateOf(false) }
-    val memoryOn = SettingsStore.memory
-    var pendingDelete by remember { mutableStateOf<com.grapsee.gsai.data.local.SavedItemEntity?>(null) }
+    var memoryOn by remember { mutableStateOf(SettingsStore.memory) }
 
     LaunchedEffect(Unit) {
         dao.observeAll().collect { items = it }
@@ -1025,14 +1006,14 @@ fun MemorySettingsScreen(
                     Box(
                         Modifier
                             .size(46.dp)
-                            .gsGlass(GsGlassRole.CompactControl, CircleShape),
+                            .background(Color.White.copy(alpha = 0.30f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             GsIcons.Brain,
                             contentDescription = null,
-                            tint = colors.accentStrong,
-                            modifier = Modifier.size(24.dp),
+                            tint = Color(0xFF5A50D6),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -1054,26 +1035,34 @@ fun MemorySettingsScreen(
                         color = colors.textTertiary,
                     )
                     Spacer(Modifier.height(6.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
-                            Modifier.heightIn(min = 44.dp).kineticPress()
-                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp), metalEdge = !memoryOn)
-                                .toggleable(value = memoryOn, role = Role.Switch, onValueChange = SettingsStore::updateMemory)
-                                .padding(horizontal = 9.dp, vertical = 7.dp),
+                            Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xFFC3DCCB).copy(alpha = 0.60f))
+                                .clickable(role = Role.Button, onClickLabel = "Toggle memory") {
+                                    memoryOn = !memoryOn
+                                    SettingsStore.updateMemory(memoryOn)
+                                }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            Icon(if (memoryOn) GsIcons.Check else GsIcons.Info,
+                            Icon(
+                                GsIcons.Info,
                                 contentDescription = null,
-                                tint = if (memoryOn) colors.accentStrong else colors.textSecondary,
-                                modifier = Modifier.size(17.dp))
-                            Text(if (memoryOn) "Memory is ON" else "Memory is OFF",
-                                fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                                fontFamily = GsFonts.Product, color = colors.textPrimary)
+                                tint = Color(0xFF177A50),
+                                modifier = Modifier.size(10.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                if (memoryOn) "Memory is ON" else "Memory is OFF",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = GsFonts.Product,
+                                color = Color(0xFF177A50),
+                            )
                         }
+                        Spacer(Modifier.width(8.dp))
                         RefInlinePill(label = "Manage", icon = GsIcons.ChevronRight) { showItems = true }
                     }
                 }
@@ -1195,7 +1184,7 @@ fun MemorySettingsScreen(
     }
 
     if (showItems) {
-        GsDialogShell(onDismiss = { showItems = false; pendingDelete = null }) {
+        GsDialogShell(onDismiss = { showItems = false }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1228,11 +1217,13 @@ fun MemorySettingsScreen(
                         color = colors.textTertiary,
                     )
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.heightIn(max = 300.dp),
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        items(items, key = { it.id }) { item ->
+                        items.take(40).forEach { item ->
                             Row(
                                 Modifier
                                     .fillMaxWidth()
@@ -1255,7 +1246,7 @@ fun MemorySettingsScreen(
                                         fontSize = 12.sp,
                                         fontFamily = GsFonts.Product,
                                         color = colors.textPrimary,
-                                        maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                                        maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
@@ -1264,15 +1255,22 @@ fun MemorySettingsScreen(
                                         lineHeight = 14.sp,
                                         fontFamily = GsFonts.Product,
                                         color = colors.textTertiary,
-                                        maxLines = if (LocalDensity.current.fontScale > 1.15f) 4 else 2,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                GsIconButton(
-                                    GsIcons.Trash2, "Delete memory: ${item.title}",
-                                    onClick = { pendingDelete = item },
-                                    iconTint = colors.error,
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                                        .clickable(role = Role.Button, onClickLabel = "Delete memory") {
+                                            scope.launch { dao.delete(item.id) }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(GsIcons.Trash2, contentDescription = "Delete memory",
+                                        tint = colors.textTertiary, modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }
@@ -1283,10 +1281,8 @@ fun MemorySettingsScreen(
                     text = "Done",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .kineticPress()
-                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
-                        .clickable(role = Role.Button, onClick = { showItems = false; pendingDelete = null })
+                        .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp))
+                        .clickable(role = Role.Button, onClick = { showItems = false })
                         .padding(vertical = 13.dp),
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
@@ -1296,17 +1292,6 @@ fun MemorySettingsScreen(
                 )
             }
         }
-    }
-    pendingDelete?.let { item ->
-        GsConfirmDialog(
-            title = "Delete saved memory?",
-            message = "Remove “${item.title}” from saved items on this device?",
-            confirmLabel = "Delete",
-            dismissLabel = "Cancel",
-            destructive = true,
-            onConfirm = { scope.launch { dao.delete(item.id) } },
-            onDismiss = { pendingDelete = null },
-        )
     }
 }
 

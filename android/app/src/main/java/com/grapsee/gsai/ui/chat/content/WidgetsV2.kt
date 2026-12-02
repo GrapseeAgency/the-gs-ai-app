@@ -12,7 +12,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -453,7 +450,6 @@ internal fun ChipsWidgetView(w: ChipsWidget, onSendPrompt: ((String) -> Unit)?) 
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RatingWidgetView(w: RatingWidget, onSendPrompt: ((String) -> Unit)?) {
     val c = GsTheme.colors
@@ -462,13 +458,17 @@ internal fun RatingWidgetView(w: RatingWidget, onSendPrompt: ((String) -> Unit)?
     val count = if (w.style == "nps") 11 else if (w.style == "thumb") 2 else w.max.coerceIn(2, 10)
     WidgetCardShell(w.title.ifEmpty { "Rating" }, "rating") {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 for (i in 0 until count) {
                     val value = if (w.style == "nps") i else i + 1
                     val isSelected = if (w.style == "nps" || w.style == "thumb") chosen == value else chosen >= value
                     Box(
                         Modifier
-                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (isSelected) accent.copy(alpha = 0.20f) else c.raisedSurface)
                             .border(1.dp, if (isSelected) accent else c.border.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
@@ -637,13 +637,12 @@ private fun TreeNodeRow(node: HierarchyNode, depth: Int) {
     val c = GsTheme.colors
     var expanded by remember { mutableStateOf(depth < 2) }
     val hasKids = node.children.isNotEmpty()
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(start = (depth * 14).dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
                 .clickable(enabled = hasKids) { expanded = !expanded }
-                .padding(start = (depth.coerceAtMost(4) * 12).dp, top = 3.dp, bottom = 3.dp),
+                .padding(vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -651,12 +650,15 @@ private fun TreeNodeRow(node: HierarchyNode, depth: Int) {
                 style = MaterialTheme.typography.labelMedium,
                 color = seriesColor(0)
             )
-            Column(Modifier.weight(1f)) {
-                Text(node.label, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary,
-                    fontWeight = if (hasKids) FontWeight.SemiBold else FontWeight.Normal)
-                if (node.detail.isNotBlank()) {
-                    Text(node.detail, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
-                }
+            Text(
+                node.label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textPrimary,
+                fontWeight = if (hasKids) FontWeight.SemiBold else FontWeight.Normal
+            )
+            if (node.detail.isNotBlank()) {
+                Spacer(Modifier.width(6.dp))
+                Text(node.detail, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
             }
         }
         if (hasKids && expanded) {
@@ -681,7 +683,7 @@ internal fun FlashcardsWidgetView(w: FlashcardsWidget) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 120.dp)
+                        .height(120.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(c.raisedSurface)
                         .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
@@ -715,8 +717,6 @@ internal fun FlashcardsWidgetView(w: FlashcardsWidget) {
                     ) { Text("Prev") }
                     Text(
                         "${safeIndex + 1} / ${w.cards.size} (tap card to flip)",
-                        modifier = Modifier.weight(1f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall,
                         color = c.textTertiary
                     )

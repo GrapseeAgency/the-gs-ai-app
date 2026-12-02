@@ -68,7 +68,6 @@ func specializedChartPointsIOS(_ obj: [String: Any]) -> [NativeChartPointIOS]? {
 struct SpecializedChartViewIOS: View {
     let obj: [String: Any]
     @State private var selected: Int?
-    @ScaledMetric(relativeTo: .caption) private var observationSpacing: CGFloat = 42
     private var type: String { canonicalChartType((obj["type"] as? String) ?? "") }
 
     var body: some View {
@@ -78,19 +77,13 @@ struct SpecializedChartViewIOS: View {
                 if let unit = obj["unit"] as? String, !unit.isEmpty {
                     Text("Unit: \(unit)").font(.caption).foregroundStyle(.secondary)
                 }
-                let categorical = ["grouped", "stacked", "waterfall", "heatmap", "correlation", "candlestick"].contains(type)
-                let categoryCount = type == "candlestick" ? points.count : Set(points.map(\.label)).count
-                let seriesCount = Set(points.map(\.series)).count
-                let cellWidth = type == "grouped" ? max(observationSpacing, CGFloat(min(seriesCount, 12)) * 20) : observationSpacing
-                ResponsivePlotViewportIOS(minimumWidth: categorical ? max(280, CGFloat(min(categoryCount, 120)) * cellWidth) : 280) {
                 nativeChart(points)
-                    .frame(height: ["hbar", "gantt", "heatmap", "correlation"].contains(type) ? max(220, CGFloat(min(rowCount, 120)) * observationSpacing) : 260)
+                    .frame(height: ["hbar", "gantt", "heatmap", "correlation"].contains(type) ? max(220, CGFloat(rowCount) * 28) : 260)
                     .chartOverlay { proxy in
                         GeometryReader { geometry in
                             Rectangle().fill(.clear).contentShape(Rectangle())
-                                .gesture(SpatialTapGesture().onEnded { gesture in
+                                .gesture(DragGesture(minimumDistance: 0).onChanged { gesture in
                                     let area = geometry[proxy.plotAreaFrame]
-                                    guard area.contains(gesture.location) else { return }
                                     if ["hbar", "gantt"].contains(type) {
                                         if let category: String = proxy.value(atY: gesture.location.y - area.origin.y) {
                                             let candidates = points.filter { $0.label == category }
@@ -115,13 +108,12 @@ struct SpecializedChartViewIOS: View {
                                 })
                         }
                     }
-                }
                 Picker("Inspect observation", selection: $selected) {
                     Text("Choose an observation").tag(Optional<Int>.none)
                     ForEach(points) { point in
                         Text("\(point.series) · \(point.label)").tag(Optional(point.id))
                     }
-                }.pickerStyle(.menu).frame(minHeight: 44).accessibilityIdentifier("chart.observation.picker")
+                }.pickerStyle(.menu).accessibilityIdentifier("chart.observation.picker")
                 if let point = points.first(where: { $0.id == selected }) {
                     Text(observationText(point)).font(.caption.monospacedDigit()).textSelection(.enabled)
                 }

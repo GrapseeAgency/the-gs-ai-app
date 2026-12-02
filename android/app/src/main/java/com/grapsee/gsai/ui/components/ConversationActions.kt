@@ -6,10 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -80,6 +76,8 @@ fun ConversationActionsSheet(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(bottom = GsMotion.spaceS)
             )
             SheetAction(
@@ -150,20 +148,13 @@ fun SheetAction(
             .clickable(
                 interactionSource = actionInteraction,
                 indication = LocalIndication.current,
-                role = Role.Button,
                 onClick = onClick
             )
-            .heightIn(min = 54.dp)
-            .padding(horizontal = GsMotion.spaceM, vertical = 6.dp),
+            .padding(horizontal = GsMotion.spaceM, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GsMotion.spaceM)
     ) {
-        Box(
-            modifier = Modifier.size(38.dp).gsGlass(GsGlassRole.CardLight, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = tone, modifier = Modifier.size(20.dp))
-        }
+        Icon(icon, contentDescription = null, tint = tone, modifier = Modifier.size(20.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = tone)
     }
 }

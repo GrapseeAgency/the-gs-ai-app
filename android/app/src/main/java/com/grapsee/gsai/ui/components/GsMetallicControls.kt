@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.components
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Matrix
@@ -25,8 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +39,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.data.SettingsStore
-import com.grapsee.gsai.ui.theme.GsTheme
+import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import kotlin.math.PI
@@ -637,10 +636,9 @@ private data class CpuColor(val r: Float, val g: Float, val b: Float, val a: Flo
 
 private fun Modifier.gsLiquidMetal(
     renderer: GsLiquidMetalRenderer,
-    time: State<Float>,
+    time: Float,
     density: Float,
     darkTheme: Boolean,
-    phaseOffset: Float = 0f,
 ): Modifier = drawBehind {
     val radius = min(size.width, size.height) * 0.5f
     renderer.draw(
@@ -648,9 +646,7 @@ private fun Modifier.gsLiquidMetal(
         width = size.width,
         height = size.height,
         radius = radius,
-        // Draw-phase read: a decorative clock must not recompose the row,
-        // its text, or the parent composer on every frame.
-        time = time.value + phaseOffset,
+        time = time,
         density = density,
         darkTheme = darkTheme,
     )
@@ -669,42 +665,24 @@ private fun Modifier.gsLiquidMetal(
     )
 }
 
-/** A native shader is decorative; it owns no clock or sensors off-screen in
- * the activity lifecycle, or while motion is reduced. */
 @Composable
-internal fun rememberGsMetalMotionActive(): Boolean =
-    com.grapsee.gsai.ui.theme.rememberGsDecorativeMotionActive()
-
-@Composable
-private fun rememberMetalTime(): State<Float> {
-    // Do not instantiate an infinite transition just to discard its value.
-    // Removing the active branch cancels the clock when the app is inactive.
-    return if (rememberGsMetalMotionActive()) {
-        rememberInfiniteTransition(label = "gsLiquidMetalClock").animateFloat(
-            initialValue = 0f,
-            targetValue = 36f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 36_000, easing = LinearEasing),
-            ),
-            label = "gsLiquidMetalTime",
-        )
-    } else {
-        remember { mutableStateOf(0f) }
-    }
+private fun rememberMetalTime(): Float {
+    val elapsed by rememberInfiniteTransition(label = "gsLiquidMetalClock").animateFloat(
+        initialValue = 0f,
+        targetValue = 36f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 36_000, easing = LinearEasing),
+        ),
+        label = "gsLiquidMetalTime",
+    )
+    // Honor the shared motion gate: freeze at a deterministic sample when the
+    // reader requested reduced motion rather than merely slowing the material.
+    return if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion || !ValueAnimator.areAnimatorsEnabled()) 0f else elapsed
 }
 
 /** Metallic pill, backed by the manual Android port of MetalFx's silver preset. */
 @Composable
 fun GsMetallicBadge(label: String, modifier: Modifier = Modifier) {
-    if (SettingsStore.highContrast) {
-        Box(modifier.gsGlass(GsGlassRole.CompactControl, GsMetalCapsule)
-            .padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
-            Text(label.uppercase(), fontSize = 10.sp, fontFamily = GsFonts.Product,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                color = GsTheme.colors.textPrimary, maxLines = 1)
-        }
-        return
-    }
     val renderer = remember { GsLiquidMetalRenderer() }
     val time = rememberMetalTime()
     val density = androidx.compose.ui.platform.LocalDensity.current.density
@@ -718,7 +696,7 @@ fun GsMetallicBadge(label: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             label.uppercase(),
-            fontSize = 10.sp,
+            fontSize = 8.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = Color(0xFF38424C),
@@ -733,20 +711,6 @@ fun GsMetallicBadge(label: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
-    if (SettingsStore.highContrast) {
-        Row(modifier.gsGlass(GsGlassRole.CompactControl, GsMetalCapsule)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("Auto", fontSize = 11.sp, fontFamily = GsFonts.Product,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                color = GsTheme.colors.textPrimary)
-            Icon(if (checked) GsIcons.CheckCircle2 else GsIcons.Circle,
-                contentDescription = null, tint = GsTheme.colors.textPrimary,
-                modifier = Modifier.size(18.dp))
-        }
-        return
-    }
     val renderer = remember { GsLiquidMetalRenderer() }
     val checkboxRenderer = remember { GsLiquidMetalRenderer() }
     val time = rememberMetalTime()
@@ -762,7 +726,7 @@ fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
     ) {
         Text(
             "Auto",
-            fontSize = 11.sp,
+            fontSize = 9.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = Color(0xFF46515C),
@@ -770,9 +734,9 @@ fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
         )
         Box(
             modifier = Modifier
-                .size(18.dp)
+                .size(14.dp)
                 .clip(CircleShape)
-                .gsLiquidMetal(checkboxRenderer, time, density, darkTheme, phaseOffset = 1.6f),
+                .gsLiquidMetal(checkboxRenderer, time + 1.6f, density, darkTheme),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) {
@@ -780,7 +744,7 @@ fun GsMetallicAutoControl(checked: Boolean, modifier: Modifier = Modifier) {
                     GsIcons.Check,
                     contentDescription = null,
                     tint = Color(0xFF48535E),
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(9.dp),
                 )
             }
         }

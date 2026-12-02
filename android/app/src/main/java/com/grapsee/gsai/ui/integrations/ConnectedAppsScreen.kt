@@ -8,8 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -175,8 +173,9 @@ fun ConnectedAppsScreen(
         // The mock draws each provider as its own 20-corner card with a 5pt
         // gap; one group card with hairlines read as a table, not six objects.
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            // Keep status with provider identity and reserve trailing space
-            // for the actionable control, including at large font scales.
+            // The mock puts each provider's status on its own line under the
+            // scope; only Microsoft, whose row also carries "+ Connect", puts
+            // it in the trailing slot.
             val statusPill: @Composable () -> Unit = {
                 RefTagPill("Not Connected", colors.textSecondary)
             }
@@ -189,7 +188,7 @@ fun ConnectedAppsScreen(
                     RefSheetRow(
                         title = provider.name,
                         subtitle = provider.scope,
-                        extra = statusPill,
+                        extra = if (provider.name == "Microsoft") null else statusPill,
                         // Nothing to open: there is no authorization screen,
                         // no token and no permission set behind any of these.
                         onClick = null,
@@ -199,6 +198,8 @@ fun ConnectedAppsScreen(
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (provider.name == "Microsoft") {
+                                    statusPill()
+                                    Spacer(Modifier.width(6.dp))
                                     RefConnectPill { sheetProvider = provider }
                                 } else {
                                     RefDotsButton(
@@ -222,23 +223,25 @@ fun ConnectedAppsScreen(
         // IntrinsicSize.Min + fillMaxHeight: the mock's five tiles share one
         // height even when a caption wraps ("Design & files"), and the "+"
         // sits on that height's floor rather than under the shortest caption.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val minCell = 64.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val columns = ((maxWidth + 7.dp) / (minCell + 7.dp)).toInt().coerceIn(1, available.size)
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                available.chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        row.forEach { provider ->
-                            RefSheetTile(title = provider.name, caption = provider.scope,
-                                brandGlyph = provider.glyph, brandTint = provider.tint,
-                                corner = TileCorner.Plus, centered = true, minHeight = 108.dp,
-                                pinCorner = true, modifier = Modifier.weight(1f).fillMaxHeight(),
-                                onClick = { sheetProvider = provider })
-                        }
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            available.forEach { provider ->
+                RefSheetTile(
+                    title = provider.name,
+                    caption = provider.scope,
+                    brandGlyph = provider.glyph,
+                    brandTint = provider.tint,
+                    corner = TileCorner.Plus,
+                    centered = true,
+                    minHeight = 108.dp,
+                    pinCorner = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    onClick = { sheetProvider = provider },
+                )
             }
         }
 

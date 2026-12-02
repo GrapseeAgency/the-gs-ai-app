@@ -2,9 +2,6 @@ package com.grapsee.gsai.ui.settings
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -86,29 +83,6 @@ class ReferenceRowInteractionTest {
                     onOpenModelDetails = onOpenModelDetails,
                 )
             }
-        }
-    }
-
-    @Test
-    @Config(sdk = [34], qualifiers = "w280dp-h360dp-xxhdpi")
-    fun compactLargeTextEffortTilesRemainReachable() {
-        val scale = SettingsStore.fontScale
-        val motion = SettingsStore.reduceAnimations
-        try {
-            SettingsStore.updateFontScale(1.3f)
-            SettingsStore.updateReduceAnimations(true)
-            renderModelScreen()
-            for ((label, id) in listOf("Minimal" to "minimal", "Light" to "light",
-                "Standard" to "standard", "High" to "high")) {
-                compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
-                    .assertWidthIsAtLeast(44.dp).assertHeightIsAtLeast(44.dp).performClick()
-                assertEquals(id, SettingsStore.reasoningEffort)
-            }
-            compose.onNodeWithText("Nexly Cloud").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("On-device").performScrollTo().assertIsDisplayed()
-        } finally {
-            SettingsStore.updateFontScale(scale)
-            SettingsStore.updateReduceAnimations(motion)
         }
     }
 

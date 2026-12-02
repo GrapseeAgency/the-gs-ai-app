@@ -34,20 +34,7 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            headerRow(compact: false)
-            headerRow(compact: true)
-            ScrollView(.horizontal, showsIndicators: false) {
-                headerRow(compact: true)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-    }
-
-    private func headerRow(compact: Bool) -> some View {
-        HStack(spacing: compact ? 4 : 10) {
+        HStack(spacing: 10) {
             // NO PLATES. Back, brand, sparkle and menu used to sit in four
             // frosted circles in a row, which read as a toolbar rather than a
             // title with actions — and the brand disc was pure white, the
@@ -57,7 +44,7 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
                 Button(action: onBack) {
                     NexlyGlyph(name: "arrow-left", size: 19, color: NexlyInk.header)
                         .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.compactControl)
+                        .gsGlass(.elevated, corner: 22, metalEdge: true)
                         .contentShape(Circle())
                 }
                 .buttonStyle(KineticPressStyle())
@@ -66,30 +53,25 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
             // The brand: a lilac sparkle inside a lilac-tinted glass disc. The
             // disc is the design; what was wrong before was its fill (opaque
             // white) and the cream band behind the whole header.
-            if !compact {
             NexlyGlyph(name: "sparkles", size: 21, color: brandInk)
                 .frame(width: 44, height: 44)
-                .gsCapsuleGlass(.compactControl, metalEdge: false)
-                .overlay(Circle().strokeBorder(brandInk.opacity(0.45), lineWidth: 1)
-                    .allowsHitTesting(false))
+                .gsGlass(.elevated, corner: 22)
+                .background(Circle().fill(brandInk.opacity(0.16)))
+                .overlay(Circle().strokeBorder(brandInk.opacity(0.30), lineWidth: 1))
                 .accessibilityHidden(true)
-            }
 
             // Preserve both brand lines from the supplied response references.
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nexly")
-                    .font(Aero.responsive(16.5, .semibold, relativeTo: .headline))
+                    .font(.system(size: 16.5, weight: .semibold))
                     .foregroundStyle(NexlyInk.header)
-                if !compact {
-                    Text("Your AI companion")
-                        .font(Aero.responsive(10.5, .regular, relativeTo: .caption))
-                        .foregroundStyle(NexlyInk.headerMeta)
-                }
+                Text("Your AI companion")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(NexlyInk.headerMeta)
             }
             .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
 
-            Spacer(minLength: compact ? 0 : 8)
+            Spacer(minLength: 8)
 
             headerIconButton(
                 glyph: "sparkles",
@@ -104,6 +86,8 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
                 menu: menuMenu
             )
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
         // NO BACKGROUND AT ALL — same rule as Android. A veil, a fade, a
         // hairline: all three were still a band drawn across the top of a page
         // that is meant to be one continuous bloom. The header sits above the
@@ -119,7 +103,7 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
         Button(action: action) {
             NexlyGlyph(name: glyph, size: 19, color: NexlyInk.header)
                 .frame(width: 44, height: 44)
-                .gsCapsuleGlass(.compactControl)
+                .gsGlass(.elevated, corner: 22, metalEdge: true)
                 .contentShape(Circle())
         }
         .accessibilityLabel(label)
@@ -142,18 +126,16 @@ struct NexlyComposerBar: View {
     var onStop: () -> Void
     var onSubmit: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
 
     var selectedMode: String = "auto"
     var onModeSelected: (String) -> Void = { _ in }
-    var compactHeight: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compactHeight ? 4 : 8) {
+        VStack(alignment: .leading, spacing: 8) {
             TextField("Ask anything...", text: $text, axis: .vertical)
-                .font(Aero.responsive(14, .regular, relativeTo: .body))
+                .font(.system(size: 14))
                 .foregroundStyle(Aero.text)
-                .lineLimit(1...(compactHeight ? 2 : 6))
+                .lineLimit(1...6)
                 .focused(focused)
                 .submitLabel(.send)
                 .onSubmit(onSubmit)
@@ -166,151 +148,102 @@ struct NexlyComposerBar: View {
                 .frame(minHeight: 24, alignment: .topLeading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            if compactHeight {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 4) {
-                        attachControl
-                        Spacer(minLength: 0)
-                        modeControls.fixedSize(horizontal: true, vertical: false)
-                        trailingControl
+            HStack(alignment: .center, spacing: 6) {
+
+                Button(action: onAttach) {
+                    NexlyGlyph(
+                        name: "plus",
+                        size: 19,
+                        color: Color(red: 0.56, green: 0.48, blue: 1.0)
+                    )
+                    .frame(width: 38, height: 38)
+                    .gsGlass(.floatingControl, corner: 19)
+                }
+                .accessibilityLabel("Nexly tools, attachments and modes")
+                .gsReflectiveContextMenu(button: true) {
+                    Button(action: onAttach) {
+                        Label("Attachments & modes", systemImage: "paperclip")
                     }
-                    HStack(spacing: 4) {
-                        attachControl
-                        ScrollView(.horizontal, showsIndicators: false) { modeControls }
-                        trailingControl
+                    Button(action: onVoice) {
+                        Label("Voice input", systemImage: "mic")
                     }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 4) { attachControl; trailingControl; modeControls }
+                    Button(action: onSearch) {
+                        Label("Search in chat", systemImage: "magnifyingglass")
                     }
                 }
-            } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    attachControl
-                    Spacer(minLength: 0)
-                    modeControls.fixedSize(horizontal: true, vertical: false)
-                    trailingControl
-                }
-                VStack(spacing: 4) {
-                    HStack(spacing: 6) {
-                        attachControl
-                        ScrollView(.horizontal, showsIndicators: false) { modeControls }
+
+                Spacer(minLength: 0)
+                choiceLabel("Agent")
+                    .gsReflectiveTapMenu {
+                        Button("Web Search") { seed("Search the web for ") }
+                        Button("Code") { seed("Help me code ") }
+                        Button("Write") { seed("Help me write ") }
+                        Button("Analyze") { seed("Analyze ") }
                     }
-                    HStack {
-                        Spacer(minLength: 0)
-                        trailingControl
+                    .accessibilityLabel("Agent tasks")
+
+                choiceLabel(selectedMode.capitalized)
+                    .gsReflectiveTapMenu {
+                        ForEach(["auto", "flash", "thinking"], id: \.self) { mode in
+                            Button {
+                                onModeSelected(mode)
+                            } label: {
+                                HStack {
+                                    Text(mode.capitalized)
+                                    Spacer()
+                                    if selectedMode == mode { Image(systemName: "checkmark") }
+                                }
+                            }
+                            .accessibilityAddTraits(selectedMode == mode ? .isSelected : [])
+                        }
                     }
+                    .accessibilityLabel("Response mode, \(selectedMode.capitalized)")
+                if isStreaming {
+                    Button(action: onStop) {
+                        NexlyGlyph(name: "player-stop", size: 17, color: Aero.text)
+                            .frame(width: 36, height: 36)
+                            .background(Circle().fill(Aero.surface.opacity(0.55)))
+                            .gsArgentComponentBorder(Circle(), fallback: Color.white.opacity(0.7))
+                    }
+                    .buttonStyle(KineticPressStyle())
+                    .accessibilityLabel("Stop generating")
+                } else {
+                    // ONE trailing control, two verbs. The mic and the send disc
+                    // used to sit side by side; the mic now BECOMES the send arrow
+                    // the moment there is something to send, and becomes the mic
+                    // again when the field empties. Mount the original MetalFx
+                    // shader only in send mode, so an idle voice control does not
+                    // keep a hidden motion sensor or metal ring running.
+                    Button(action: canSend ? onSend : onVoice) {
+                        ZStack {
+                            if canSend {
+                                GsMetallicSendFace()
+                                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                            } else {
+                                NexlyGlyph(name: "microphone", size: 17, color: Aero.text.opacity(0.75))
+                                    .frame(width: 36, height: 36)
+                                    .background(Circle().fill(Aero.surface.opacity(0.55)))
+                                    .gsArgentComponentBorder(Circle(), fallback: Color.white.opacity(0.7))
+                                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                        .animation(
+                            (SettingsStore.shared.reduceMotion || SettingsStore.shared.animationReduced || reduceMotion)
+                                ? nil
+                                : .spring(response: 0.34, dampingFraction: 0.72),
+                            value: canSend
+                        )
+                    }
+                    .buttonStyle(KineticPressStyle())
+                    .accessibilityLabel(canSend ? "Send" : "Voice")
                 }
-            }
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, compactHeight ? 5 : 10)
+        .padding(.vertical, 10)
         .gsGlass(.floatingControl, corner: 24)
-    }
-
-    private var attachControl: some View {
-        Button(action: onAttach) {
-            NexlyGlyph(
-                name: "plus",
-                size: 19,
-                color: colorScheme == .dark
-                    ? Color(red: 0.73, green: 0.66, blue: 1.0)
-                    : Color(red: 0.408, green: 0.329, blue: 0.847)
-            )
-            .frame(width: 40, height: 40)
-            .gsCapsuleGlass(.compactControl)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Nexly tools, attachments and modes")
-        .gsReflectiveContextMenu(button: true) {
-            Button(action: onAttach) {
-                Label("Attachments & modes", systemImage: "paperclip")
-            }
-            Button(action: onVoice) {
-                Label("Voice input", systemImage: "mic")
-            }
-            Button(action: onSearch) {
-                Label("Search in chat", systemImage: "magnifyingglass")
-            }
-        }
-    }
-
-    private var modeControls: some View {
-        HStack(spacing: 6) {
-            choiceLabel("Agent")
-                .gsReflectiveTapMenu {
-                    Button("Web Search") { seed("Search the web for ") }
-                    Button("Code") { seed("Help me code ") }
-                    Button("Write") { seed("Help me write ") }
-                    Button("Analyze") { seed("Analyze ") }
-                }
-                .accessibilityLabel("Agent tasks")
-
-            choiceLabel(selectedMode.capitalized)
-                .gsReflectiveTapMenu {
-                    ForEach(["auto", "flash", "thinking"], id: \.self) { mode in
-                        Button {
-                            onModeSelected(mode)
-                        } label: {
-                            HStack {
-                                Text(mode.capitalized)
-                                Spacer()
-                                if selectedMode == mode { Image(systemName: "checkmark") }
-                            }
-                        }
-                        .accessibilityAddTraits(selectedMode == mode ? .isSelected : [])
-                    }
-                }
-                .accessibilityLabel("Response mode, \(selectedMode.capitalized)")
-        }
-    }
-
-    @ViewBuilder
-    private var trailingControl: some View {
-        if isStreaming {
-            Button(action: onStop) {
-                NexlyGlyph(name: "player-stop", size: 20, color: Aero.danger)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl, metalEdge: false)
-                    .overlay(Circle().strokeBorder(Aero.danger.opacity(0.75), lineWidth: 1)
-                        .allowsHitTesting(false))
-                    .contentShape(Circle())
-            }
-            .buttonStyle(KineticPressStyle())
-            .accessibilityLabel("Stop generating")
-        } else {
-            // ONE trailing control, two verbs. The mic and the send disc
-            // used to sit side by side; the mic now BECOMES the send arrow
-            // the moment there is something to send, and becomes the mic
-            // again when the field empties. Mount the original MetalFx
-            // shader only in send mode, so an idle voice control does not
-            // keep a hidden motion sensor or metal ring running.
-            Button(action: canSend ? onSend : onVoice) {
-                ZStack {
-                    if canSend {
-                        GsMetallicSendFace()
-                            .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                    } else {
-                        NexlyGlyph(name: "microphone", size: 20, color: Aero.text)
-                            .frame(width: 40, height: 40)
-                            .gsCapsuleGlass(.compactControl)
-                            .transition(.opacity.combined(with: .scale(scale: 0.85)))
-                    }
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
-                .animation(
-                    (SettingsStore.shared.reduceMotion || SettingsStore.shared.animationReduced || reduceMotion)
-                        ? nil
-                        : .spring(response: 0.34, dampingFraction: 0.72),
-                    value: canSend
-                )
-            }
-            .buttonStyle(KineticPressStyle())
-            .accessibilityLabel(canSend ? "Send" : "Voice")
-        }
     }
 
     private func seed(_ prefix: String) {
@@ -321,15 +254,14 @@ struct NexlyComposerBar: View {
     private func choiceLabel(_ title: String) -> some View {
         HStack(spacing: 4) {
             Text(title)
-                .font(Aero.specFont(12, .medium, relativeTo: .caption))
+                .font(.custom(Aero.productName(.medium), size: 11))
                 .lineLimit(1)
             Image(systemName: "chevron.down")
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 10, weight: .medium))
         }
         .foregroundStyle(Aero.text)
         .padding(.horizontal, 10)
-        .frame(minHeight: 44)
-        .gsCapsuleGlass(.compactControl)
-        .contentShape(Capsule())
+        .frame(height: 36)
+        .gsGlass(.floatingControl, corner: 18)
     }
 }

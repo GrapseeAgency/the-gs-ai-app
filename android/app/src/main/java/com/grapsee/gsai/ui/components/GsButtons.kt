@@ -1,12 +1,9 @@
 package com.grapsee.gsai.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,45 +56,38 @@ fun GsButton(
         GsButtonVariant.Destructive ->
             Triple(colors.error, colors.onError, null)
     }
-    val interaction = remember { MutableInteractionSource() }
-    val press = if (enabled) Modifier.kineticPress(interaction) else Modifier
-    val useGlass = variant == GsButtonVariant.Secondary && enabled
+    val press = if (GsMotion.reduced || !enabled) Modifier else Modifier.kineticPress()
     Surface(
         modifier = modifier
             .then(press)
-            .alpha(if (enabled) 1f else if (com.grapsee.gsai.data.SettingsStore.highContrast) 0.75f else 0.45f)
-            .heightIn(min = 44.dp)
-            .let { if (useGlass) it.gsGlass(GsGlassRole.CompactControl, GsRadius.mdShape()) else it }
+            .alpha(if (enabled) 1f else 0.45f)
+            .let { if (borderStroke != null && enabled) it.argentComponentBorder(GsRadius.mdShape(), colors.border) else it }
             .semantics { contentDescription = label },
         shape = GsRadius.mdShape(),
-        color = if (useGlass) androidx.compose.ui.graphics.Color.Transparent else container,
+        color = container,
         contentColor = content,
         border = if (enabled) null else borderStroke,
         onClick = onClick,
         enabled = enabled,
-        interactionSource = interaction,
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 44.dp).padding(
+            modifier = Modifier.padding(
                 horizontal = if (compact) GsSpacing.control else GsSpacing.m,
                 vertical = if (compact) GsSpacing.xs + 2.dp else GsSpacing.s + 4.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
         ) {
             if (leadingIcon != null) {
                 Icon(
                     leadingIcon,
                     contentDescription = null,
-                    modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+                    modifier = Modifier.size(if (compact) 16.dp else 18.dp),
                 )
                 Spacer(Modifier.width(GsSpacing.s))
             }
             Text(
                 text = label,
                 style = GsTheme.textStyles.button,
-                modifier = Modifier.weight(1f, fill = false),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
     }
@@ -126,29 +116,17 @@ fun GsIconButton(
             Triple(colors.error, colors.onError, null)
     }
     val tint = iconTint ?: content
-    val interaction = remember { MutableInteractionSource() }
-    // The actual icon surface must carry glass, not an opaque raised fill
-    // with a reflective border pasted on top. Keep solid semantic variants
-    // and the explicit high-contrast fallback.
-    val useGlass = variant == GsButtonVariant.Secondary && enabled
     Surface(
         modifier = modifier
             .size(44.dp)
-            .then(if (enabled) Modifier.kineticPress(interaction) else Modifier)
-            .alpha(if (enabled) 1f else if (com.grapsee.gsai.data.SettingsStore.highContrast) 0.75f else 0.45f)
-            .let {
-                when {
-                    useGlass -> it.gsGlass(GsGlassRole.CompactControl, CircleShape)
-                    borderStroke != null && enabled -> it.argentComponentBorder(CircleShape, colors.border)
-                    else -> it
-                }
-            },
+            .then(if (GsMotion.reduced || !enabled) Modifier else Modifier.kineticPress())
+            .alpha(if (enabled) 1f else 0.45f)
+            .let { if (borderStroke != null && enabled) it.argentComponentBorder(CircleShape, colors.border) else it },
         shape = CircleShape,
-        color = if (useGlass) androidx.compose.ui.graphics.Color.Transparent else container,
+        color = container,
         border = if (enabled) null else borderStroke,
         onClick = onClick,
         enabled = enabled,
-        interactionSource = interaction,
     ) {
         androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))

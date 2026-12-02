@@ -131,14 +131,15 @@ struct AttachmentThumb: View {
     var body: some View {
         Group {
             if kind != .audio, let localURL {
-                StagedThumb(url: localURL, kind: kind).id(localURL)
+                StagedThumb(url: localURL, kind: kind)
             } else {
-                AttachmentKindIcon(kind: kind, pointSize: min(max(size * 0.24, 24), 42))
+                AttachmentKindIcon(kind: kind)
             }
         }
         .frame(width: size, height: size)
+        .background(RoundedRectangle(cornerRadius: Aero.Radius.sm).fill(Aero.containerHigh))
+        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: Aero.Radius.sm), fallback: Aero.outline)
         .clipShape(RoundedRectangle(cornerRadius: Aero.Radius.sm))
-        .gsGlass(.cardLight, corner: Aero.Radius.sm)
     }
 }
 
@@ -211,7 +212,6 @@ struct AttachmentChip: View {
 
     private var visual: Bool { draft.kind != .audio }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -220,12 +220,7 @@ struct AttachmentChip: View {
                     AttachmentThumb(kind: draft.kind, localURL: draft.localURL, size: 160)
                         .overlay {
                             if draft.kind == .video {
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 40, height: 40)
-                                    .background(Circle().fill(.black.opacity(0.68)))
-                                    .accessibilityHidden(true)
+                                Image(systemName: "play.circle.fill").font(.system(size: 32)).foregroundStyle(.white)
                             }
                         }
                 }
@@ -234,13 +229,11 @@ struct AttachmentChip: View {
                 .accessibilityLabel("Preview \(draft.displayName)")
                 .overlay(alignment: .topTrailing) {
                     Button(action: onRemove) {
-                        Image(systemName: "xmark").font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(Aero.text)
+                        Image(systemName: "xmark").font(.system(size: 12, weight: .semibold))
                             .frame(width: 44, height: 44)
-                            .gsCapsuleGlass(.compactControl)
-                            .contentShape(Circle())
+                            .gsGlass(.floatingControl, corner: 22)
                     }
-                    .buttonStyle(KineticPressStyle())
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Remove attachment \(draft.displayName)")
                     .padding(4)
                 }
@@ -262,15 +255,14 @@ struct AttachmentChip: View {
             if draft.kind == .audio, let localURL = draft.localURL {
                 AttachmentAudioPlayer(url: localURL)
             }
-            if !visual || draft.phase == .failed {
-                actions.frame(maxWidth: .infinity, alignment: .trailing)
-            }
+            if !visual || draft.phase == .failed { actions.frame(maxWidth: .infinity, alignment: .trailing) }
         }
         .frame(width: visual ? 160 : 224, alignment: .leading)
         .padding(8)
-        .gsGlass(.cardLight, corner: 20)
+        .background(RoundedRectangle(cornerRadius: 20).fill(Aero.elevatedSurface.opacity(0.72)))
+        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: Aero.outline)
         .quickLookPreview($previewURL)
-        .animation(reduceMotion || settings.animationReduced ? nil : .easeOut(duration: 0.18), value: draft.phase)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: draft.phase)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilitySummary)
     }
@@ -330,27 +322,23 @@ struct AttachmentChip: View {
             if draft.phase == .failed {
                 Button(action: onRetry) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Aero.text)
                         .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Circle())
+                        .gsGlass(.floatingControl, corner: 22)
                 }
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Retry attachment upload")
             }
-            if !visual {
-                Button(action: onRemove) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Aero.text)
-                        .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(KineticPressStyle())
-                .accessibilityLabel("Remove attachment \(draft.displayName)")
+            Button(action: onRemove) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Aero.textMuted)
+                    .frame(width: 44, height: 44)
+                    .gsGlass(.floatingControl, corner: 22)
             }
+            .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("Remove attachment \(draft.displayName)")
         }
     }
 }
@@ -392,18 +380,14 @@ private struct MessageAttachmentPreview: View {
         previewContent
             .frame(maxWidth: visual ? 208 : 248, alignment: .leading)
             .padding(10)
-            .gsGlass(.cardLight, corner: 20)
+            .background(RoundedRectangle(cornerRadius: 20).fill(Aero.elevatedSurface.opacity(0.72)))
+            .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: Aero.outline)
             .quickLookPreview($previewURL)
             .accessibilityLabel("Preview \(attachment.displayName), \(AttachmentRules.humanBytes(attachment.byteSize))")
             .task(id: "\(attachment.id):\(attempt)") {
                 failed = false
-                do {
-                    let resolved = try await AttachmentStore.shared.previewURL(for: attachment)
-                    guard !Task.isCancelled else { return }
-                    localURL = resolved
-                } catch {
-                    if !Task.isCancelled { failed = true }
-                }
+                do { localURL = try await AttachmentStore.shared.previewURL(for: attachment) }
+                catch { if !Task.isCancelled { failed = true } }
             }
     }
 
@@ -415,39 +399,22 @@ private struct MessageAttachmentPreview: View {
                     AttachmentThumb(kind: kind, localURL: localURL, size: 208)
                         .overlay {
                             if kind == .video {
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 40, height: 40)
-                                    .background(Circle().fill(.black.opacity(0.68)))
-                                    .accessibilityHidden(true)
+                                Image(systemName: "play.circle.fill")
+                                    .font(.system(size: 32)).foregroundStyle(.white)
                             }
                         }
                     details
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(KineticPressStyle())
-            .disabled(localURL == nil && !failed)
+            .buttonStyle(.plain)
         } else if kind == .audio {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     AttachmentThumb(kind: kind, localURL: localURL, size: 64)
                     details
                 }
-                if let localURL {
-                    AttachmentAudioPlayer(url: localURL).id(localURL)
-                } else if failed {
-                    Button(action: openPreview) {
-                        Label("Retry preview", systemImage: "arrow.clockwise")
-                            .font(Aero.label())
-                            .foregroundStyle(Aero.text)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .gsCapsuleGlass(.compactControl)
-                    }
-                    .buttonStyle(KineticPressStyle())
-                }
+                if let localURL { AttachmentAudioPlayer(url: localURL) }
             }
         } else {
             Button(action: openPreview) {
@@ -464,8 +431,7 @@ private struct MessageAttachmentPreview: View {
     @ViewBuilder
     private var details: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(attachment.displayName).font(Aero.label()).foregroundStyle(Aero.text)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(attachment.displayName).font(Aero.label()).foregroundStyle(Aero.text).lineLimit(2)
             Text(AttachmentRules.humanBytes(attachment.byteSize)).font(Aero.metadata()).foregroundStyle(Aero.textMuted)
             if failed {
                 Text("Preview unavailable · Tap to retry").font(Aero.metadata()).foregroundStyle(Aero.danger)
@@ -501,29 +467,27 @@ private struct AttachmentAudioPlayer: View {
             HStack(spacing: 7) {
                 Button(action: togglePlayback) {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Aero.text)
-                        .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Circle())
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(width: 34, height: 34)
+                        .background(Aero.containerHigh, in: Circle())
                 }
-                .buttonStyle(KineticPressStyle())
+                .buttonStyle(.plain)
                 .disabled(player == nil || failed)
                 .accessibilityLabel(isPlaying ? "Pause audio" : "Play audio")
 
-                Slider(value: $position, in: 0...max(duration, 0.001), onEditingChanged: { editing in
+                Slider(value: $position, in: 0...max(duration, 1), onEditingChanged: { editing in
                     isScrubbing = editing
                     if !editing { player?.currentTime = min(position, duration) }
                 })
                 .disabled(player == nil || duration <= 0 || failed)
                 .accessibilityLabel("Audio position")
 
+                Text("\(timeLabel(position)) / \(timeLabel(duration))")
+                    .font(Aero.metadata())
+                    .foregroundStyle(Aero.textMuted)
+                    .lineLimit(1)
+                    .fixedSize()
             }
-            Text("\(timeLabel(position)) / \(timeLabel(duration))")
-                .font(Aero.metadata())
-                .foregroundStyle(Aero.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .trailing)
             if failed {
                 Text("This device could not play the audio.")
                     .font(Aero.metadata()).foregroundStyle(Aero.danger)
@@ -531,14 +495,8 @@ private struct AttachmentAudioPlayer: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .gsGlass(.cardLight, corner: 13)
+        .background(RoundedRectangle(cornerRadius: 13).fill(Aero.containerHigh.opacity(0.72)))
         .task(id: url) {
-            player?.stop()
-            player = nil
-            isPlaying = false
-            position = 0
-            duration = 0
-            failed = false
             do {
                 let audio = try AVAudioPlayer(contentsOf: url)
                 audio.prepareToPlay()
@@ -581,7 +539,6 @@ private struct AttachmentAudioPlayer: View {
         } else {
             if player.currentTime >= duration { player.currentTime = 0; position = 0 }
             isPlaying = player.play()
-            if !isPlaying { failed = true }
         }
     }
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,10 +68,6 @@ import com.grapsee.gsai.di.ServiceLocator
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsMotion
 import com.grapsee.gsai.ui.theme.kineticPress
-import com.grapsee.gsai.ui.components.GsIconButton
-import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.gsGlass
-import androidx.compose.ui.semantics.stateDescription
 import com.grapsee.gsai.ui.theme.gsHaptic
 import android.Manifest
 import android.os.Build
@@ -150,10 +145,10 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .fillMaxWidth()
-            .safeDrawingPadding()
             .gsContentWidth()
             .background(Brush.verticalGradient(listOf(Color(0xFFFFB36D).copy(alpha = .18f), MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)))
-            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(top = GsMotion.spaceM)
     ) {
         // Back row — same affordance the shared scaffold draws, kept so the
@@ -162,12 +157,19 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = GsMotion.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GsIconButton(GsIcons.ChevronLeft, "Back", onBack)
+            IconButton(onClick = onBack) {
+                Icon(
+                    GsIcons.ChevronLeft,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = GsMotion.spaceM)
                 .padding(bottom = GsMotion.spaceL)
         ) {
@@ -584,7 +586,6 @@ private fun ExpandRow(
                     onClickLabel = if (expanded) "Collapse" else "Expand",
                     onClick = onToggle
                 )
-                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -592,7 +593,8 @@ private fun ExpandRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(12.dp)),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -613,8 +615,8 @@ private fun ExpandRow(
             )
             Icon(
                 imageVector = if (expanded) GsIcons.ChevronUp else GsIcons.ChevronDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                contentDescription = if (expanded) "Collapse" else "Expand",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -722,8 +724,7 @@ private fun ActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .kineticPress()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(vertical = GsMotion.spaceXS),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -732,7 +733,8 @@ private fun ActionRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(12.dp)),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

@@ -2,8 +2,6 @@ import Foundation
 import CoreFoundation
 import SwiftUI
 import WebKit
-import UIKit
-import MapKit
 
 /// iOS twin of `android/.../WidgetBlocks.kt` + `WidgetsV2.kt` + `ContentBlocks.kt`
 /// widget catalogue. Accepts all 36 `WIDGET_KINDS` and every sub-type alias
@@ -481,10 +479,6 @@ func isValidWidget(kind: String, json: String) -> Bool {
                (obj["values"] as? [Any])?.isEmpty == false ||
                (obj["nodes"] as? [Any])?.isEmpty == false ||
                (obj["words"] as? [Any])?.isEmpty == false ||
-               (obj["items"] as? [Any])?.isEmpty == false ||
-               (obj["points"] as? [Any])?.isEmpty == false ||
-               (obj["bids"] as? [Any])?.isEmpty == false ||
-               (obj["asks"] as? [Any])?.isEmpty == false ||
                obj["root"] is [String: Any]
     case "stat":
         let list = (obj["cards"] ?? obj["items"] ?? obj["metrics"] ?? obj["kpis"] ?? obj["stats"]) as? [[String: Any]]
@@ -706,7 +700,6 @@ enum DOMDisplayPolicyIOS {
 private struct HtmlSandboxWebView: UIViewRepresentable {
     let html: String
     @Binding var dynamicHeight: CGFloat
-    @Binding var rendererFailed: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -724,26 +717,17 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        // A document taller than the inline height cap must remain reachable.
-        webView.scrollView.isScrollEnabled = true
-        webView.scrollView.bounces = false
-        webView.scrollView.showsVerticalScrollIndicator = true
-        webView.scrollView.showsHorizontalScrollIndicator = true
+        webView.scrollView.isScrollEnabled = false
         webView.navigationDelegate = context.coordinator
         return webView
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
-        context.coordinator.parent = self
-        guard context.coordinator.active, context.coordinator.lastSource != html else { return }
-        context.coordinator.lastSource = html
         let displayHTML = DOMDisplayPolicyIOS.script == nil
             ? "<p>Interactive preview unavailable: display policy could not be loaded.</p>" : html
-        let hasViewport = displayHTML.range(of: #"<meta\b[^>]*\bname\s*=\s*["']?viewport\b"#, options: [.regularExpression, .caseInsensitive]) != nil
-        let viewport = hasViewport ? "" : "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         let head = """
         <meta charset="utf-8">
-        \(viewport)
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
         <style>
         :root {
           --gs-text: #1E1638;
@@ -768,13 +752,7 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         button, input, select {
           font-family: inherit;
         }
-        img, video, svg { max-width: 100%; height: auto; }
-        svg { display: block; margin: 0 auto; }
-        canvas, iframe { max-width: 100%; }
-        pre { overflow-x: auto; }
-        table { max-width: 100%; }
-        button, input, select, textarea { max-width: 100%; }
-        html, body { overflow-wrap: anywhere; min-width: 0; }
+        svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
         </style>
         """
         let wrapped = HTMLDocumentIOS.withHead(displayHTML, head: head)
@@ -787,7 +765,6 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
         // A reset or route change must discard the old document and its
         // Workers/timers, and release the script-handler -> binding cycle.
-        coordinator.active = false
         webView.stopLoading()
         webView.navigationDelegate = nil
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "gsResize")
@@ -796,75 +773,34 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
     }
 
     private static let resizeScript = """
-    (function(){
-      var last = 0, pending = false;
-      function reportHeight() {
-        pending = false;
-        var b = document.body, d = document.documentElement;
-        if (!b || !d) return;
-        var rect = b.getBoundingClientRect();
-        var h = Math.max(b.scrollHeight, rect.height, 80);
-        if (d.scrollHeight > window.innerHeight + 2) h = Math.max(h, d.scrollHeight);
-        h = Math.ceil(h);
-        if (Math.abs(h-last) < 2) return;
-        last = h;
-        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.gsResize) {
-          window.webkit.messageHandlers.gsResize.postMessage(h);
-        }
+    function reportHeight() {
+      var h = Math.max(document.body ? document.body.scrollHeight : 0, document.documentElement.scrollHeight || 0, 80);
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.gsResize) {
+        window.webkit.messageHandlers.gsResize.postMessage(h);
       }
-      function schedule() {
-        if (!pending) { pending = true; setTimeout(function(){ requestAnimationFrame(reportHeight); }, 80); }
-      }
-      window.addEventListener('load', schedule);
-      window.addEventListener('resize', schedule);
-      window.addEventListener('click', schedule);
-      window.addEventListener('input', schedule);
-      document.addEventListener('load', schedule, true);
-      if (window.MutationObserver) new MutationObserver(schedule).observe(document.body || document.documentElement, {childList:true,subtree:true,characterData:true,attributes:true});
-      if (window.ResizeObserver) {
-        var observer = new ResizeObserver(schedule);
-        if (document.body) observer.observe(document.body);
-        observer.observe(document.documentElement);
-      }
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
-      setTimeout(schedule,120); setTimeout(schedule,600); schedule();
-    })();
+    }
+    window.addEventListener('load', reportHeight);
+    window.addEventListener('click', function() { setTimeout(reportHeight, 50); });
+    window.addEventListener('input', function() { setTimeout(reportHeight, 50); });
+    setTimeout(reportHeight, 120);
     """
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var parent: HtmlSandboxWebView
         var lastLoaded: String = ""
-        var lastSource: String?
-        private var pendingHeight: CGFloat = 180
-        private var heightUpdateScheduled = false
-        var active = true
-
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { fail() }
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error) }
-        private func fail(_ error: Error? = nil) {
-            if let error, (error as NSError).code == NSURLErrorCancelled { return }
-            guard active else { return }
-            active = false
-            DispatchQueue.main.async { [weak self] in self?.parent.rendererFailed = true }
-        }
 
         init(_ parent: HtmlSandboxWebView) {
             self.parent = parent
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard active, message.frameInfo.isMainFrame, let n = message.body as? NSNumber else { return }
-            let h = CGFloat(truncating: n)
-            guard h.isFinite, h > 0 else { return }
-            pendingHeight = min(max(h, 90), 2400)
-            guard !heightUpdateScheduled else { return }
-            heightUpdateScheduled = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-                guard let self, self.active else { return }
-                self.heightUpdateScheduled = false
-                if abs(self.parent.dynamicHeight - self.pendingHeight) >= 2 {
-                    self.parent.dynamicHeight = self.pendingHeight
+            if let h = message.body as? CGFloat {
+                DispatchQueue.main.async {
+                    self.parent.dynamicHeight = min(max(h + 12, 90), 560)
+                }
+            } else if let n = message.body as? NSNumber {
+                DispatchQueue.main.async {
+                    self.parent.dynamicHeight = min(max(CGFloat(truncating: n) + 12, 90), 560)
                 }
             }
         }
@@ -880,45 +816,14 @@ func validatedWidgetKindIOS(kind: String, json: String) -> String? {
     return inferred
 }
 
-private struct WidgetDecodeRequestIOS: Equatable {
-    let kind: String
-    let json: String
-    let open: Bool
-}
-
-// JSONSerialization returns immutable Foundation values. This result is
-// constructed on the parser actor and read-only after crossing to SwiftUI.
-private struct WidgetDecodeResultIOS: @unchecked Sendable {
-    let request: WidgetDecodeRequestIOS
-    let effectiveKind: String?
-    let object: [String: Any]?
-}
-
-private actor WidgetPayloadDecoderIOS {
-    static let shared = WidgetPayloadDecoderIOS()
-    func decode(_ request: WidgetDecodeRequestIOS) -> WidgetDecodeResultIOS {
-        guard !request.open, !Task.isCancelled else {
-            return WidgetDecodeResultIOS(request: request, effectiveKind: nil, object: nil)
-        }
-        let kind = widgetKindOf(request.kind) ?? request.kind.lowercased()
-        let effective = validatedWidgetKindIOS(kind: kind, json: request.json)
-        let object = effective.flatMap { parseRelaxedJSONObject(kind: $0, raw: request.json) }
-        return WidgetDecodeResultIOS(request: request, effectiveKind: effective, object: object)
-    }
-}
-
 struct WidgetBlockView: View {
-    @State private var measuredWidth: CGFloat = 320
-    @State private var decoded: WidgetDecodeResultIOS?
     let kind: String
     let json: String
     let open: Bool
 
     var body: some View {
         let resolvedKind = widgetKindOf(kind) ?? kind.lowercased()
-        let request = WidgetDecodeRequestIOS(kind: kind, json: json, open: open)
-        Group {
-        if open || decoded?.request != request {
+        if open {
             HStack(spacing: 8) {
                 ProgressView().scaleEffect(0.8)
                 Text("Building \(resolvedKind)…")
@@ -928,7 +833,8 @@ struct WidgetBlockView: View {
             .frame(maxWidth: .infinity, minHeight: 76)
             .padding(12)
             .nexlyGlassCard(corner: 16)
-        } else if let obj = decoded?.object, let effectiveKind = decoded?.effectiveKind {
+        } else if let obj = parseRelaxedJSONObject(kind: resolvedKind, raw: json),
+                  let effectiveKind = validatedWidgetKindIOS(kind: resolvedKind, json: json) {
             let accent = WidgetPalette.parseHex(obj["accent"] as? String) ?? WidgetPalette.forKind(effectiveKind)
             let rawTitle = rawStr(obj, "title", "heading", "name", "question")
             let (explicitIcon, strippedTitle) = NexlyIcons.extractLeadingIcon(rawTitle)
@@ -945,9 +851,9 @@ struct WidgetBlockView: View {
                         )
                         if !cleanTitle.isEmpty {
                             Text(cleanTitle)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Aero.text)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(2)
                         }
                         Spacer(minLength: 4)
                     }
@@ -955,29 +861,13 @@ struct WidgetBlockView: View {
                 WidgetBodyView(kind: effectiveKind, obj: obj, accent: accent)
                     .id(effectiveKind + ":" + json)
             }
-            .padding(.horizontal, measuredWidth < 300 ? 6 : measuredWidth < 380 ? 10 : 14)
-            .padding(.vertical, 12)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .nexlyGlassCard(corner: 18)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                if width > 0, width.isFinite { measuredWidth = width }
-            }
         } else {
             CodeBlockCardView(language: kind, code: json, open: false)
         }
-        }
-        .task(id: request) {
-            guard !open else { return }
-            let result = await WidgetPayloadDecoderIOS.shared.decode(request)
-            guard !Task.isCancelled else { return }
-            decoded = result
-        }
     }
-}
-
-private struct PreviewDocumentIdentityIOS: Hashable {
-    let source: String
-    let attempt: Int
 }
 
 struct HtmlBlockView: View {
@@ -985,11 +875,6 @@ struct HtmlBlockView: View {
     let source: String
     let open: Bool
     @State private var webHeight: CGFloat = 180
-    @State private var viewportWidth: CGFloat = 320
-    @State private var expanded = false
-    @State private var rendererFailed = false
-    @State private var attempt = 0
-    private var inlineCap: CGFloat { min(760, max(320, viewportWidth * 1.8)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1008,9 +893,70 @@ struct HtmlBlockView: View {
                     .background(WidgetPalette.at(5).opacity(0.14), in: Capsule())
                 Spacer()
             }
-            if kind == "map", !open, let obj = parseRelaxedJSONObject(kind: "map", raw: source) {
-                NativeResponseMapIOS(payload: obj)
-                    .id(source)
+            if kind == "map", let obj = parseRelaxedJSONObject(kind: "map", raw: source) {
+                let title = NexlyIcons.cleanPlainText(str(obj, "title", "label", "name"))
+                let mode = str(obj, "mode")
+                let rawPins = ((obj["pins"] ?? obj["markers"] ?? obj["locations"] ?? obj["places"]) as? [[String: Any]]) ?? []
+                let rawStops = ((obj["stops"] ?? obj["waypoints"] ?? obj["itinerary"]) as? [[String: Any]]) ?? []
+                let rawSteps = ((obj["steps"] ?? obj["directions"]) as? [Any]) ?? []
+                if !title.isEmpty {
+                    HStack {
+                        Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Aero.text)
+                        if !mode.isEmpty {
+                            Spacer()
+                            Text(mode.uppercased()).font(Aero.mono(10)).foregroundStyle(Aero.textSecondary)
+                        }
+                    }
+                }
+                let places = rawPins.isEmpty ? rawStops : rawPins
+                if !places.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(places.prefix(12).enumerated()), id: \.offset) { idx, p in
+                                let lbl = NexlyIcons.cleanPlainText(str(p, "label", "title", "name", "place"))
+                                let det = NexlyIcons.cleanPlainText(str(p, "detail", "description", "address"))
+                                let pLat = dbl(p, "lat", "latitude")
+                                let pLng = dbl(p, "lng", "lon", "longitude")
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(lbl.isEmpty ? "Stop \(idx + 1)" : lbl)
+                                        .font(.system(size: 12, weight: .bold))
+                                        .foregroundStyle(Aero.text)
+                                    if !det.isEmpty {
+                                        Text(det).font(.system(size: 11)).foregroundStyle(Aero.textSecondary).lineLimit(2)
+                                    }
+                                    Text(String(format: "%.4f, %.4f", pLat, pLng))
+                                        .font(Aero.mono(10))
+                                        .foregroundStyle(WidgetPalette.at(5))
+                                }
+                                .padding(9)
+                                .frame(minWidth: 140, alignment: .leading)
+                                .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                            }
+                        }
+                    }
+                } else {
+                    let lat = dbl(obj, "lat", "latitude")
+                    let lng = dbl(obj, "lng", "lon", "longitude")
+                    Text(String(format: "Coordinates: %.4f, %.4f", lat, lng))
+                        .font(Aero.mono(12))
+                        .foregroundStyle(Aero.textSecondary)
+                }
+                if !rawSteps.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(Array(rawSteps.prefix(15).enumerated()), id: \.offset) { idx, st in
+                            let instruction = (st as? String) ?? str((st as? [String: Any]) ?? [:], "instruction", "text", "step", "title")
+                            let dist = str((st as? [String: Any]) ?? [:], "distance", "dist", "duration")
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("\(idx + 1).").font(.system(size: 11, weight: .bold)).foregroundStyle(WidgetPalette.at(5))
+                                Text(NexlyIcons.cleanPlainText(instruction)).font(.system(size: 12)).foregroundStyle(Aero.text)
+                                Spacer()
+                                if !dist.isEmpty {
+                                    Text(dist).font(Aero.mono(10)).foregroundStyle(Aero.textSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
             } else if open {
                 HStack(spacing: 8) {
                     ProgressView().scaleEffect(0.8)
@@ -1020,169 +966,15 @@ struct HtmlBlockView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 72)
             } else {
-                if webHeight > inlineCap || expanded {
-                    Button(expanded ? "Compact preview" : "Expand preview") { expanded.toggle() }
-                        .font(.subheadline).frame(minHeight: 44)
-                }
-                if rendererFailed {
-                    Text("The visualization renderer stopped. Retry to reopen the preview.").font(.subheadline)
-                    Button("Retry visualization") { webHeight = 180; attempt += 1; rendererFailed = false }.frame(minHeight: 44)
-                } else {
-                    HtmlSandboxWebView(html: source, dynamicHeight: $webHeight, rendererFailed: $rendererFailed)
-                        .id(PreviewDocumentIdentityIOS(source: source, attempt: attempt))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: min(webHeight, expanded ? min(2400, max(600, viewportWidth * 4)) : inlineCap))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
+                HtmlSandboxWebView(html: source, dynamicHeight: $webHeight)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: webHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
             }
         }
-        .padding(.horizontal, viewportWidth < 300 ? 6 : 14)
-        .padding(.vertical, 12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nexlyGlassCard(corner: 18)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            if width.isFinite, width > 0 { viewportWidth = width }
-        }
-        .onChange(of: source) { _, _ in webHeight = 180; expanded = false; rendererFailed = false; attempt += 1 }
-    }
-}
-
-// Only supplied, validated coordinates are rendered. Missing coordinates
-// never become a marker at (0, 0), and waypoints do not invent a route.
-private struct ResponseMapPinIOS: Identifiable {
-    let id: Int
-    let title: String
-    let detail: String
-    let coordinate: CLLocationCoordinate2D
-}
-
-private struct NativeResponseMapIOS: View {
-    let payload: [String: Any]
-    @ScaledMetric(relativeTo: .body) private var minimumCardWidth: CGFloat = 200
-
-    private var comparison: [[String: Any]] { payload["compare"] as? [[String: Any]] ?? [] }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            let title = str(payload, "title", "label", "name")
-            if !title.isEmpty { Text(title).font(.headline).foregroundStyle(Aero.text) }
-            if comparison.isEmpty {
-                ResponseMapPanelIOS(payload: payload)
-            } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumCardWidth), spacing: 10)], alignment: .leading, spacing: 10) {
-                    ForEach(Array(comparison.enumerated()), id: \.offset) { index, panel in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(str(panel, "title").ifEmptyIOS("Map \(index + 1)")).font(.subheadline.weight(.semibold))
-                            ResponseMapPanelIOS(payload: panel)
-                        }
-                    }
-                }
-            }
-            let steps = (payload["steps"] ?? payload["directions"]) as? [Any] ?? []
-            if !steps.isEmpty {
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    let item = step as? [String: Any] ?? [:]
-                    let instruction = (step as? String) ?? str(item, "instruction", "text", "step", "title")
-                    let distance = str(item, "distance", "dist", "duration")
-                    HStack(alignment: .top, spacing: 8) {
-                        Text("\(index + 1).").font(.caption.bold()).foregroundStyle(Aero.accent)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(instruction).font(.subheadline)
-                            if !distance.isEmpty { Text(distance).font(.caption).foregroundStyle(Aero.textSecondary) }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct ResponseMapPanelIOS: View {
-    let payload: [String: Any]
-    @State private var position: MapCameraPosition = .automatic
-    @State private var width: CGFloat = 300
-    @State private var expanded = false
-
-    private func coordinate(_ object: [String: Any]) -> CLLocationCoordinate2D? {
-        let lat = dbl(object, "lat", "latitude", fallback: .nan)
-        let lon = dbl(object, "lng", "lon", "longitude", fallback: .nan)
-        guard lat.isFinite, lon.isFinite, (-90...90).contains(lat), (-180...180).contains(lon) else { return nil }
-        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
-    }
-
-    private var pins: [ResponseMapPinIOS] {
-        let keys = ["pins", "markers", "locations", "places", "stops", "waypoints", "itinerary"]
-        let arrays = keys.compactMap { payload[$0] as? [[String: Any]] }.filter { !$0.isEmpty }
-        let raw = arrays.flatMap { $0 } + (coordinate(payload) == nil ? [] : [payload])
-        var seen = Set<String>()
-        return raw.enumerated().compactMap { index, item in
-            guard let coord = coordinate(item) else { return nil }
-            let label = str(item, "label", "title", "name", "place").ifEmptyIOS("Place \(index + 1)")
-            let identity = "\(coord.latitude):\(coord.longitude):\(label)"
-            guard seen.insert(identity).inserted else { return nil }
-            return ResponseMapPinIOS(id: index, title: label,
-                detail: str(item, "detail", "description", "address"), coordinate: coord)
-        }
-    }
-
-    private var route: [CLLocationCoordinate2D] {
-        (payload["route"] as? [[Any]] ?? []).compactMap { pair in
-            guard pair.count >= 2, let lat = chartValueIOS(pair[0]), let lon = chartValueIOS(pair[1]),
-                  lat.isFinite, lon.isFinite, (-90...90).contains(lat), (-180...180).contains(lon) else { return nil }
-            return CLLocationCoordinate2D(latitude: lat, longitude: lon)
-        }
-    }
-
-    var body: some View {
-        let markers = pins
-        let line = route
-        VStack(alignment: .leading, spacing: 8) {
-            if markers.isEmpty && line.isEmpty {
-                Text("No valid supplied coordinates to display.").font(.caption).foregroundStyle(Aero.textSecondary)
-            } else {
-                Map(position: $position) {
-                    ForEach(markers) { pin in
-                        Marker(pin.title, coordinate: pin.coordinate).tint(Aero.accent)
-                    }
-                    if line.count > 1 {
-                        MapPolyline(coordinates: line).stroke(Aero.accent, lineWidth: 4)
-                    }
-                }
-                .mapControls { MapCompass(); MapScaleView() }
-                .frame(height: min(expanded ? 620 : 340, max(180, width * (expanded ? 1.4 : 0.82))))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityLabel("Map with \(markers.count) supplied locations")
-                HStack(spacing: 8) {
-                    Button("Fit locations") { position = .automatic }
-                        .frame(minHeight: 44)
-                    Spacer(minLength: 4)
-                    Button(expanded ? "Compact" : "Expand") { expanded.toggle() }
-                        .frame(minHeight: 44)
-                }
-                .font(.subheadline)
-                ForEach(markers) { pin in
-                    Button {
-                        position = .region(MKCoordinateRegion(center: pin.coordinate,
-                            latitudinalMeters: 1500, longitudinalMeters: 1500))
-                    } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(pin.title).font(.subheadline.weight(.semibold)).foregroundStyle(Aero.text)
-                            if !pin.detail.isEmpty { Text(pin.detail).font(.caption).foregroundStyle(Aero.textSecondary) }
-                            Text(String(format: "%.4f, %.4f", pin.coordinate.latitude, pin.coordinate.longitude))
-                                .font(.caption.monospacedDigit()).foregroundStyle(Aero.textSecondary)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
-            if measured.isFinite, measured > 0 { width = measured }
-        }
     }
 }
 
@@ -1201,8 +993,6 @@ private struct WidgetBodyView: View {
                 ChartBodyView(obj: obj, accent: accent)
             } else if specializedNativeChartTypesIOS.contains(type) {
                 SpecializedChartViewIOS(obj: obj)
-            } else if advancedNativeChartTypesIOS.contains(type) {
-                AdvancedChartViewIOS(type: type, obj: obj, accent: accent)
             } else {
                 unsupportedChartSourceIOS(obj, message: "This chart type is not yet supported by the native renderer. Its original data is preserved; it has not been replaced with a different chart.")
             }
@@ -1236,10 +1026,8 @@ private struct WidgetBodyView: View {
             FlashcardsBodyView(obj: obj, accent: accent)
         case "checklist":
             ChecklistBodyView(obj: obj, accent: accent)
-        case "menu", "chips", "followups":
+        case "menu", "chips", "followups", "actions":
             ChoicesBodyView(obj: obj, accent: accent)
-        case "actions":
-            ActionsBodyViewIOS(obj: obj)
         case "panel":
             PanelBodyView(obj: obj, accent: accent)
         case "form":
@@ -1345,7 +1133,6 @@ private struct ChartAxisLabelIOS: View {
     let isActive: Bool
     let width: CGFloat
     let centerX: CGFloat
-    let height: CGFloat
 
     private var fontWeight: Font.Weight {
         isActive ? .bold : .regular
@@ -1357,41 +1144,15 @@ private struct ChartAxisLabelIOS: View {
 
     var body: some View {
         Text(text)
-.font(.caption2.weight(fontWeight))
+            .font(.system(size: 10, weight: fontWeight))
             .foregroundStyle(labelColor)
-            .frame(width: width, height: height)
-            .lineLimit(2)
-            .position(x: centerX, y: height / 2)
-    }
-}
-
-/// A bounded horizontal viewport for plots, not their surrounding card or controls.
-/// Dense charts keep a readable plotting area and scroll rather than clipping.
-struct ResponsivePlotViewportIOS<Content: View>: View {
-    let minimumWidth: CGFloat
-    @ViewBuilder var content: () -> Content
-    @State private var viewportWidth: CGFloat = 0
-    @ScaledMetric(relativeTo: .body) private var referenceWidth: CGFloat = 280
-
-    var body: some View {
-        let readableWidth = minimumWidth * min(2, max(1, referenceWidth / 280))
-        ScrollView(.horizontal, showsIndicators: viewportWidth < readableWidth) {
-            content().frame(width: max(readableWidth, viewportWidth), alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            if width.isFinite && width > 0 { viewportWidth = width }
-        }
+            .frame(width: width)
+            .lineLimit(1)
+            .position(x: centerX, y: 9)
     }
 }
 
 private struct ChartBodyView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .caption2) private var axisFontSize: CGFloat = 11
-    @State private var chartWidth: CGFloat = 300
-    private var dynamicChartLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
-    }
     let obj: [String: Any]
     let accent: Color
 
@@ -1557,26 +1318,9 @@ private struct ChartBodyView: View {
                 Text("No observations in this range.").font(Aero.caption()).foregroundStyle(Aero.textSecondary)
             } else {
                 chartTooltipRow(pts: pts, activeIdx: activeIdx, totalVal: totalVal, unit: unit)
-                if currentType == "pie" || currentType == "donut" {
-                    chartVisualizationSurface(pts: pts, activeIdx: activeIdx, maxVal: maxVal, totalVal: totalVal, unit: unit)
-                } else {
-                    ResponsivePlotViewportIOS(minimumWidth: currentType == "bar" ? max(280, CGFloat(min(pts.count, 80)) * 40) : 280) {
-                        chartVisualizationSurface(pts: pts, activeIdx: activeIdx, maxVal: maxVal, totalVal: totalVal, unit: unit)
-                    }
-                }
-                Picker("Inspect observation", selection: Binding(get: { activeIdx }, set: { selectedIdx = $0 })) {
-                    ForEach(pts.indices, id: \.self) { index in
-                        Text("\(pts[index].label): \(compactNumber(pts[index].value, unit: unit))").tag(index)
-                    }
-                }
-                .pickerStyle(.menu)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("chart.observation.picker")
+                chartVisualizationSurface(pts: pts, activeIdx: activeIdx, maxVal: maxVal, totalVal: totalVal, unit: unit)
                 chartSummaryFooter(pts: pts, peakIdx: peakIdx, totalVal: totalVal, unit: unit, rangeLabel: rangeLabel)
             }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
-            if measured.isFinite, measured > 0 { chartWidth = measured }
         }
     }
 
@@ -1597,30 +1341,30 @@ private struct ChartBodyView: View {
                         HStack(spacing: 4) {
                             NexlyGlyph(
                                 name: tab.icon,
-                                size: 18,
-                                color: isSel ? Aero.onAccent : Aero.text
+                                size: 12,
+                                color: isSel ? .white : Color(red: 0.243, green: 0.212, blue: 0.400)
                             )
                             Text(tab.label)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(isSel ? Aero.onAccent : Aero.text)
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(isSel ? Color.white : Color(red: 0.243, green: 0.212, blue: 0.400))
                         }
                         .padding(.horizontal, 8)
-                        .frame(minHeight: 44)
-                        .background {
-                            if isSel { RoundedRectangle(cornerRadius: 8).fill(Aero.accent) }
-                            else { Color.clear.gsGlass(.compactControl, corner: 8) }
-                        }
+                        .padding(.vertical, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7)
+                                .fill(isSel ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.clear)
+                        )
                     }
-                    .buttonStyle(KineticPressStyle())
-                    .accessibilityAddTraits(isSel ? .isSelected : [])
+                    .buttonStyle(.plain)
                 }
             }
             .padding(3)
-            .gsGlass(.sunken, corner: 10)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.929, green: 0.902, blue: 1.0)))
             }
             .frame(minWidth: 0, maxWidth: .infinity)
+            .frame(height: 34)
             .accessibilityIdentifier("chart.type.controls")
 
             Button {
@@ -1632,18 +1376,19 @@ private struct ChartBodyView: View {
                     NexlyGlyph(
                         name: "calendar",
                         size: 12,
-                        color: Aero.text
+                        color: Color(red: 0.263, green: 0.231, blue: 0.420)
                     )
                     Text("\(rangeLabel) ▾")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Aero.text)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.263, green: 0.231, blue: 0.420))
                 }
                 .padding(.horizontal, 8)
-                .frame(minHeight: 44)
-                .gsGlass(.compactControl, corner: 10)
+                .padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.82)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.875, green: 0.843, blue: 0.980), lineWidth: 1))
             }
-            .buttonStyle(KineticPressStyle())
-            .accessibilityLabel("Change chart range: \(rangeLabel)")
+            .buttonStyle(.plain)
+            .fixedSize(horizontal: true, vertical: false)
         }
     }
 
@@ -1655,19 +1400,19 @@ private struct ChartBodyView: View {
             let stepPct = slices ? nil : chartStepPercentIOS(values: pts.map { $0.value }, index: activeIdx)
             let stepText = stepPct.map { String(format: "%@ %.1f%%", $0 >= 0 ? "↑" : "↓", abs($0)) } ?? (slices ? "N/A (slice values)" : "N/A (no prior baseline)")
             let stepColor = stepPct == nil ? Aero.textSecondary : ((stepPct ?? 0) >= 0 ? Color(red: 0.071, green: 0.604, blue: 0.353) : Color(red: 0.878, green: 0.310, blue: 0.373))
-            let layout = dynamicChartLayout
-            layout {
+            HStack(spacing: 8) {
                 Circle()
                     .fill(selPt.color)
                     .frame(width: 8, height: 8)
                 Text(selPt.label)
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Aero.textSecondary)
                 Text(compactNumber(selPt.value, unit: unit))
-                    .font(.subheadline.bold())
+                    .font(.system(size: 13.5, weight: .bold))
                     .foregroundStyle(Aero.text)
+                Spacer()
                 Text(stepText)
-                    .font(.caption.bold())
+                    .font(.system(size: 11.5, weight: .bold))
                     .foregroundStyle(stepColor)
             }
             .padding(.horizontal, 11)
@@ -1681,13 +1426,6 @@ private struct ChartBodyView: View {
     private func chartVisualizationSurface(pts: [BarPoint], activeIdx: Int, maxVal: Double, totalVal: Double, unit: String) -> some View {
         let domain = chartDomainIOS(pts.map { $0.value })
         let plotColor = pts.first?.color ?? chartSeriesColorIOS(obj, index: 0)
-        let axisFont = UIFont.systemFont(ofSize: axisFontSize, weight: .medium)
-        let gutter = min(160, max(42, [0.0, 0.33, 0.66, 1.0].map { fraction in
-            (compactNumber(domain.lower + (domain.upper - domain.lower) * fraction, unit: unit) as NSString)
-                .size(withAttributes: [.font: axisFont]).width + 8
-        }.max() ?? 42))
-        let plotHeight = max(132, axisFontSize * 12)
-        let axisHeight = max(24, axisFontSize * 2.6)
         if (currentType == "pie" || currentType == "donut") &&
             (pts.contains { $0.value < 0 } || totalVal <= 0) {
             Text("Pie shares require nonnegative values and a positive total. Choose Line or Bar for this dataset.")
@@ -1698,19 +1436,19 @@ private struct ChartBodyView: View {
                     VStack(alignment: .trailing, spacing: 0) {
                         ForEach([1.0, 0.66, 0.33, 0.0], id: \.self) { (frac: Double) in
                             Text(compactNumber(domain.lower + (domain.upper - domain.lower) * frac, unit: unit))
-                                .font(.caption2.weight(.medium))
+                                .font(.system(size: 9.5, weight: .medium))
                                 .foregroundStyle(Aero.textSecondary)
                             if frac > 0 { Spacer() }
                         }
                     }
-                    .frame(width: gutter, height: plotHeight)
+                    .frame(width: 36, height: 132)
 
                     GeometryReader { geo in
                         let w = max(1, geo.size.width)
                         let h = max(1, geo.size.height)
                         let count = pts.count
                         let coords: [CGPoint] = pts.enumerated().map { idx, pt in
-                            let x = count > 1 ? 8 + max(1, w - 16) * CGFloat(idx) / CGFloat(count - 1) : w * 0.5
+                            let x = count > 1 ? w * CGFloat(idx) / CGFloat(count - 1) : w * 0.5
                             let y = h * CGFloat(chartHeightFractionIOS(pt.value, domain: domain))
                             return CGPoint(x: x, y: y)
                         }
@@ -1787,28 +1525,24 @@ private struct ChartBodyView: View {
                                             .stroke(plotColor, lineWidth: isSel ? 3 : 0)
                                     )
                                     .position(c)
+                                    .onTapGesture {
+                                        GSHaptics.select()
+                                        selectedIdx = idx
+                                    }
                             }
                         }
-                        .contentShape(Rectangle())
-                        .gesture(SpatialTapGesture().onEnded { event in
-                            guard let nearest = coords.indices.min(by: {
-                                abs(coords[$0].x - event.location.x) < abs(coords[$1].x - event.location.x)
-                            }) else { return }
-                            GSHaptics.select()
-                            selectedIdx = nearest
-                        })
                     }
-                    .frame(height: plotHeight)
+                    .frame(height: 132)
                 }
 
                 GeometryReader { geometry in
-                    let plotWidth = max(1, geometry.size.width - gutter - 6 - 16)
+                    let plotWidth = max(1, geometry.size.width - 42)
                     let indices = chartAxisLabelIndicesIOS(count: pts.count)
-                    let labelWidth = min(axisFontSize * 9, plotWidth / CGFloat(max(1, indices.count)))
+                    let labelWidth = min(64, plotWidth / CGFloat(max(1, indices.count)))
                     ForEach(indices, id: \.self) { index in
                         let point = pts[index]
                         let indexSpan = CGFloat(max(1, pts.count - 1))
-                        let requestedCenterX = gutter + 6 + 8 + plotWidth * CGFloat(index) / indexSpan
+                        let requestedCenterX = 42 + plotWidth * CGFloat(index) / indexSpan
                         let halfLabelWidth = labelWidth / 2
                         let centerX = min(
                             geometry.size.width - halfLabelWidth,
@@ -1818,12 +1552,11 @@ private struct ChartBodyView: View {
                             text: point.label,
                             isActive: index == activeIdx,
                             width: labelWidth,
-                            centerX: centerX,
-                            height: axisHeight
+                            centerX: centerX
                         )
                     }
                 }
-                .frame(height: axisHeight)
+                .frame(height: 18)
             }
             .padding(.top, 4)
         } else if currentType == "bar" && !pts.isEmpty {
@@ -1860,18 +1593,14 @@ private struct ChartBodyView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .frame(minHeight: 132)
+            .frame(height: 132)
             .padding(.top, 4)
         } else if (currentType == "pie" || currentType == "donut") && !pts.isEmpty {
-            let circularLayout = chartWidth < 380 || dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .center, spacing: 12))
-                : AnyLayout(HStackLayout(spacing: 16))
-            let diameter = min(150, max(88, chartWidth - 32))
-            circularLayout {
+            HStack(spacing: 16) {
                 ZStack {
                     Circle()
                         .stroke(Color.black.opacity(0.06), lineWidth: 16)
-                        .frame(width: diameter, height: diameter)
+                        .frame(width: 96, height: 96)
                     ForEach(Array(pts.enumerated()), id: \.offset) { idx, pt in
                         let startSum = pts.prefix(idx).map { max(0, $0.value) }.reduce(0, +)
                         let startFrac = CGFloat(startSum / totalVal)
@@ -1880,7 +1609,7 @@ private struct ChartBodyView: View {
                             .trim(from: startFrac, to: endFrac)
                             .stroke(pt.color, style: StrokeStyle(lineWidth: idx == activeIdx ? 18 : 15, lineCap: .butt))
                             .rotationEffect(.degrees(-90))
-                            .frame(width: diameter, height: diameter)
+                            .frame(width: 96, height: 96)
                             .onTapGesture {
                                 GSHaptics.select()
                                 selectedIdx = idx
@@ -1911,14 +1640,12 @@ private struct ChartBodyView: View {
                                 Text(pt.label)
                                     .font(.system(size: 11.5, weight: idx == activeIdx ? .bold : .medium))
                                     .foregroundStyle(Aero.text)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 4)
+                                    .lineLimit(1)
+                                Spacer()
                                 Text(String(format: "%.0f%%", sharePct))
-                                    .font(.caption.bold())
+                                    .font(.system(size: 11, weight: .bold))
                                     .foregroundStyle(Aero.textSecondary)
                             }
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -2085,20 +1812,24 @@ private struct ChartBodyView: View {
 private struct StatBodyView: View {
     let obj: [String: Any]
     let accent: Color
-    @ScaledMetric(relativeTo: .body) private var cellWidth: CGFloat = 156
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let cards = ((obj["cards"] ?? obj["items"] ?? obj["metrics"] ?? obj["kpis"] ?? obj["stats"]) as? [[String: Any]]) ?? []
         // A metric is not a drill-down button unless there is a real drill-down.
         // Preserve all supplied cards and units, with no invented trend arrows.
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: cellWidth), spacing: 8)], spacing: 8) {
+        let compactMetrics = cards.count == 4 && dynamicTypeSize <= .large && cards.allSatisfy {
+            str($0, "value", "val", "number", "amount").count + str($0, "unit").count <= 7 &&
+                str($0, "label", "title", "name", "metric").count <= 28
+        }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: compactMetrics ? 5 : 8), count: compactMetrics ? 4 : 2), spacing: 8) {
             ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
-                metricCard(card)
+                metricCard(card, compact: compactMetrics)
             }
         }
     }
 
-    private func metricCard(_ card: [String: Any]) -> some View {
+    private func metricCard(_ card: [String: Any], compact: Bool) -> some View {
         let label = NexlyIcons.cleanPlainText(str(card, "label", "title", "name", "metric"))
         let value = NexlyIcons.cleanPlainText(str(card, "value", "val", "number", "amount"))
         let unit = NexlyIcons.cleanPlainText(str(card, "unit"))
@@ -2109,17 +1840,19 @@ private struct StatBodyView: View {
         let tone = direction == "up" ? Color(red: 0.071, green: 0.604, blue: 0.353) : direction == "down" ? Color(red: 0.878, green: 0.310, blue: 0.373) : Aero.textSecondary
         return VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(Aero.textSecondary)
+                .font(.system(size: compact ? 9.5 : 11, weight: .medium))
+                .foregroundStyle(NexlyInk.label)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 2) {
+                .frame(minHeight: compact ? 24 : 0, alignment: .topLeading)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: compact ? 13 : 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(NexlyInk.row)
+                    .lineLimit(compact ? 1 : nil)
+                    .minimumScaleFactor(compact ? 0.75 : 1)
                     .layoutPriority(1)
                 if !unit.isEmpty {
-                    Text(unit).font(.caption).foregroundStyle(Aero.textSecondary)
+                    Text(unit).font(.system(size: 10, weight: .medium)).foregroundStyle(Aero.textSecondary)
                 }
             }
             if !delta.isEmpty {
@@ -2127,15 +1860,16 @@ private struct StatBodyView: View {
                     if direction == "up" || direction == "down" {
                         NexlyGlyph(name: direction == "up" ? "trending-up" : "trending-down", size: 12, color: tone)
                     }
-                    Text(delta).font(.caption.weight(.semibold)).foregroundStyle(tone)
+                    Text(delta).font(.system(size: 10, weight: .bold)).foregroundStyle(tone)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, compact ? 4 : 10)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .gsGlass(.cardLight, corner: 12)
+        .background(Color.white.opacity(0.46), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.886, green: 0.859, blue: 0.980), lineWidth: 1))
     }
 }
 
@@ -2199,8 +1933,6 @@ private struct TableBodyView: View {
     @State private var sortAsc = true
     @State private var pageSize: Int = 0
     @State private var page: Int = 0
-    @State private var viewportWidth: CGFloat = 300
-    @ScaledMetric(relativeTo: .body) private var minimumColumnWidth: CGFloat = 112
 
     var body: some View {
         let cols: [String] = ((obj["columns"] ?? obj["headers"]) as? [Any])?.map {
@@ -2247,52 +1979,39 @@ private struct TableBodyView: View {
             return 0
         }()
 
-        let columnCount = max(1, max(cols.count, normRows.map(\.count).max() ?? 0))
-        let tableWidth = max(viewportWidth, minimumColumnWidth * CGFloat(columnCount) + CGFloat(max(0, columnCount - 1)) * 8 + 20)
-        let cellWidth = max(1, (tableWidth - 20 - CGFloat(max(0, columnCount - 1)) * 8) / CGFloat(columnCount))
         VStack(alignment: .leading, spacing: 8) {
             if normRows.count >= 4 {
                 TextField("Filter rows…", text: $query)
-                    .font(.subheadline)
+                    .font(.system(size: 12))
                     .padding(7)
-                    .frame(minHeight: 44)
-                    .onChange(of: query) { _, _ in page = 0 }
                     .background(Color.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                ScrollView(.horizontal, showsIndicators: tableWidth > viewportWidth + 1) {
-                LazyVStack(alignment: .leading, spacing: 0) {
                 if !cols.isEmpty {
                     HStack(spacing: 8) {
-                        ForEach(0..<columnCount, id: \.self) { ci in
-                            let col = ci < cols.count ? cols[ci] : "Column \(ci + 1)"
+                        ForEach(Array(cols.enumerated()), id: \.offset) { ci, col in
                             Button {
                                 if sortCol == ci { sortAsc.toggle() } else { sortCol = ci; sortAsc = true }
-                                page = 0
                             } label: {
                                 Text(sortCol == ci ? "\(col) \(sortAsc ? "↑" : "↓")" : col)
-                                    .font(.caption.bold())
-                                    .foregroundStyle(Aero.text)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(width: cellWidth, alignment: .leading)
-                                    .frame(minHeight: 44)
-                                    .contentShape(Rectangle())
+                                    .font(.system(size: 11.5, weight: .bold))
+                                    .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Aero.raisedSurface)
+                    .background(Color(red: 0.929, green: 0.902, blue: 1.0))
 
                     Divider()
                 }
 
                 ForEach(Array(visibleRows.enumerated()), id: \.offset) { rIdx, row in
-                    HStack(alignment: .top, spacing: 8) {
-                        ForEach(0..<columnCount, id: \.self) { ci in
-                            let cell = ci < row.count ? row[ci] : ""
+                    HStack(spacing: 8) {
+                        ForEach(Array(row.enumerated()), id: \.offset) { ci, cell in
                             let trimmed = cell.trimmingCharacters(in: .whitespacesAndNewlines)
                             let isTrend = trimmed.range(of: "^[↑↓↗↘+-]?\\s*[+-]?\\d+(?:\\.\\d+)?%$", options: .regularExpression) != nil &&
                                 (trimmed.hasPrefix("+") || trimmed.hasPrefix("-") || trimmed.hasPrefix("↑") || trimmed.hasPrefix("↓") || (ci < cols.count && cols[ci].lowercased().contains("trend")))
@@ -2307,23 +2026,22 @@ private struct TableBodyView: View {
                                         glyphSize: 12
                                     )
                                     Text(NexlyIcons.cleanPlainText(trimmed))
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(Aero.text)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                        .lineLimit(1)
                                 }
-                                .frame(width: cellWidth, alignment: .leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             } else if isTrend {
                                 let cleanNum = trimmed.replacingOccurrences(of: "^[↑↓↗↘\\s]+", with: "", options: .regularExpression)
                                 Text("\(isNeg ? "↓" : "↑") \(cleanNum)")
-                                    .font(.subheadline.bold())
+                                    .font(.system(size: 12, weight: .bold))
                                     .foregroundStyle(isNeg ? Color(red: 0.878, green: 0.310, blue: 0.373) : Color(red: 0.071, green: 0.604, blue: 0.353))
-                                    .frame(width: cellWidth, alignment: .leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             } else {
                                 Text(trimmed)
-                                    .font(.subheadline.weight(ci == 0 ? .semibold : .regular))
+                                    .font(.system(size: 12, weight: ci == 0 ? .semibold : .regular))
                                     .foregroundStyle(Aero.text)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(width: cellWidth, alignment: .leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                     }
@@ -2335,39 +2053,69 @@ private struct TableBodyView: View {
                     }
                 }
 
-                }
-                .frame(width: tableWidth, alignment: .leading)
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
+                // Pagination & Display Controls Bar (Screenshot 5)
+                HStack {
                     HStack(spacing: 4) {
-                        Button { page = 0 } label: { Image(systemName: "backward.end").frame(minWidth: 44, minHeight: 44) }
-                            .disabled(safePage == 0).accessibilityLabel("First page")
-                        Button { page = max(0, safePage - 1) } label: { Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44) }
-                            .disabled(safePage == 0).accessibilityLabel("Previous page")
-                        Spacer(minLength: 0)
-                        Button { page = min(totalPages - 1, safePage + 1) } label: { Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44) }
-                            .disabled(safePage >= totalPages - 1).accessibilityLabel("Next page")
-                        Button { page = totalPages - 1 } label: { Image(systemName: "forward.end").frame(minWidth: 44, minHeight: 44) }
-                            .disabled(safePage >= totalPages - 1).accessibilityLabel("Last page")
+                        Button("‹") {
+                            page = max(0, safePage - 1)
+                        }
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(safePage > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
+                        .disabled(safePage == 0)
+                        .buttonStyle(.plain)
+
+                        ForEach(0..<totalPages, id: \.self) { (p: Int) in
+                            let active = p == safePage
+                            Button {
+                                page = p
+                            } label: {
+                                Text("\(p + 1)")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(active ? Color.white : Aero.textSecondary)
+                                    .frame(width: 22, height: 22)
+                                    .background(Circle().fill(active ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.clear))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        Button("›") {
+                            page = min(totalPages - 1, safePage + 1)
+                        }
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(safePage < totalPages - 1 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
+                        .disabled(safePage >= totalPages - 1)
+                        .buttonStyle(.plain)
+
+                        Text("\(startRow)–\(endRow) of \(filteredRows.count)")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(Aero.textSecondary)
+                            .padding(.leading, 4)
+                    }
+
+                    Spacer()
+
+                    Button {
+                        switch pageSize == 0 ? effPageSize : pageSize {
+                        case 3: pageSize = 5
+                        case 5: pageSize = 10
+                        case 10: pageSize = -1
+                        default: pageSize = 3
+                        }
+                        page = 0
+                    } label: {
+                        Text("Show: \(pageSize == -1 ? "All" : String(effPageSize)) ▾")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color(red: 0.243, green: 0.212, blue: 0.400))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.85)))
+                            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(red: 0.875, green: 0.843, blue: 0.980), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Aero.text)
-                    Text("Page \(safePage + 1) of \(totalPages) · \(startRow)–\(endRow) of \(filteredRows.count)")
-                        .font(.caption).foregroundStyle(Aero.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Menu {
-                        ForEach([3, 5, 10, -1], id: \.self) { amount in
-                            Button(amount == -1 ? "All rows" : "\(amount) rows") { pageSize = amount; page = 0 }
-                        }
-                    } label: {
-                        Label(pageSize == -1 ? "Show all rows" : "Show: \(effPageSize)", systemImage: "chevron.down")
-                            .font(.subheadline).frame(minHeight: 44)
-                    }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Aero.raisedSurface)
+                .background(Color(red: 0.965, green: 0.949, blue: 1.0))
             }
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
             .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -2403,16 +2151,10 @@ private struct TableBodyView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
-            if measured.isFinite, measured > 0 { viewportWidth = measured }
-        }
     }
 }
 
 private struct CompareBodyView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var width: CGFloat = 300
     @Environment(\.gsWidgetAction) private var widgetAction
     let obj: [String: Any]
     @State private var selectedSide: Int = 0
@@ -2424,17 +2166,15 @@ private struct CompareBodyView: View {
         let rightName = str(right, "name", "title", "label")
         let activeName = selectedSide == 0 ? (leftName.isEmpty ? "Option A" : leftName) : (rightName.isEmpty ? "Option B" : rightName)
         VStack(alignment: .leading, spacing: 8) {
-            let columns = width < 360 || dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-            columns {
+            HStack(alignment: .top, spacing: 10) {
                 compareCol(left, sideIdx: 0, color: WidgetPalette.at(0))
                 compareCol(right, sideIdx: 1, color: WidgetPalette.at(3))
             }
-            VStack(alignment: .leading, spacing: 8) {
+            HStack {
                 Text("Selected: \(activeName)")
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(Aero.textSecondary)
+                Spacer()
                 Button("Explore \(activeName) →") {
                     GSHaptics.select()
                     widgetAction?("Deep dive into \(activeName)")
@@ -2442,13 +2182,10 @@ private struct CompareBodyView: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
                 .padding(.horizontal, 10)
-                .frame(minHeight: 44)
+                .padding(.vertical, 5)
                 .background(Color(red: 0.933, green: 0.910, blue: 1.0), in: Capsule())
                 .buttonStyle(.plain)
             }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { value in
-            if value > 0, value.isFinite { width = value }
         }
     }
 
@@ -2470,15 +2207,16 @@ private struct CompareBodyView: View {
                     }
                 }
                 if !summary.isEmpty {
-                    Text(summary).font(.caption).foregroundStyle(Aero.textSecondary)
+                    Text(summary).font(.system(size: 11)).foregroundStyle(Aero.textSecondary)
                 }
                 ForEach(Array(rows.prefix(8).enumerated()), id: \.offset) { _, r in
-                    VStack(alignment: .leading, spacing: 3) {
+                    HStack {
                         Text(str(r, "k", "label", "key", "name"))
-                            .font(.caption)
+                            .font(.system(size: 11))
                             .foregroundStyle(Aero.textSecondary)
+                        Spacer()
                         Text(str(r, "v", "value", "val"))
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Aero.text)
                     }
                 }
@@ -2895,7 +2633,7 @@ private struct RatingBodyView: View {
             if !prompt.isEmpty {
                 Text(prompt).font(.system(size: 12)).foregroundStyle(Aero.textSecondary)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
+            HStack(spacing: 6) {
                 ForEach(1...maxR, id: \.self) { (n: Int) in
                     let active = (chosen ?? 0) >= n
                     Button {
@@ -2908,12 +2646,8 @@ private struct RatingBodyView: View {
                             size: 18,
                             color: active ? accent : Aero.textSecondary.opacity(0.35)
                         )
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Rate \(n) of \(maxR)")
-                    .accessibilityAddTraits(chosen == n ? .isSelected : [])
                 }
             }
         }
@@ -2981,17 +2715,13 @@ private struct TreeBodyView: View {
                             size: 12,
                             color: accent
                         )
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(label).font(.subheadline.weight(kids.isEmpty ? .regular : .semibold)).foregroundStyle(Aero.text)
-                            if !meta.isEmpty {
-                                Text(meta).font(.caption.monospaced()).foregroundStyle(Aero.textSecondary)
-                            }
+                        Text(label).font(.system(size: 12, weight: kids.isEmpty ? .regular : .semibold)).foregroundStyle(Aero.text)
+                        if !meta.isEmpty {
+                            Spacer()
+                            Text(meta).font(Aero.mono(10)).foregroundStyle(Aero.textSecondary)
                         }
-                        Spacer(minLength: 0)
                     }
-                    .padding(.leading, CGFloat(min(depth, 4) * 12))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .padding(.leading, CGFloat(depth * 14))
                 }
                 .buttonStyle(.plain)
                 if depth < 4 && !isCollapsed {
@@ -3027,8 +2757,7 @@ private struct FlashcardsBodyView: View {
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(accent)
                         Text(flipped ? back : front)
-                            .font(.system(.body, design: .default).weight(.medium))
-                            .fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Aero.text)
                     }
                     .padding(12)
@@ -3039,17 +2768,12 @@ private struct FlashcardsBodyView: View {
                 if cards.count > 1 {
                     HStack {
                         Button("← Prev") { index = (safeIdx - 1 + cards.count) % cards.count; flipped = false }
-                            .font(.caption.weight(.semibold)).foregroundStyle(accent)
-                            .frame(minWidth: 44, minHeight: 44)
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(accent)
                         Spacer()
-                        Text("\(safeIdx + 1) / \(cards.count)")
-                            .font(.caption.monospacedDigit()).foregroundStyle(Aero.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Text("\(safeIdx + 1) / \(cards.count)").font(Aero.mono(11)).foregroundStyle(Aero.textSecondary)
                         Spacer()
                         Button("Next →") { index = (safeIdx + 1) % cards.count; flipped = false }
-                            .font(.caption.weight(.semibold)).foregroundStyle(accent)
-                            .frame(minWidth: 44, minHeight: 44)
+                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(accent)
                     }
                 }
             }
@@ -3166,76 +2890,11 @@ private struct ChecklistBodyView: View {
     }
 }
 
-/// Only explicit HTTP(S) destinations may be opened from generated data.
-private func widgetWebURLIOS(_ raw: String) -> URL? {
-    guard let parts = URLComponents(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
-          let scheme = parts.scheme?.lowercased(), ["https", "http"].contains(scheme),
-          let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil else { return nil }
-    return parts.url
-}
-
-private struct ActionsBodyViewIOS: View {
-    @Environment(\.gsWidgetAction) private var widgetAction
-    @Environment(\.openURL) private var openURL
-    let obj: [String: Any]
-    @State private var notice: String?
-
-    var body: some View {
-        let items = ((obj["buttons"] ?? obj["items"] ?? obj["actions"]) as? [Any]) ?? []
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(items.prefix(8).enumerated()), id: \.offset) { _, item in
-                let data = item as? [String: Any] ?? [:]
-                let label = NexlyIcons.cleanPlainText((item as? String) ?? str(data, "label", "title", "text"))
-                let kind = str(data, "kind").ifEmptyIOS("prompt").lowercased()
-                let value = str(data, "value", "prompt").ifEmptyIOS(label)
-                let link = kind == "open" ? widgetWebURLIOS(str(data, "value")) : nil
-                let style = str(data, "style").lowercased()
-                let primary = style != "text" && style != "tonal"
-                let enabled = kind == "copy" ? !value.isEmpty :
-                    kind == "open" ? link != nil : kind == "prompt" && widgetAction != nil && !value.isEmpty
-                if !label.isEmpty {
-                    Button {
-                        notice = nil
-                        switch kind {
-                        case "copy":
-                            UIPasteboard.general.string = value
-                            notice = "Copied"
-                        case "open":
-                            if let link { openURL(link) { accepted in
-                                if !accepted { DispatchQueue.main.async { notice = "Unable to open this link." } }
-                            } }
-                        case "prompt": widgetAction?(value)
-                        default: break
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if kind == "copy" { Image(systemName: "doc.on.doc").font(.system(size: 18)) }
-                            if kind == "open" { Image(systemName: "arrow.up.right").font(.system(size: 18)) }
-                            Text(label).font(.system(.subheadline, weight: .semibold))
-                        }
-                        .foregroundStyle(primary && enabled ? Aero.onAccent : Aero.text)
-                        .padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background {
-                            if primary && enabled { RoundedRectangle(cornerRadius: 12).fill(Aero.accent) }
-                            else if style != "text" { Color.clear.gsGlass(.compactControl, corner: 12) }
-                        }
-                        .contentShape(RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(KineticPressStyle())
-                    .disabled(!enabled)
-                    .opacity(enabled ? 1 : 0.6)
-                }
-            }
-            if let notice { Text(notice).font(.caption).foregroundStyle(Aero.textSecondary) }
-        }
-    }
-}
-
 private struct ChoicesBodyView: View {
     @Environment(\.gsWidgetAction) private var widgetAction
     let obj: [String: Any]
     let accent: Color
+    @State private var selected: Set<Int> = []
 
     var body: some View {
         let items = ((obj["options"] ?? obj["prompts"] ?? obj["buttons"] ?? obj["items"] ?? obj["choices"] ?? obj["suggestions"]) as? [Any]) ?? []
@@ -3245,26 +2904,28 @@ private struct ChoicesBodyView: View {
                 let promptText = str((item as? [String: Any]) ?? [:], "prompt", "value", "label", "title", "text")
                 let (icon, stripped) = NexlyIcons.extractLeadingIcon(rawLabel)
                 let label = NexlyIcons.cleanPlainText(stripped)
-                let dispatch = promptText.isEmpty ? label : promptText
+                let active = selected.contains(idx)
                 Button {
                     GSHaptics.select()
-                    widgetAction?(dispatch)
+                    if active { selected.remove(idx) } else { selected.insert(idx) }
+                    let dispatch = promptText.isEmpty ? label : promptText
+                    if !dispatch.isEmpty {
+                        widgetAction?(dispatch)
+                    }
                 } label: {
                     HStack(spacing: 6) {
                         if let icon {
-                            NexlyGlyph(name: icon, size: 18, color: Aero.textSecondary)
+                            NexlyGlyph(name: icon, size: 13, color: active ? accent : Aero.textSecondary)
                         }
                         Text(label)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Aero.text)
+                            .foregroundStyle(active ? accent : Aero.text)
                     }
                     .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Capsule())
+                    .padding(.vertical, 6)
+                    .background(active ? accent.opacity(0.16) : Color.white.opacity(0.55), in: Capsule())
                 }
-                .buttonStyle(KineticPressStyle())
-                .disabled(widgetAction == nil || dispatch.isEmpty)
+                .buttonStyle(.plain)
             }
         }
     }
@@ -3276,7 +2937,6 @@ private struct PanelBodyView: View {
     let accent: Color
     @State private var expanded: Bool = true
     @State private var dismissed: Bool = false
-    @ScaledMetric(relativeTo: .subheadline) private var actionWidth: CGFloat = 120
 
     var body: some View {
         let pType = str(obj, "type", "variant").lowercased()
@@ -3292,7 +2952,7 @@ private struct PanelBodyView: View {
                     HStack {
                         if !badge.isEmpty {
                             Text(badge.uppercased())
-                                .font(.caption2.bold())
+                                .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(accent)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
@@ -3306,12 +2966,10 @@ private struct PanelBodyView: View {
                             } label: {
                                 HStack(spacing: 4) {
                                     Text(expanded ? "Hide" : "Expand")
-                                        .font(.caption.weight(.semibold))
+                                        .font(.system(size: 11, weight: .semibold))
                                         .foregroundStyle(accent)
                                     NexlyGlyph(name: expanded ? "chevron-up" : "chevron-down", size: 12, color: accent)
                                 }
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
@@ -3321,17 +2979,14 @@ private struct PanelBodyView: View {
                                 dismissed = true
                             } label: {
                                 NexlyGlyph(name: "x", size: 13, color: Aero.textSecondary)
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Dismiss panel")
                         }
                     }
                 }
                 if expanded {
                     if !bodyText.isEmpty {
-                        Text(bodyText).font(.body).foregroundStyle(Aero.text)
+                        Text(bodyText).font(.system(size: 13)).foregroundStyle(Aero.text)
                     }
                     if let items = (obj["items"] ?? obj["points"] ?? obj["bullets"]) as? [Any] {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, it in
@@ -3347,12 +3002,12 @@ private struct PanelBodyView: View {
                             HStack(alignment: .top, spacing: 6) {
                                 NexlyGlyph(name: "circle-check", size: 13, color: accent)
                                     .padding(.top, 1)
-                                Text(line).font(.subheadline).foregroundStyle(Aero.text)
+                                Text(line).font(.system(size: 12)).foregroundStyle(Aero.text)
                             }
                         }
                     }
                     if !actions.isEmpty {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: actionWidth), spacing: 6)], alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
                             ForEach(Array(actions.prefix(4).enumerated()), id: \.offset) { _, act in
                                 let lbl: String = {
                                     if let s = act as? String { return NexlyIcons.cleanPlainText(s) }
@@ -3371,18 +3026,13 @@ private struct PanelBodyView: View {
                                     widgetAction?(prompt)
                                 } label: {
                                     Text(lbl)
-                                        .font(.subheadline.bold())
+                                        .font(.system(size: 11.5, weight: .bold))
                                         .foregroundStyle(.white)
-                                        .multilineTextAlignment(.center)
-                                        .fixedSize(horizontal: false, vertical: true)
                                         .padding(.horizontal, 10)
-                                        .padding(.vertical, 8)
-                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                        .padding(.vertical, 5)
                                         .background(accent, in: Capsule())
-                                        .contentShape(Capsule())
                                 }
                                 .buttonStyle(.plain)
-                                .disabled(widgetAction == nil || prompt.isEmpty)
                             }
                         }
                         .padding(.top, 2)
@@ -3494,14 +3144,11 @@ private struct FormBodyView: View {
     @State private var boolValues: [Int: Bool] = [:]
     @State private var multiValues: [Int: Set<String>] = [:]
     @State private var errorMsg: String = ""
-    @State private var submittedSummary: String? = nil
-    private var sourceIdentity: Data {
-        (try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])) ?? Data()
-    }
+    @State private var submitted = false
 
     private func extractFieldOptions(_ f: [String: Any]) -> [String] {
         guard let raw = (f["options"] ?? f["choices"] ?? f["items"] ?? f["values"]) as? [Any] else { return [] }
-        let options = raw.compactMap { item -> String? in
+        return raw.compactMap { item -> String? in
             if let s = item as? String { return NexlyIcons.cleanPlainText(s) }
             if let d = item as? [String: Any] {
                 let s = NexlyIcons.cleanPlainText(str(d, "label", "title", "name", "value"))
@@ -3509,36 +3156,6 @@ private struct FormBodyView: View {
             }
             return nil
         }
-        var seen = Set<String>()
-        return options.filter { !$0.isEmpty && seen.insert($0).inserted }
-    }
-
-    private func choiceValue(idx: Int, f: [String: Any], opts: [String]) -> String {
-        let raw = textValues[idx] ?? str(f, "value", "default")
-        return opts.contains(raw) ? raw : (opts.first ?? "")
-    }
-
-    private func numberBounds(_ f: [String: Any]) -> ClosedRange<Double> {
-        let a = dbl(f, "min", fallback: 0)
-        let b = dbl(f, "max", fallback: 100)
-        guard a.isFinite, b.isFinite else { return 0...100 }
-        return min(a, b)...max(a, b)
-    }
-
-    private func numericValue(idx: Int, f: [String: Any]) -> Double {
-        let bounds = numberBounds(f)
-        let value = numValues[idx] ?? dbl(f, "value", "default", fallback: bounds.lowerBound)
-        return value.isFinite ? min(max(value, bounds.lowerBound), bounds.upperBound) : bounds.lowerBound
-    }
-
-    private func ratingMax(_ f: [String: Any]) -> Int {
-        let value = dbl(f, "max", fallback: 5)
-        return value.isFinite ? Int(min(max(value, 1), 10)) : 5
-    }
-
-    private func ratingValue(idx: Int, f: [String: Any]) -> Int {
-        let value = numValues[idx] ?? dbl(f, "value", "default", fallback: 0)
-        return value.isFinite ? Int(min(max(value, 0), Double(ratingMax(f)))) : 0
     }
 
     var body: some View {
@@ -3552,11 +3169,7 @@ private struct FormBodyView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.red)
             }
-            formSubmitButton(fields: Array(fields.prefix(10)))
-        }
-        .onChange(of: sourceIdentity) { _ in
-            textValues.removeAll(); numValues.removeAll(); boolValues.removeAll()
-            multiValues.removeAll(); errorMsg = ""; submittedSummary = nil
+            formSubmitButton(fields: fields)
         }
     }
 
@@ -3567,9 +3180,7 @@ private struct FormBodyView: View {
         let isRequired = (f["required"] as? Bool) == true
         let opts = extractFieldOptions(f)
         VStack(alignment: .leading, spacing: 4) {
-            if ["file", "otp"].contains(fType) {
-                formUnsupportedRow(label: label, isRequired: isRequired, type: fType)
-            } else if fType == "checkbox" && !opts.isEmpty {
+            if fType == "checkbox" && !opts.isEmpty {
                 formMultiCheckRow(idx: idx, label: label, isRequired: isRequired, opts: opts)
             } else if ["select", "dropdown", "radio", "segmented"].contains(fType) || !opts.isEmpty {
                 formChoiceRow(idx: idx, f: f, label: label, isRequired: isRequired, opts: opts)
@@ -3584,6 +3195,8 @@ private struct FormBodyView: View {
                 .tint(accent)
             } else if ["slider", "range", "number"].contains(fType) {
                 formSliderRow(idx: idx, f: f, label: label, isRequired: isRequired)
+            } else if fType == "file" {
+                formFileRow(idx: idx, label: label, isRequired: isRequired)
             } else {
                 Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
                 TextField(str(f, "placeholder", "hint"), text: Binding(
@@ -3615,14 +3228,10 @@ private struct FormBodyView: View {
                             Text(opt).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(active ? .white : Aero.text)
                         }
                         .padding(.horizontal, 9)
-                        .frame(minHeight: 44)
-                        .background {
-                            if active { Capsule().fill(Aero.accent) }
-                            else { Color.clear.gsCapsuleGlass(.compactControl) }
-                        }
-                        .contentShape(Capsule())
+                        .padding(.vertical, 5)
+                        .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
                     }
-                    .buttonStyle(KineticPressStyle())
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -3630,7 +3239,7 @@ private struct FormBodyView: View {
 
     @ViewBuilder
     private func formChoiceRow(idx: Int, f: [String: Any], label: String, isRequired: Bool, opts: [String]) -> some View {
-        let curChoice = choiceValue(idx: idx, f: f, opts: opts)
+        let curChoice = textValues[idx] ?? str(f, "value", "default").ifEmptyIOS(opts.first ?? "")
         Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -3644,14 +3253,10 @@ private struct FormBodyView: View {
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(active ? .white : Aero.text)
                             .padding(.horizontal, 10)
-                            .frame(minHeight: 44)
-                            .background {
-                                if active { Capsule().fill(Aero.accent) }
-                                else { Color.clear.gsCapsuleGlass(.compactControl) }
-                            }
-                            .contentShape(Capsule())
+                            .padding(.vertical, 5)
+                            .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
                     }
-                    .buttonStyle(KineticPressStyle())
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -3659,8 +3264,8 @@ private struct FormBodyView: View {
 
     @ViewBuilder
     private func formRatingRow(idx: Int, f: [String: Any], label: String, isRequired: Bool) -> some View {
-        let maxStars = ratingMax(f)
-        let curStars = ratingValue(idx: idx, f: f)
+        let maxStars = min(max(Int(dbl(f, "max", fallback: 5)), 1), 10)
+        let curStars = Int(numValues[idx] ?? dbl(f, "value", "default", fallback: 0))
         HStack {
             Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
             Spacer()
@@ -3677,7 +3282,7 @@ private struct FormBodyView: View {
                             color: s <= curStars ? accent : Aero.textTertiary.opacity(0.45)
                         )
                     }
-                    .buttonStyle(KineticPressStyle())
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -3685,12 +3290,10 @@ private struct FormBodyView: View {
 
     @ViewBuilder
     private func formSliderRow(idx: Int, f: [String: Any], label: String, isRequired: Bool) -> some View {
-        let bounds = numberBounds(f)
-        let minV = bounds.lowerBound
-        let maxV = bounds.upperBound
-        let requestedStep = dbl(f, "step", fallback: 1)
-        let stepV = requestedStep.isFinite ? max(requestedStep, 0.01) : 1
-        let cur = numericValue(idx: idx, f: f)
+        let minV = dbl(f, "min", fallback: 0)
+        let maxV = max(dbl(f, "max", fallback: 100), minV + 1)
+        let stepV = max(dbl(f, "step", fallback: 1), 0.01)
+        let cur = numValues[idx] ?? dbl(f, "value", "default", fallback: minV)
         let unit = str(f, "unit")
         HStack {
             Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
@@ -3699,98 +3302,100 @@ private struct FormBodyView: View {
                 .font(Aero.mono(11))
                 .foregroundStyle(accent)
         }
-        if maxV > minV {
         Slider(value: Binding(
-            get: { cur },
+            get: { min(max(cur, minV), maxV) },
             set: { (newVal: Double) in
                 let snapped = round((newVal - minV) / stepV) * stepV + minV
                 numValues[idx] = min(max(snapped, minV), maxV)
             }
         ), in: minV...maxV)
         .tint(accent)
-        .accessibilityLabel(label)
-        }
     }
 
-    private func formUnsupportedRow(label: String, isRequired: Bool, type: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(isRequired ? "\(label) *" : label).font(.subheadline.weight(.medium)).foregroundStyle(Aero.text)
-            Text(type == "file" ? "Use the chat composer to attach a real file. This form cannot upload attachments." :
-                 "Verification codes are not supported in chat forms. Enter codes only in the service that requested them.")
-                .font(.caption).foregroundStyle(Aero.textSecondary)
+    @ViewBuilder
+    private func formFileRow(idx: Int, label: String, isRequired: Bool) -> some View {
+        let presets = ["Document.pdf", "Dataset.csv", "Image.png", "Report.xlsx"]
+        let current = textValues[idx] ?? ""
+        Text(isRequired ? "\(label) *" : label).font(.system(size: 12, weight: .medium)).foregroundStyle(Aero.text)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(presets, id: \.self) { (fileOpt: String) in
+                    let active = current == fileOpt
+                    Button {
+                        GSHaptics.select()
+                        textValues[idx] = active ? "" : fileOpt
+                    } label: {
+                        HStack(spacing: 4) {
+                            NexlyGlyph(name: active ? "circle-check" : "file", size: 12, color: active ? .white : accent)
+                            Text(fileOpt).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(active ? .white : Aero.text)
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .gsGlass(.cardLight, corner: 12)
-    }
-
-    private func fieldValue(idx: Int, f: [String: Any]) -> String {
-        let type = str(f, "type").lowercased()
-        let opts = extractFieldOptions(f)
-        if ["file", "otp"].contains(type) { return "" }
-        if type == "checkbox" && !opts.isEmpty {
-            return multiValues[idx, default: []].sorted().joined(separator: ", ")
-        }
-        if ["switch", "toggle", "checkbox", "boolean"].contains(type) {
-            return (boolValues[idx] ?? ((f["value"] as? Bool) ?? false)) ? "Yes" : "No"
-        }
-        if type == "rating" {
-            let value = ratingValue(idx: idx, f: f)
-            return value > 0 ? String(value) : ""
-        }
-        if ["slider", "range", "number"].contains(type) {
-            return String(numericValue(idx: idx, f: f)) + str(f, "unit")
-        }
-        if ["select", "dropdown", "radio", "segmented"].contains(type) || !opts.isEmpty {
-            return choiceValue(idx: idx, f: f, opts: opts)
-        }
-        return (textValues[idx] ?? str(f, "value", "default")).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     @ViewBuilder
     private func formSubmitButton(fields: [[String: Any]]) -> some View {
-        let summary = fields.enumerated().map { idx, f in
-            let label = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
-            let value = fieldValue(idx: idx, f: f)
-            return "\(label): \(value.isEmpty ? "—" : value)"
-        }.joined(separator: "\n")
-        let missing = fields.enumerated().compactMap { idx, f -> String? in
-            guard (f["required"] as? Bool) == true, fieldValue(idx: idx, f: f).isEmpty else { return nil }
-            return NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
-        }
-        let blocked = fields.contains { f in
-            (f["required"] as? Bool) == true && ["file", "otp"].contains(str(f, "type").lowercased())
-        }
-        let alreadySent = submittedSummary == summary
-        if blocked {
-            Text("Required file or verification fields must be completed outside this form.")
-                .font(.caption).foregroundStyle(Aero.textSecondary)
-        }
-        if widgetAction == nil {
-            Text("Sending is unavailable in this view.").font(.caption).foregroundStyle(Aero.textSecondary)
-        }
         Button {
-            guard let widgetAction else { return }
-            if !missing.isEmpty {
-                errorMsg = "Required: \(missing.joined(separator: ", "))"
+            GSHaptics.select()
+            var missingLabels: [String] = []
+            for (idx, f) in fields.prefix(10).enumerated() {
+                guard (f["required"] as? Bool) == true else { continue }
+                let lbl = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
+                let fType = str(f, "type").lowercased()
+                let opts = extractFieldOptions(f)
+                if fType == "checkbox" && !opts.isEmpty {
+                    if multiValues[idx, default: []].isEmpty { missingLabels.append(lbl) }
+                } else if !["switch", "toggle", "checkbox", "boolean", "slider", "range", "number", "select", "dropdown", "radio", "segmented"].contains(fType) && opts.isEmpty {
+                    let v = (textValues[idx] ?? str(f, "value", "default")).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if v.isEmpty { missingLabels.append(lbl) }
+                }
+            }
+            if !missingLabels.isEmpty {
+                errorMsg = "Required: \(missingLabels.joined(separator: ", "))"
+                submitted = false
                 return
             }
             errorMsg = ""
-            GSHaptics.select()
-            widgetAction(summary)
-            submittedSummary = summary
+            submitted = true
+            let summary = fields.prefix(10).enumerated().map { idx, f in
+                let lbl = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
+                let fType = str(f, "type").lowercased()
+                let opts = extractFieldOptions(f)
+                if fType == "checkbox" && !opts.isEmpty {
+                    return "\(lbl): \(multiValues[idx, default: []].sorted().joined(separator: ", "))"
+                } else if ["switch", "toggle", "checkbox", "boolean"].contains(fType) {
+                    return "\(lbl): \((boolValues[idx] ?? ((f["value"] as? Bool) ?? false)) ? "Yes" : "No")"
+                } else if ["slider", "range", "number", "rating"].contains(fType) {
+                    let cur = numValues[idx] ?? dbl(f, "value", "default", fallback: dbl(f, "min", fallback: 0))
+                    return String(format: "%@: %.1f", lbl, cur)
+                } else {
+                    let defChoice = str(f, "value", "default").ifEmptyIOS(opts.first ?? "")
+                    return "\(lbl): \(textValues[idx] ?? defChoice)"
+                }
+            }.joined(separator: ", ")
+            if !summary.isEmpty {
+                widgetAction?(summary)
+            }
         } label: {
-            Label(alreadySent ? "Sent to chat" : (str(obj, "submitLabel").ifEmptyIOS("Submit")),
-                  systemImage: alreadySent ? "checkmark" : "arrow.up")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Aero.onAccent)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
-                .background(Capsule().fill(Aero.accent))
-                .contentShape(Capsule())
+            HStack(spacing: 5) {
+                if submitted {
+                    NexlyGlyph(name: "circle-check", size: 12, color: .white)
+                }
+                Text(submitted ? "Submitted" : (str(obj, "submitLabel").isEmpty ? "Submit" : str(obj, "submitLabel")))
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(accent, in: Capsule())
         }
-        .buttonStyle(KineticPressStyle())
-        .disabled(blocked || alreadySent || widgetAction == nil || fields.isEmpty)
+        .buttonStyle(.plain)
     }
 }
 
@@ -4035,30 +3640,6 @@ private struct CalcBodyView: View {
     @State private var drafts: [String: String] = [:]
     @FocusState private var focusedField: String?
 
-    private var sourceIdentity: Data {
-        (try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])) ?? Data()
-    }
-
-    private func fieldKey(_ field: [String: Any], index: Int) -> String {
-        str(field, "id", "key", "name").ifEmptyIOS("x\(index + 1)")
-    }
-
-    private func accepts(_ value: Double, field: [String: Any]) -> Bool {
-        guard value.isFinite,
-              value >= calcNumberIOS(field, "min", fallback: -.greatestFiniteMagnitude),
-              value <= calcNumberIOS(field, "max", fallback: .greatestFiniteMagnitude) else { return false }
-        let choices = (field["choices"] ?? field["options"]) as? [[String: Any]] ?? []
-        return choices.isEmpty || choices.contains { calcNumberIOS($0, "value") == value }
-    }
-
-    private func inputsAreValid(_ fields: [[String: Any]], vars: [String: Double]) -> Bool {
-        let keys = fields.enumerated().map { fieldKey($0.element, index: $0.offset) }
-        guard Set(keys.map { $0.lowercased() }).count == keys.count else { return false }
-        return fields.enumerated().allSatisfy { idx, field in
-            accepts(vars[fieldKey(field, index: idx)] ?? .nan, field: field)
-        }
-    }
-
     private var calcFields: [[String: Any]] {
         ((obj["fields"] ?? obj["sliders"] ?? obj["inputs"] ?? obj["variables"] ?? obj["parameters"] ?? obj["params"]) as? [[String: Any]]) ?? []
     }
@@ -4078,16 +3659,13 @@ private struct CalcBodyView: View {
     private func computeActiveVars(fields: [[String: Any]]) -> [String: Double] {
         var map: [String: Double] = [:]
         for (idx, f) in fields.enumerated() {
-            let key = fieldKey(f, index: idx)
-            let cur = vals[key] ?? calcInitialValueIOS(f)
+            let rawKey = str(f, "id", "key", "name")
+            let key = rawKey.isEmpty ? "x\(idx + 1)" : rawKey
+            let initial = calcInitialValueIOS(f)
+            let cur = vals[key] ?? initial
             map[key] = cur
             map[key.lowercased()] = cur
-        }
-        // Positional aliases are a convenience, not permission to overwrite
-        // an explicitly named field.
-        for (idx, f) in fields.enumerated() {
-            let alias = "x\(idx + 1)"
-            if map[alias] == nil { map[alias] = map[fieldKey(f, index: idx)] }
+            map["x\(idx + 1)"] = cur
         }
         return map
     }
@@ -4098,7 +3676,7 @@ private struct CalcBodyView: View {
         let activeVars = computeActiveVars(fields: fields)
 
         VStack(alignment: .leading, spacing: 10) {
-            if !vals.isEmpty || !drafts.isEmpty {
+            if !vals.isEmpty {
                 HStack {
                     Spacer()
                     Button("Reset") {
@@ -4106,36 +3684,25 @@ private struct CalcBodyView: View {
                         vals.removeAll()
                         drafts.removeAll()
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Aero.text)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .buttonStyle(KineticPressStyle())
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .buttonStyle(.plain)
                 }
             }
             ForEach(Array(fields.enumerated()), id: \.offset) { idx, f in
                 calcFieldRow(idx: idx, f: f, activeVars: activeVars)
             }
-            if !inputsAreValid(fields, vars: activeVars) {
-                Text("Check the calculator input values and limits.")
-                    .font(.caption).foregroundStyle(Aero.textSecondary)
-            }
             ForEach(Array(outputs.enumerated()), id: \.offset) { _, out in
                 calcOutputRow(out: out, activeVars: activeVars)
             }
-        }
-        .onChange(of: sourceIdentity) { _ in
-            vals.removeAll()
-            drafts.removeAll()
-            focusedField = nil
         }
     }
 
     @ViewBuilder
     private func calcFieldRow(idx: Int, f: [String: Any], activeVars: [String: Double]) -> some View {
         let label = NexlyIcons.cleanPlainText(str(f, "label", "title", "name", "key"))
-        let key = fieldKey(f, index: idx)
+        let rawKey = str(f, "id", "key", "name")
+        let key = rawKey.isEmpty ? "x\(idx + 1)" : rawKey
         let minV = calcNumberIOS(f, "min")
         let maxV = calcNumberIOS(f, "max")
         let hasRange = minV.isFinite && maxV.isFinite && maxV > minV && (maxV - minV).isFinite
@@ -4153,25 +3720,21 @@ private struct CalcBodyView: View {
                     ForEach(Array(choices.enumerated()), id: \.offset) { _, ch in
                         let cLbl = NexlyIcons.cleanPlainText(str(ch, "label", "title", "name"))
                         let cVal = calcNumberIOS(ch, "value")
-                        let selected = cur == cVal
+                        let selected = abs(cur - cVal) < 1e-6
                         Button {
                             GSHaptics.select()
                             vals[key] = cVal
                         } label: {
                             Text(cLbl)
                                 .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(selected ? Aero.onAccent : Aero.text)
+                                .foregroundStyle(selected ? .white : Aero.text)
                                 .padding(.horizontal, 8)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background {
-                                    if selected { RoundedRectangle(cornerRadius: 8).fill(Aero.accent) }
-                                    else { Color.clear.gsGlass(.compactControl, corner: 8) }
-                                }
-                                .contentShape(RoundedRectangle(cornerRadius: 8))
+                                .padding(.vertical, 5)
+                                .frame(maxWidth: .infinity)
+                                .background(selected ? accent : Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
                         }
-                        .buttonStyle(KineticPressStyle())
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                        .disabled(!accepts(cVal, field: f))
+                        .buttonStyle(.plain)
+                        .disabled(!cVal.isFinite)
                     }
                 }
             } else {
@@ -4194,14 +3757,13 @@ private struct CalcBodyView: View {
                     .focused($focusedField, equals: key)
                     .submitLabel(.done)
                     .onSubmit { focusedField = nil }
-                    .font(Aero.mono(14))
-                    .foregroundStyle(Aero.text)
+                    .font(Aero.mono(11.5))
+                    .foregroundStyle(accent)
                     .multilineTextAlignment(.trailing)
-                    .frame(minWidth: 96, idealWidth: 110, maxWidth: 160)
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 44)
-                    .gsGlass(.sunken, corner: 8)
-                    .accessibilityLabel(label)
+                    .frame(width: 72)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 6))
                     if !unit.isEmpty {
                         Text(unit).font(Aero.mono(11)).foregroundStyle(Aero.textSecondary)
                     }
@@ -4211,18 +3773,14 @@ private struct CalcBodyView: View {
                     value: Binding(
                         get: { cur.isFinite ? min(max(cur, minV), maxV) : minV },
                         set: { (newVal: Double) in
-                            let ticks = (newVal - minV) / effStep
-                            let snapped = ticks.isFinite ? round(ticks) * effStep + minV : newVal
-                            if newVal <= minV { vals[key] = minV }
-                            else if newVal >= maxV { vals[key] = maxV }
-                            else { vals[key] = min(max(snapped.isFinite ? snapped : newVal, minV), maxV) }
+                            let snapped = round((newVal - minV) / effStep) * effStep + minV
+                            vals[key] = min(max(snapped, minV), maxV)
                             drafts.removeValue(forKey: key)
                         }
                     ),
                     in: minV...maxV
                 )
                 .tint(accent)
-                .accessibilityLabel(label)
                 }
             }
         }
@@ -4236,7 +3794,15 @@ private struct CalcBodyView: View {
         let fmt = str(out, "format")
         let evaluated: String = {
             if expr.isEmpty { return "Missing formula" }
-            guard inputsAreValid(calcFields, vars: activeVars) else { return "Enter valid inputs" }
+            for (index, field) in calcFields.enumerated() {
+                let rawKey = str(field, "id", "key", "name")
+                let key = rawKey.isEmpty ? "x\(index + 1)" : rawKey
+                let value = activeVars[key] ?? .nan
+                if !value.isFinite || value < calcNumberIOS(field, "min", fallback: -.greatestFiniteMagnitude)
+                    || value > calcNumberIOS(field, "max", fallback: .greatestFiniteMagnitude) {
+                    return "Enter valid inputs"
+                }
+            }
             if let literal = Double(expr) { return formatCalcResultIOS(literal, unit: unit, format: fmt) }
             let val = CalcExprIOS.eval(expr, vars: activeVars)
             return formatCalcResultIOS(val, unit: unit, format: fmt)
@@ -4248,160 +3814,133 @@ private struct CalcBodyView: View {
             Spacer()
             Text(evaluated)
                 .font(.system(size: 14, weight: .bold, design: .monospaced))
-                .foregroundStyle(Aero.text)
-                .multilineTextAlignment(.trailing)
+                .foregroundStyle(accent)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 12)
-        .gsGlass(.cardLight, corner: 10)
+        .padding(.vertical, 8)
+        .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(accent.opacity(0.22), lineWidth: 1))
     }
 }
 
 private struct MediaBodyView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var cardWidth: CGFloat = 220
     let obj: [String: Any]
     let accent: Color
 
     var body: some View {
-        let kind = str(obj, "type").lowercased()
-        let items = ((obj["items"] ?? obj["cards"] ?? obj["slides"] ?? obj["results"] ??
-                     obj["sources"] ?? obj["citations"] ?? obj["images"] ?? obj["files"] ??
-                     obj["products"]) as? [[String: Any]]) ?? [obj]
-        let sources = ["citation", "search", "link", "sources", "references"].contains(kind)
-        if sources {
+        let mType = str(obj, "type").lowercased()
+        let rawItems = ((obj["items"] ?? obj["cards"] ?? obj["slides"] ?? obj["results"] ?? obj["sources"] ?? obj["citations"] ?? obj["images"] ?? obj["files"] ?? obj["products"]) as? [[String: Any]]) ?? [obj]
+        let isCitationLike = ["citation", "search", "link", "sources", "references"].contains(mType) ||
+            rawItems.contains { $0["domain"] != nil || $0["snippet"] != nil }
+
+        if isCitationLike {
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(items.prefix(20).enumerated()), id: \.offset) { index, item in
-                    WidgetSourceCardIOS(item: item, ordinal: index + 1)
-                }
-            }
-        } else if items.count == 1 {
-            WidgetMediaCardIOS(item: items[0], kind: kind)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(Array(items.prefix(12).enumerated()), id: \.offset) { _, item in
-                    WidgetMediaCardIOS(item: item, kind: kind)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(Array(rawItems.prefix(8).enumerated()), id: \.offset) { idx, item in
+                    let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label"))
+                    let url = str(item, "url", "href", "link")
+                    let domain = str(item, "domain", "source", "site", "publisher")
+                    let snippet = NexlyIcons.cleanPlainText(str(item, "snippet", "description", "caption", "summary"))
+                    let hay = "\(domain) \(url)".lowercased()
+                    let academic = hay.contains(".edu") || hay.contains("nature.com") || hay.contains("arxiv.org") || hay.contains("ieee.org") || hay.contains("acm.org")
+
+                    HStack(alignment: .top, spacing: 10) {
+                        Text("\(idx + 1)")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(Color(red: 0.929, green: 0.898, blue: 1.0)))
+                            .overlay(Circle().stroke(Color(red: 0.835, green: 0.776, blue: 1.0), lineWidth: 1))
+                            .padding(.top, 1)
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            if !title.isEmpty {
+                                Text(title)
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Aero.text)
+                                    .lineLimit(2)
+                            }
+                            if !snippet.isEmpty {
+                                Text(snippet)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Aero.textSecondary)
+                                    .lineLimit(2)
+                            }
+                            HStack {
+                                HStack(spacing: 4) {
+                                    NexlyGlyph(
+                                        name: "external-link",
+                                        size: 11,
+                                        color: Color(red: 0.357, green: 0.239, blue: 0.961)
+                                    )
+                                    Text(domain.isEmpty ? url : domain)
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                                        .lineLimit(1)
+                                }
+                                Spacer()
+                                HStack(spacing: 4) {
+                                    NexlyGlyph(
+                                        name: academic ? "building-bank" : "shield-check",
+                                        size: 11,
+                                        color: academic
+                                            ? Color(red: 0.357, green: 0.239, blue: 0.961)
+                                            : Color(red: 0.071, green: 0.604, blue: 0.353)
+                                    )
+                                    Text(academic ? "Academic" : "Trusted Source")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(
+                                            academic
+                                                ? Color(red: 0.357, green: 0.239, blue: 0.961)
+                                                : Color(red: 0.071, green: 0.604, blue: 0.353)
+                                        )
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(
+                                    Capsule().fill(
+                                        academic
+                                            ? Color(red: 0.937, green: 0.918, blue: 1.0)
+                                            : Color(red: 0.902, green: 0.976, blue: 0.941)
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.886, green: 0.859, blue: 0.980), lineWidth: 1))
                 }
             }
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
-                    ForEach(Array(items.prefix(12).enumerated()), id: \.offset) { _, item in
-                        WidgetMediaCardIOS(item: item, kind: kind)
-                            .frame(width: cardWidth, alignment: .leading)
+                    ForEach(Array(rawItems.prefix(12).enumerated()), id: \.offset) { _, item in
+                        let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label", "filename"))
+                        let sub = NexlyIcons.cleanPlainText(str(item, "subtitle", "author", "domain", "mime"))
+                        let cap = NexlyIcons.cleanPlainText(str(item, "caption", "description", "snippet", "summary"))
+                        let price = str(item, "price", "badge", "meta", "size")
+                        VStack(alignment: .leading, spacing: 4) {
+                            if !title.isEmpty {
+                                Text(title).font(.system(size: 13, weight: .bold)).foregroundStyle(Aero.text).lineLimit(2)
+                            }
+                            if !sub.isEmpty {
+                                Text(sub).font(.system(size: 11, weight: .medium)).foregroundStyle(accent).lineLimit(1)
+                            }
+                            if !cap.isEmpty {
+                                Text(cap).font(.system(size: 11)).foregroundStyle(Aero.textSecondary).lineLimit(3)
+                            }
+                            if !price.isEmpty {
+                                Text(price).font(Aero.mono(11)).foregroundStyle(Aero.text)
+                            }
+                        }
+                        .padding(10)
+                        .frame(width: rawItems.count > 1 ? 180 : 250, alignment: .leading)
+                        .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
                     }
                 }
-                .padding(.vertical, 4)
             }
         }
-    }
-}
-
-private struct WidgetSourceCardIOS: View {
-    let item: [String: Any]
-    let ordinal: Int
-
-    var body: some View {
-        let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label"))
-        let link = widgetWebURLIOS(str(item, "url", "href", "link"))
-        let domain = link?.host ?? str(item, "domain", "source", "site", "publisher")
-        let snippet = NexlyIcons.cleanPlainText(str(item, "snippet", "description", "caption", "summary"))
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(ordinal)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Aero.text)
-                .padding(6)
-                .frame(minWidth: 30, minHeight: 30)
-                .gsCapsuleGlass(.inlineLabel)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title.isEmpty ? (domain.isEmpty ? "Source \(ordinal)" : domain) : title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !snippet.isEmpty {
-                    Text(snippet).font(.caption).foregroundStyle(Aero.textSecondary)
-                }
-                if let link {
-                    Link(destination: link) {
-                        Label(domain.isEmpty ? "Open source" : domain, systemImage: "arrow.up.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Aero.accentStrong)
-                            .padding(.horizontal, 10)
-                            .frame(minHeight: 44)
-                            .gsCapsuleGlass(.compactControl)
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(KineticPressStyle())
-                    .accessibilityHint("Opens the source website")
-                } else if !domain.isEmpty {
-                    Text(domain).font(.caption).foregroundStyle(Aero.textSecondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(12)
-        .gsGlass(.cardLight, corner: 14)
-    }
-}
-
-private struct WidgetMediaCardIOS: View {
-    let item: [String: Any]
-    let kind: String
-
-    var body: some View {
-        let title = NexlyIcons.cleanPlainText(str(item, "title", "name", "label", "filename"))
-        let subtitle = NexlyIcons.cleanPlainText(str(item, "subtitle", "author", "domain", "mime"))
-        let caption = NexlyIcons.cleanPlainText(str(item, "caption", "description", "snippet", "summary"))
-        let metadata = str(item, "price", "badge", "meta", "size")
-        let link = widgetWebURLIOS(str(item, "url", "href", "link"))
-        let thumb = widgetWebURLIOS(str(item, "thumb", "thumbnail", "image", "imageUrl"))
-        let isImage = ["image", "gallery"].contains(kind)
-        let imageURL = (isImage ? (thumb ?? link) : thumb).flatMap { $0.scheme?.lowercased() == "https" ? $0 : nil }
-        VStack(alignment: .leading, spacing: 6) {
-            if let imageURL {
-                AsyncImage(url: imageURL) { phase in
-                    switch phase {
-                    case .success(let image): image.resizable().scaledToFit()
-                    case .failure: Text("Image unavailable").font(.caption).foregroundStyle(Aero.textSecondary)
-                    default: ProgressView()
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 90, maxHeight: 240)
-                .background(Aero.raisedSurface)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .accessibilityLabel(title.isEmpty ? "Media image" : title)
-            } else if isImage {
-                Text("Image unavailable").font(.caption).foregroundStyle(Aero.textSecondary)
-            }
-            if !title.isEmpty {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Aero.text)
-            }
-            if !subtitle.isEmpty {
-                Text(subtitle).font(.caption).foregroundStyle(Aero.textSecondary)
-            }
-            if !caption.isEmpty {
-                Text(caption).font(.caption).foregroundStyle(Aero.textSecondary)
-            }
-            if !metadata.isEmpty {
-                Text(metadata).font(.caption.weight(.semibold)).foregroundStyle(Aero.text)
-            }
-            if let link {
-                Link(destination: link) {
-                    Label("Open", systemImage: "arrow.up.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Aero.text)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(KineticPressStyle())
-            }
-        }
-        .padding(12)
-        .gsGlass(.cardLight, corner: 14)
     }
 }
 
@@ -4489,19 +4028,12 @@ private struct CountdownBodyView: View {
                 ZStack {
                     Circle().stroke(accent.opacity(0.12), lineWidth: 11)
                     Circle().trim(from: 0, to: fraction).stroke(accent, style: StrokeStyle(lineWidth: 11, lineCap: .round)).rotationEffect(.degrees(-90))
-                }
-                .aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: 150)
-                .padding(6)
-                .accessibilityHidden(true)
-                Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
-                    .font(.title2.monospacedDigit().weight(.bold))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("timer.remaining")
+                    Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+                        .font(.system(size: 26, weight: .bold, design: .monospaced))
+                        .accessibilityIdentifier("timer.remaining")
+                }.frame(width: 150, height: 150)
                 TextField("Duration (seconds)", text: $durationText)
-                    .keyboardType(.numberPad).textFieldStyle(.plain)
-                    .padding(12).frame(minHeight: 48).gsGlass(.sunken, corner: 12)
+                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("timer.duration")
                     .disabled(running || started)
                 if duration == nil {
@@ -4589,7 +4121,7 @@ private struct AppBodyView: View {
 
     @ViewBuilder
     private func kanbanView(cols: [[String: Any]]) -> some View {
-        let numCols = min(cols.count, 5)
+        let numCols = max(min(cols.count, 5), 1)
         let allCards: [KanbanCardItem] = cols.prefix(5).enumerated().flatMap { cIdx, col -> [KanbanCardItem] in
             let colItems = (col["items"] ?? col["cards"] ?? col["tasks"]) as? [Any] ?? []
             return colItems.prefix(12).enumerated().map { iIdx, it in
@@ -4641,7 +4173,7 @@ private struct AppBodyView: View {
                             }
                         }
                         .padding(8)
-                        .frame(width: Aero.scaledLength(148, relativeTo: .caption), alignment: .leading)
+                        .frame(width: 148, alignment: .leading)
                         .background(Color.white.opacity(0.42), in: RoundedRectangle(cornerRadius: 10))
                     }
                 }
@@ -4772,8 +4304,13 @@ private struct AppBodyView: View {
 
     @ViewBuilder
     private func kpiGridView(items: [[String: Any]]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(136, relativeTo: .caption), maximum: 400), spacing: 8, alignment: .top)], spacing: 8) {
-            ForEach(Array(items.prefix(8).enumerated()), id: \.offset) { _, item in
+        let pairs = stride(from: 0, to: min(items.count, 8), by: 2).map { idx in
+            Array(items[idx..<min(idx + 2, min(items.count, 8))])
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
+                HStack(spacing: 8) {
+                    ForEach(Array(pair.enumerated()), id: \.offset) { _, item in
                         let title = NexlyIcons.cleanPlainText(str(item, "title", "label", "name"))
                         let sub = NexlyIcons.cleanPlainText(str(item, "value", "subtitle"))
                         let meta = NexlyIcons.cleanPlainText(str(item, "meta", "caption", "date"))
@@ -4782,18 +4319,18 @@ private struct AppBodyView: View {
                         let secondaryCap = (!sub.isEmpty && !meta.isEmpty) ? meta : ""
                         VStack(alignment: .leading, spacing: 3) {
                             Text(title)
-                                .font(.caption.weight(.medium))
+                                .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(Aero.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
                             Text(primaryVal)
-                                .font(.headline.weight(.bold))
+                                .font(.system(size: 15, weight: .bold))
                                 .foregroundStyle(Aero.text)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
                             if !secondaryCap.isEmpty {
                                 Text(secondaryCap)
-                                    .font(.caption2)
+                                    .font(.system(size: 10.5))
                                     .foregroundStyle(Aero.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .lineLimit(1)
                             }
                             if !badge.isEmpty {
                                 Text(badge)
@@ -4804,19 +4341,20 @@ private struct AppBodyView: View {
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    if pair.count == 1 {
+                        Spacer().frame(maxWidth: .infinity)
+                    }
+                }
             }
         }
     }
 }
 
 private struct EditorBodyView: View {
-    @ScaledMetric(relativeTo: .caption) private var cellWidth: CGFloat = 80
-    @ScaledMetric(relativeTo: .caption) private var rowLabelWidth: CGFloat = 30
-    @ScaledMetric(relativeTo: .caption) private var cellHeight: CGFloat = 44
     let obj: [String: Any]
     let accent: Color
     @State private var cellOverrides: [String: String] = [:]
-    @State private var calculatedCells: [String: String] = [:]
     @State private var selectedCell: String = "B1"
     @State private var playhead: Double = 0.25
     @State private var isPlaying: Bool = false
@@ -4861,75 +4399,52 @@ private struct EditorBodyView: View {
         return map
     }
 
-    private static func evaluateCells(_ all: [String: String]) -> [String: String] {
-        var cache: [String: String] = [:]
-        var visiting = Set<String>()
-        var budget = 8192
-        let rangeRegex = try? NSRegularExpression(pattern: "(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\\(([A-H])(\\d{1,2}):([A-H])(\\d{1,2})\\)")
-        let refRegex = try? NSRegularExpression(pattern: "\\b[A-H]\\d{1,2}\\b")
-        func cell(_ ref: String, depth: Int) -> String {
-            if let cached = cache[ref] { return cached }
-            guard depth < 12, budget > 0, visiting.insert(ref).inserted else { return "#REF" }
-            budget -= 1
-            defer { visiting.remove(ref) }
-            let raw = (all[ref] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard raw.hasPrefix("=") else { cache[ref] = raw; return raw }
-            guard raw.utf8.count <= 4096 else { return "#REF" }
-            var expr = String(raw.dropFirst()).uppercased()
-            if let regex = rangeRegex {
-                let matches = regex.matches(in: expr, range: NSRange(expr.startIndex..., in: expr))
-                for match in matches.reversed() {
-                    guard let whole = Range(match.range, in: expr),
-                          let fn = Range(match.range(at: 1), in: expr),
-                          let c1 = Range(match.range(at: 2), in: expr),
-                          let r1 = Range(match.range(at: 3), in: expr),
-                          let c2 = Range(match.range(at: 4), in: expr),
-                          let r2 = Range(match.range(at: 5), in: expr),
-                          let a = expr[c1].unicodeScalars.first,
-                          let b = expr[c2].unicodeScalars.first,
-                          let start = Int(expr[r1]), let end = Int(expr[r2]) else { return "#REF" }
-                    var values: [Double] = []
-                    for col in min(a.value,b.value)...max(a.value,b.value) {
-                        guard let letter = UnicodeScalar(col) else { return "#REF" }
-                        for row in min(start,end)...max(start,end) {
-                            guard budget > 0 else { return "#REF" }
-                            let value = cell("\(letter)\(row)", depth: depth + 1)
-                            if value == "#REF" { return value }
-                            if let n = Double(value), n.isFinite { values.append(n) }
-                        }
+    private func evalCell(_ ref: String, all: [String: String], depth: Int = 0) -> String {
+        guard depth < 6 else { return "#REF" }
+        let raw = (all[ref] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard raw.hasPrefix("=") else { return raw }
+        let expr = String(raw.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if let rx = try? NSRegularExpression(pattern: "^(SUM|AVG|MIN|MAX)\\(([A-F])(\\d+):([A-F])(\\d+)\\)$"),
+           let m = rx.firstMatch(in: expr, range: NSRange(expr.startIndex..., in: expr)),
+           let fnR = Range(m.range(at: 1), in: expr),
+           let c1R = Range(m.range(at: 2), in: expr),
+           let r1R = Range(m.range(at: 3), in: expr),
+           let c2R = Range(m.range(at: 4), in: expr),
+           let r2R = Range(m.range(at: 5), in: expr) {
+            let fn = String(expr[fnR])
+            let c1 = Int(expr[c1R].unicodeScalars.first!.value) - 65
+            let c2 = Int(expr[c2R].unicodeScalars.first!.value) - 65
+            let r1 = Int(expr[r1R]) ?? 1
+            let r2 = Int(expr[r2R]) ?? 1
+            var vals: [Double] = []
+            for c in min(c1, c2)...max(c1, c2) {
+                for r in min(r1, r2)...max(r1, r2) {
+                    let subRef = "\(colName(c))\(r)"
+                    if let d = Double(evalCell(subRef, all: all, depth: depth + 1)) {
+                        vals.append(d)
                     }
-                    let n: Double
-                    switch String(expr[fn]) {
-                    case "AVG", "AVERAGE": n = values.isEmpty ? 0 : values.reduce(0,+)/Double(values.count)
-                    case "MIN": n = values.min() ?? 0
-                    case "MAX": n = values.max() ?? 0
-                    case "COUNT": n = Double(values.count)
-                    default: n = values.reduce(0,+)
-                    }
-                    guard n.isFinite else { return "#REF" }
-                    expr.replaceSubrange(whole, with: String(n))
                 }
             }
-            var vars: [String:Double] = [:]
-            if let regex = refRegex {
-                for match in regex.matches(in: expr, range: NSRange(expr.startIndex..., in: expr)) {
-                    guard let range = Range(match.range, in: expr) else { continue }
-                    let key = String(expr[range]), value = cell(key, depth: depth + 1)
-                    if value == "#REF" { return value }
-                    vars[key] = Double(value) ?? 0
-                    vars[key.lowercased()] = vars[key]
+            guard !vals.isEmpty else { return "0" }
+            let result: Double = {
+                switch fn {
+                case "AVG": return vals.reduce(0, +) / Double(vals.count)
+                case "MIN": return vals.min() ?? 0
+                case "MAX": return vals.max() ?? 0
+                default: return vals.reduce(0, +)
                 }
+            }()
+            return result.truncatingRemainder(dividingBy: 1.0) == 0 ? String(format: "%.0f", result) : String(format: "%.2f", result)
+        }
+        var vars: [String: Double] = [:]
+        for (k, _) in all {
+            if k != ref, let d = Double(evalCell(k, all: all, depth: depth + 1)) {
+                vars[k] = d
+                vars[k.lowercased()] = d
             }
-            guard let result = CalcExprIOS.evalOptional(expr, vars: vars), result.isFinite else { return "#REF" }
-            let formatted = result.rounded() == result ? String(format:"%.0f", result) : String(format:"%.2f", result)
-            cache[ref] = formatted
-            return formatted
         }
-        for key in all.keys.sorted() {
-            if Task.isCancelled { break }
-            cache[key] = cell(key, depth: 0)
-        }
-        return cache
+        let val = CalcExprIOS.eval(expr, vars: vars)
+        return val.truncatingRemainder(dividingBy: 1.0) == 0 ? String(format: "%.0f", val) : String(format: "%.2f", val)
     }
 
     var body: some View {
@@ -4959,38 +4474,36 @@ private struct EditorBodyView: View {
                     HStack(spacing: 4) {
                         NexlyGlyph(name: isPlaying ? "player-pause" : "player-play", size: 12, color: .white)
                         Text(isPlaying ? "Pause" : "Play")
-                            .font(.caption.bold())
+                            .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white)
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 44)
+                    .padding(.vertical, 5)
                     .background(accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
 
-                Spacer(minLength: 4)
+                Slider(value: $playhead, in: 0...1)
+                    .tint(accent)
+
                 Text(String(format: "00:%02d", Int(playhead * 60)))
-                    .font(.caption.monospacedDigit())
+                    .font(Aero.mono(11))
                     .foregroundStyle(Aero.textSecondary)
             }
-            Slider(value: $playhead, in: 0...1)
-                .tint(accent)
-                .accessibilityLabel("Timeline position")
             ForEach(Array(tracks.prefix(5).enumerated()), id: \.offset) { tIdx, tr in
                 let tLbl = NexlyIcons.cleanPlainText(str(tr, "label", "title", "name").ifEmptyIOS("Track \(tIdx + 1)"))
-                VStack(alignment: .leading, spacing: 4) {
+                HStack {
                     Text(tLbl)
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Aero.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 84, alignment: .leading)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(WidgetPalette.at(tIdx).opacity(0.22))
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(WidgetPalette.at(tIdx).opacity(0.65))
-                                .frame(width: min(geo.size.width, max(12, geo.size.width * CGFloat(playhead))))
+                                .frame(width: max(12, geo.size.width * CGFloat(playhead)))
                         }
                     }
                     .frame(height: 18)
@@ -5020,19 +4533,18 @@ private struct EditorBodyView: View {
                 .font(Aero.mono(11.5))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .frame(minHeight: 44)
                 .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 6))
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 1) {
                         Text("")
-                            .frame(width: rowLabelWidth, height: cellHeight)
+                            .frame(width: 24, height: 22)
                         ForEach(0..<4, id: \.self) { (c: Int) in
                             Text(colName(c))
-                                .font(.caption2.monospaced())
+                                .font(Aero.mono(10.5))
                                 .foregroundStyle(Aero.textSecondary)
-                                .frame(width: cellWidth, height: cellHeight)
+                                .frame(width: 72, height: 22)
                                 .background(Color(red: 0.933, green: 0.910, blue: 1.0))
                         }
                     }
@@ -5040,43 +4552,34 @@ private struct EditorBodyView: View {
                         let r = rIdx + 1
                         HStack(spacing: 1) {
                             Text("\(r)")
-                                .font(.caption2.monospaced())
+                                .font(Aero.mono(10))
                                 .foregroundStyle(Aero.textSecondary)
-                                .frame(width: rowLabelWidth, height: cellHeight)
+                                .frame(width: 24, height: 26)
                                 .background(Color(red: 0.953, green: 0.937, blue: 1.0))
                             ForEach(0..<4, id: \.self) { (c: Int) in
                                 let ref = "\(colName(c))\(r)"
                                 let isSel = selectedCell == ref
-                                let raw = merged[ref] ?? ""
-                                let shown = raw.hasPrefix("=") ? (calculatedCells[ref] ?? "…") : raw
+                                let shown = evalCell(ref, all: merged)
                                 Button {
                                     GSHaptics.select()
                                     selectedCell = ref
                                 } label: {
                                     Text(shown)
-                                        .font(.caption.monospaced())
+                                        .font(Aero.mono(11))
                                         .foregroundStyle(Aero.text)
                                         .lineLimit(1)
-                                        .frame(width: cellWidth, height: cellHeight)
+                                        .frame(width: 72, height: 26)
                                         .background(isSel ? accent.opacity(0.16) : Color.white.opacity(0.78))
                                         .overlay(
                                             Rectangle().stroke(isSel ? accent : Aero.outline.opacity(0.25), lineWidth: isSel ? 1.5 : 0.5)
                                         )
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("\(ref), \(shown)")
-                                .accessibilityAddTraits(isSel ? .isSelected : [])
                             }
                         }
                     }
                 }
             }
-        }
-        .task(id: merged) {
-            let worker = Task.detached(priority: .userInitiated) { Self.evaluateCells(merged) }
-            let result = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
-            guard !Task.isCancelled else { return }
-            calculatedCells = result
         }
     }
 }
@@ -5086,8 +4589,6 @@ private struct SimBodyView: View {
     let accent: Color
     @State private var isRunning: Bool = true
     @State private var tick: Int = 0
-    @State private var width: CGFloat = 300
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var speed: Double = 1.0
     @State private var damping: Double = 0.5
     @State private var lifeGrid: Set<String> = ["2:1", "2:2", "2:3", "1:3", "0:2"]
@@ -5117,10 +4618,7 @@ private struct SimBodyView: View {
         let sType = str(obj, "sim", "type").lowercased()
         let phase = Double(tick) * 0.14 * speed
         VStack(alignment: .leading, spacing: 8) {
-            let controls = width < 280 || dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                : AnyLayout(HStackLayout(spacing: 8))
-            controls {
+            HStack(spacing: 8) {
                 Button {
                     GSHaptics.select()
                     isRunning.toggle()
@@ -5128,11 +4626,11 @@ private struct SimBodyView: View {
                     HStack(spacing: 4) {
                         NexlyGlyph(name: isRunning ? "player-pause" : "player-play", size: 11, color: .white)
                         Text(isRunning ? "Pause" : "Run")
-                            .font(.caption.bold())
+                            .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white)
                     }
                     .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
+                    .padding(.vertical, 4)
                     .background(accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -5147,11 +4645,11 @@ private struct SimBodyView: View {
                     HStack(spacing: 4) {
                         NexlyGlyph(name: "player-skip-forward", size: 11, color: accent)
                         Text("Step")
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(accent)
                     }
                     .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
+                    .padding(.vertical, 4)
                     .background(accent.opacity(0.14), in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -5162,12 +4660,12 @@ private struct SimBodyView: View {
                     lifeGrid = ["2:1", "2:2", "2:3", "1:3", "0:2"]
                 } label: {
                     Text("Reset")
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Aero.textSecondary)
-                        .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
 
+                Spacer()
                 Text("t = \(tick)")
                     .font(Aero.mono(10.5))
                     .foregroundStyle(Aero.textSecondary)
@@ -5229,35 +4727,26 @@ private struct SimBodyView: View {
                         }
                     }
                 }
-                .frame(height: min(480, max(136, width * 0.69)))
+                .frame(height: 136)
                 .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
                 .onTapGesture {
                     tick += 3
                 }
             }
 
-            HStack {
-                Text("Speed").font(.caption.weight(.medium)).foregroundStyle(Aero.textSecondary)
-                Spacer()
-                Text(String(format: "%.1fx", speed)).font(.caption.monospacedDigit()).foregroundStyle(accent)
+            HStack(spacing: 8) {
+                Text("Speed")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Aero.textSecondary)
+                Slider(value: $speed, in: 0.2...3.0)
+                    .tint(accent)
+                Text(String(format: "%.1fx", speed))
+                    .font(Aero.mono(10.5))
+                    .foregroundStyle(accent)
             }
-            Slider(value: $speed, in: 0.2...3.0)
-                .tint(accent)
-                .accessibilityLabel("Simulation speed")
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
-            if measured > 0, measured.isFinite { width = measured }
-        }
-        .task(id: isRunning) {
-            guard isRunning else { return }
-            while !Task.isCancelled {
-                do {
-                    try await Task.sleep(nanoseconds: sType == "life" ? 200_000_000 : 50_000_000)
-                } catch { return }
-                guard !Task.isCancelled, isRunning else { return }
-                tick += 1
-                if sType == "life" { lifeGrid = stepLife(lifeGrid) }
-            }
+        .onAppear {
+            if isRunning { tick = 1 }
         }
     }
 }
@@ -5267,108 +4756,94 @@ private struct Stage3DBodyView: View {
     let accent: Color
     @State private var yaw: Double = 0.6
     @State private var pitch: Double = 0.35
-    @State private var zoom: Double = 1
-    @State private var width: CGFloat = 300
-    @GestureState private var rotationDrag: CGSize = .zero
-
-    private struct Point {
-        var x: Double
-        var y: Double
-        var z: Double
-        let index: Int
-    }
-
-    private var points: [Point] {
-        let nodes = (obj["atoms"] ?? obj["nodes"] ?? obj["points"] ?? obj["markers"] ?? obj["objects"]) as? [[String: Any]] ?? []
-        var raw = nodes.prefix(500).enumerated().compactMap { index, node -> Point? in
-            let x = dbl(node, "x", "lon", fallback: .nan)
-            let y = dbl(node, "y", "lat", fallback: .nan)
-            let z = dbl(node, "z", fallback: .nan)
-            guard x.isFinite, y.isFinite, z.isFinite else { return nil }
-            return Point(x: x, y: y, z: z, index: index)
-        }
-        if raw.isEmpty, let expression = obj["z"] as? String, !expression.isEmpty {
-            let span = min(10, max(0.5, dbl(obj, "span", fallback: 2)))
-            for row in 0..<12 {
-                for col in 0..<12 {
-                    let x = -span + 2 * span * Double(col) / 11
-                    let y = -span + 2 * span * Double(row) / 11
-                    guard let z = CalcExprIOS.evalOptional(expression, vars: ["x": x, "y": y]), z.isFinite else { continue }
-                    raw.append(Point(x: x, y: y, z: z, index: row * 12 + col))
-                }
-            }
-        }
-        guard !raw.isEmpty else { return [] }
-        let cx = (raw.map(\.x).min()! + raw.map(\.x).max()!) / 2
-        let cy = (raw.map(\.y).min()! + raw.map(\.y).max()!) / 2
-        let cz = (raw.map(\.z).min()! + raw.map(\.z).max()!) / 2
-        let radius = max(0.000001, raw.map { hypot(hypot($0.x-cx, $0.y-cy), $0.z-cz) }.max() ?? 1)
-        return raw.map { Point(x: ($0.x-cx)/radius, y: ($0.y-cy)/radius, z: ($0.z-cz)/radius, index: $0.index) }
-    }
+    @State private var zoom: Double = 1.0
 
     var body: some View {
-        let geometry = points
-        let bonds = obj["bonds"] as? [[Int]] ?? []
+        let sType = str(obj, "stage", "type").lowercased()
+        let atoms = (obj["atoms"] ?? obj["nodes"] ?? obj["points"] ?? obj["markers"] ?? obj["objects"]) as? [[String: Any]] ?? []
         VStack(alignment: .leading, spacing: 8) {
-            if geometry.isEmpty {
-                Text("No supplied 3D geometry to display.")
-                    .font(.caption).foregroundStyle(Aero.textSecondary)
-            } else {
-                Canvas { ctx, size in
-                    let angleX = yaw + Double(rotationDrag.width / max(1, width)) * 4
-                    let angleY = min(1.2, max(-1.2, pitch + Double(rotationDrag.height / max(1, width)) * 3))
-                    let scale = min(size.width, size.height) * 0.42 * CGFloat(zoom)
-                    let projected = geometry.map { point -> (index: Int, position: CGPoint, depth: Double) in
-                        let x = point.x * cos(angleX) - point.z * sin(angleX)
-                        let z = point.x * sin(angleX) + point.z * cos(angleX)
-                        let y = point.y * cos(angleY) - z * sin(angleY)
-                        let depth = point.y * sin(angleY) + z * cos(angleY)
-                        return (point.index, CGPoint(x: size.width / 2 + CGFloat(x) * scale,
-                            y: size.height / 2 - CGFloat(y) * scale), depth)
-                    }
-                    let byIndex = Dictionary(uniqueKeysWithValues: projected.map { ($0.index, $0.position) })
-                    for bond in bonds where bond.count >= 2 {
-                        guard let a = byIndex[bond[0]], let b = byIndex[bond[1]] else { continue }
-                        var line = Path()
-                        line.move(to: a)
-                        line.addLine(to: b)
-                        ctx.stroke(line, with: .color(accent.opacity(0.65)), lineWidth: 1.5)
-                    }
-                    for point in projected.sorted(by: { $0.depth > $1.depth }) {
-                        let r = max(3, min(9, min(size.width, size.height) * 0.025))
-                        ctx.fill(Path(ellipseIn: CGRect(x: point.position.x-r, y: point.position.y-r,
-                            width: r*2, height: r*2)), with: .color(WidgetPalette.at(point.index)))
-                    }
-                }
-                .frame(height: min(500, max(160, width * 0.85)))
-                .background(Aero.raisedSurface, in: RoundedRectangle(cornerRadius: 10))
-                .clipped()
-                .accessibilityLabel("Interactive 3D visualization, \(geometry.count) supplied points")
-                .gesture(DragGesture(minimumDistance: 2)
-                    .updating($rotationDrag) { value, state, _ in state = value.translation }
-                    .onEnded { value in
-                        yaw += Double(value.translation.width / max(1, width)) * 4
-                        pitch = min(1.2, max(-1.2, pitch + Double(value.translation.height / max(1, width)) * 3))
-                    })
+            Canvas { ctx, size in
+                let cx = size.width / 2
+                let cy = size.height / 2
+                let scale = min(size.width, size.height) * 0.34 * CGFloat(zoom)
 
-                HStack(spacing: 8) {
-                    Button("Rotate") { yaw -= 0.35 }.frame(minHeight: 44)
-                    Spacer(minLength: 4)
-                    Button("Reset") { yaw = 0.6; pitch = 0.35; zoom = 1 }.frame(minHeight: 44)
+                func project(_ x: Double, _ y: Double, _ z: Double) -> CGPoint {
+                    let x1 = x * cos(yaw) - z * sin(yaw)
+                    let z1 = x * sin(yaw) + z * cos(yaw)
+                    let y2 = y * cos(pitch) - z1 * sin(pitch)
+                    return CGPoint(x: cx + CGFloat(x1) * scale, y: cy - CGFloat(y2) * scale)
                 }
-                .font(.subheadline)
-                HStack {
-                    Text("Zoom").font(.caption)
-                    Spacer()
-                    Text(String(format: "%.0f%%", zoom * 100)).font(.caption.monospacedDigit())
+
+                let cubeVerts: [(Double, Double, Double)] = [
+                    (-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
+                    (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)
+                ]
+                let edges = [
+                    (0, 1), (1, 2), (2, 3), (3, 0),
+                    (4, 5), (5, 6), (6, 7), (7, 4),
+                    (0, 4), (1, 5), (2, 6), (3, 7)
+                ]
+                for (a, b) in edges {
+                    var p = Path()
+                    p.move(to: project(cubeVerts[a].0, cubeVerts[a].1, cubeVerts[a].2))
+                    p.addLine(to: project(cubeVerts[b].0, cubeVerts[b].1, cubeVerts[b].2))
+                    ctx.stroke(p, with: .color(accent.opacity(0.45)), lineWidth: 1.5)
                 }
+
+                if !atoms.isEmpty {
+                    for (idx, atom) in atoms.prefix(24).enumerated() {
+                        let ax = dbl(atom, "x", "lon", fallback: cos(Double(idx) * 1.1) * 0.8)
+                        let ay = dbl(atom, "y", "lat", fallback: sin(Double(idx) * 1.3) * 0.8)
+                        let az = dbl(atom, "z", fallback: sin(Double(idx) * 0.7) * 0.6)
+                        let pt = project(ax, ay, az)
+                        let r: CGFloat = sType == "molecule" ? 7 : 5
+                        ctx.fill(
+                            Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
+                            with: .color(WidgetPalette.at(idx))
+                        )
+                    }
+                } else {
+                    for i in -3...3 {
+                        for j in -3...3 {
+                            let x = Double(i) / 3.0
+                            let z = Double(j) / 3.0
+                            let y = sin(x * 2.5 + yaw) * cos(z * 2.5 + pitch) * 0.5
+                            let pt = project(x, y, z)
+                            ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 3, y: pt.y - 3, width: 6, height: 6)), with: .color(accent))
+                        }
+                    }
+                }
+            }
+            .frame(height: 150)
+            .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
+            .gesture(
+                DragGesture(minimumDistance: 2)
+                    .onChanged { g in
+                        yaw += Double(g.translation.width) * 0.008
+                        pitch = min(max(-1.2, pitch + Double(g.translation.height) * 0.006), 1.2)
+                    }
+            )
+
+            HStack(spacing: 8) {
+                Button {
+                    yaw -= 0.35
+                } label: {
+                    Text("⟲ Rotate")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(accent)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(accent.opacity(0.12), in: Capsule())
+                }
+                .buttonStyle(.plain)
+
                 Slider(value: $zoom, in: 0.5...1.8)
                     .tint(accent)
-                    .accessibilityLabel("3D visualization zoom")
+
+                Text(String(format: "%.0f%%", zoom * 100))
+                    .font(Aero.mono(10.5))
+                    .foregroundStyle(Aero.textSecondary)
             }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
-            if measured > 0, measured.isFinite { width = measured }
         }
     }
 }
@@ -5376,111 +4851,79 @@ private struct Stage3DBodyView: View {
 private struct CanvasBodyView: View {
     let obj: [String: Any]
     let accent: Color
-    @State private var nodePositions: [Int: CGPoint] = [:]
-    @State private var dragOrigins: [Int: CGPoint] = [:]
-    @State private var selectedNode: Int?
+    @State private var nodeOffsets: [Int: CGSize] = [:]
+    @State private var selectedNode: Int? = nil
     @State private var strokes: [[CGPoint]] = []
     @State private var currentStroke: [CGPoint] = []
-    @State private var viewportWidth: CGFloat = 300
-    @ScaledMetric(relativeTo: .subheadline) private var cellWidth: CGFloat = 108
-    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 70
-
-    private func normalized(_ point: CGPoint, size: CGSize) -> CGPoint {
-        CGPoint(x: min(1, max(0, point.x / max(1, size.width))),
-                y: min(1, max(0, point.y / max(1, size.height))))
-    }
 
     var body: some View {
         let nodes = ((obj["nodes"] ?? obj["items"] ?? obj["entities"] ?? obj["shapes"]) as? [[String: Any]]) ?? []
-        let shown = Array(nodes.prefix(40).enumerated())
-        let columns = max(1, min(4, Int(viewportWidth / max(1, cellWidth))))
-        let rows = max(1, (shown.count + columns - 1) / columns)
-        let height = max(220, CGFloat(rows) * rowHeight)
         VStack(alignment: .leading, spacing: 8) {
-            GeometryReader { geo in
-                let size = geo.size
-                let chipWidth = max(1, size.width / CGFloat(columns) - 8)
-                let halfX = min(0.5, (chipWidth / 2 + 4) / max(1, size.width))
-                let halfY = min(0.5, rowHeight / 2 / max(1, size.height))
-                ZStack {
-                    Canvas { ctx, canvasSize in
-                        for stroke in strokes + [currentStroke] where stroke.count > 1 {
-                            var p = Path()
-                            p.move(to: CGPoint(x: stroke[0].x * canvasSize.width, y: stroke[0].y * canvasSize.height))
-                            for pt in stroke.dropFirst() {
-                                p.addLine(to: CGPoint(x: pt.x * canvasSize.width, y: pt.y * canvasSize.height))
-                            }
-                            ctx.stroke(p, with: .color(accent), lineWidth: 2.2)
-                        }
-                    }
-                    .gesture(DragGesture(minimumDistance: 1)
-                        .onChanged { currentStroke.append(normalized($0.location, size: size)) }
-                        .onEnded { _ in
-                            if !currentStroke.isEmpty { strokes.append(currentStroke) }
-                            currentStroke = []
-                        })
-
-                    ForEach(shown, id: \.offset) { idx, node in
-                        let lbl = NexlyIcons.cleanPlainText(str(node, "label", "title", "name", "id").ifEmptyIOS("Node \(idx + 1)"))
-                        let initial = CGPoint(x: (CGFloat(idx % columns) + 0.5) / CGFloat(columns),
-                                              y: (CGFloat(idx / columns) + 0.5) / CGFloat(rows))
-                        let pos = nodePositions[idx] ?? initial
-                        let x = min(1 - halfX, max(halfX, pos.x))
-                        let y = min(1 - halfY, max(halfY, pos.y))
-                        Button {
-                            GSHaptics.select()
-                            selectedNode = idx
-                        } label: {
-                            Text(lbl)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(selectedNode == idx ? .white : Aero.text)
-                                .multilineTextAlignment(.center)
-                                .lineLimit(3)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 4)
-                                .frame(width: chipWidth)
-                                .frame(minHeight: 44)
-                                .background(selectedNode == idx ? accent : Color.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(accent.opacity(0.45), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(lbl)
-                        .position(x: x * size.width, y: y * size.height)
-                        .simultaneousGesture(DragGesture()
-                            .onChanged { g in
-                                if dragOrigins[idx] == nil { dragOrigins[idx] = CGPoint(x: x, y: y) }
-                                let start = dragOrigins[idx] ?? initial
-                                nodePositions[idx] = CGPoint(
-                                    x: min(1 - halfX, max(halfX, start.x + g.translation.width / max(1, size.width))),
-                                    y: min(1 - halfY, max(halfY, start.y + g.translation.height / max(1, size.height))))
-                            }
-                            .onEnded { _ in dragOrigins[idx] = nil })
+            ZStack {
+                Canvas { ctx, size in
+                    for stroke in strokes + [currentStroke] where stroke.count > 1 {
+                        var p = Path()
+                        p.move(to: stroke[0])
+                        for pt in stroke.dropFirst() { p.addLine(to: pt) }
+                        ctx.stroke(p, with: .color(accent), lineWidth: 2.2)
                     }
                 }
+                .gesture(
+                    DragGesture(minimumDistance: 1)
+                        .onChanged { g in
+                            currentStroke.append(g.location)
+                        }
+                        .onEnded { _ in
+                            strokes.append(currentStroke)
+                            currentStroke = []
+                        }
+                )
+
+                ForEach(Array(nodes.prefix(8).enumerated()), id: \.offset) { idx, node in
+                    let lbl = NexlyIcons.cleanPlainText(str(node, "label", "title", "name", "id").ifEmptyIOS("Node \(idx + 1)"))
+                    let baseX = CGFloat(60 + (idx % 3) * 95)
+                    let baseY = CGFloat(34 + (idx / 3) * 52)
+                    let off = nodeOffsets[idx] ?? .zero
+                    Button {
+                        GSHaptics.select()
+                        selectedNode = idx
+                    } label: {
+                        Text(lbl)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(selectedNode == idx ? .white : Aero.text)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(selectedNode == idx ? accent : Color.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(accent.opacity(0.45), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .position(x: baseX + off.width, y: baseY + off.height)
+                    .gesture(
+                        DragGesture()
+                            .onChanged { g in
+                                nodeOffsets[idx] = g.translation
+                            }
+                    )
+                }
             }
-            .frame(height: height)
+            .frame(height: 146)
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                if width.isFinite && width > 0 { viewportWidth = width }
-            }
             .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
             .clipped()
 
-            VStack(alignment: .leading, spacing: 4) {
+            HStack {
                 Text("Drag nodes or sketch directly on the canvas")
-                    .font(.caption)
+                    .font(.system(size: 10.5))
                     .foregroundStyle(Aero.textSecondary)
-                if !strokes.isEmpty || !nodePositions.isEmpty {
+                Spacer()
+                if !strokes.isEmpty || !nodeOffsets.isEmpty {
                     Button("Clear") {
                         GSHaptics.select()
                         strokes.removeAll()
-                        currentStroke.removeAll()
-                        nodePositions.removeAll()
-                        dragOrigins.removeAll()
+                        nodeOffsets.removeAll()
                     }
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(accent)
-                    .frame(minHeight: 44)
                     .buttonStyle(.plain)
                 }
             }

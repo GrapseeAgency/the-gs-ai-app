@@ -21,22 +21,13 @@ enum GsMenuGlyph {
     /// Rasterised once per (icon, side) pair. Menu bodies are re-evaluated on
     /// every presentation and `Image(uiImage:)` does not memoise; the same
     /// twenty icons open dozens of times a session.
-    private static let cache: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 192
-        cache.totalCostLimit = 4 * 1024 * 1024
-        return cache
-    }()
+    private static var cache: [String: UIImage] = [:]
 
     static func image(_ icon: GsIconPaths, side: CGFloat) -> UIImage {
-        let safeSide = side.isFinite ? min(max(side, 1), 128) : 18
-        let scale = UIScreen.main.scale
-        // Retain the correct density when the app changes display.
-        let key = "\(safeSide)|\(scale)|\(geometryKey(icon))" as NSString
-        if let hit = cache.object(forKey: key) { return hit }
-        let made = render(icon, side: safeSide, scale: scale)
-        let pixels = Int(ceil(safeSide * scale))
-        cache.setObject(made, forKey: key, cost: pixels * pixels * 4)
+        let key = "\(side)|\(geometryKey(icon))"
+        if let hit = cache[key] { return hit }
+        let made = render(icon, side: side)
+        cache[key] = made
         return made
     }
 
@@ -58,10 +49,10 @@ enum GsMenuGlyph {
         return key
     }
 
-    private static func render(_ icon: GsIconPaths, side: CGFloat, scale: CGFloat) -> UIImage {
+    private static func render(_ icon: GsIconPaths, side: CGFloat) -> UIImage {
         let format = UIGraphicsImageRendererFormat.default()
         format.opaque = false
-        format.scale = scale
+        format.scale = UIScreen.main.scale
         let box = CGSize(width: side, height: side)
         let image = UIGraphicsImageRenderer(size: box, format: format).image { context in
             let cg = context.cgContext

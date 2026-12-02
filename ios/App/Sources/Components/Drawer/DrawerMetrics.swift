@@ -49,10 +49,10 @@ enum DrawerMetrics {
     static let sectionTracking: CGFloat = 0.10
 
     static let avatar: CGFloat = 36
-    static let gear: CGFloat = 44
-    static let gearGlyph: CGFloat = 19
-    static let closeHit: CGFloat = 44
-    static let closeGlyph: CGFloat = 18
+    static let gear: CGFloat = 34
+    static let gearGlyph: CGFloat = 15
+    static let closeHit: CGFloat = 30
+    static let closeGlyph: CGFloat = 10
     static let headerOrb: CGFloat = 56
 
     /// Measured at 0.18–0.22 black against our own Home band. The old drawer used
@@ -68,11 +68,7 @@ enum DrawerMetrics {
     static let heroOrbTop = Color(red: 1.000, green: 0.847, blue: 0.659)
     static let heroOrbBottom = Color(red: 0.996, green: 0.671, blue: 0.424)
 
-    static func panelWidth(in width: CGFloat) -> CGFloat {
-        // A readable sidebar on wide windows; leave an outside dismiss area
-        // where the window is wide enough, without starving a small phone.
-        min(360, max(0, width - min(44, width * 0.1)))
-    }
+    static func panelWidth(in width: CGFloat) -> CGFloat { width * panelRatio }
 
     static func sectionLabelStyle() -> Font {
         .system(size: sectionLabel, weight: .medium)

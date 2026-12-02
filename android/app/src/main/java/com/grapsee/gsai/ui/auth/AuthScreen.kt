@@ -16,7 +16,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -25,15 +24,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.toggleable
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -70,7 +64,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -119,7 +112,7 @@ private enum class AuthStep { Welcome, SignIn, SignUp, VerifyEmail, TwoFactor, R
  *  the right). Under reduce-motion / reduce-animations the step snaps with no
  *  transition at all — a 220 ms slide is still motion. */
 private fun stepTransition(forward: Boolean): ContentTransform {
-    if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+    if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion) {
         return EnterTransition.None togetherWith ExitTransition.None
     }
     val slideSpec = tween<IntOffset>(durationMillis = 220)
@@ -163,13 +156,12 @@ fun AuthScreen(onFinished: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .safeDrawingPadding()
-            .imePadding(),
-        contentAlignment = Alignment.TopCenter
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
     ) {
         AnimatedContent(
             targetState = step,
-            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             transitionSpec = {
                 stepTransition(forward = targetState.ordinal >= initialState.ordinal)
             },
@@ -808,21 +800,19 @@ private fun RefQuietRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
+            .height(50.dp)
+            .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Button,
                 onClickLabel = label,
                 onClick = onClick
-            )
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(9.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
     }
@@ -834,21 +824,23 @@ private fun AuthCheck(label: String, checked: Boolean, onCheckedChange: (Boolean
     val colors = GsTheme.colors
     Row(
         modifier = Modifier
-            .heightIn(min = 44.dp)
-            .toggleable(
-                value = checked,
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
                 role = Role.Checkbox,
-                onValueChange = onCheckedChange,
+                onClickLabel = label,
+                onClick = { onCheckedChange(!checked) }
             )
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(24.dp)
-                .then(if (checked) Modifier.background(colors.accentStrong, RoundedCornerShape(7.dp))
-                      else Modifier.gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(7.dp))
-                          .border(1.dp, colors.borderStrong, RoundedCornerShape(7.dp))),
+                .size(20.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (checked) colors.accentStrong else colors.glassSurface.copy(alpha = 0.7f))
+                .border(1.dp, if (checked) colors.accentStrong else colors.borderStrong, RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (checked) {
@@ -856,7 +848,7 @@ private fun AuthCheck(label: String, checked: Boolean, onCheckedChange: (Boolean
                     GsIcons.Check,
                     contentDescription = null,
                     tint = colors.onAccent,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(13.dp)
                 )
             }
         }
@@ -910,38 +902,9 @@ private fun AuthDividerRow() {
 private fun SixCodeRow(codes: SnapshotStateList<String>, onComplete: () -> Unit) {
     val colors = GsTheme.colors
     val focusRequesters = remember { List(6) { FocusRequester() } }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Six separately padded text fields cannot fit reliably in small windows.
-        // A single native field retains editing, paste, numeric IME and accessibility.
-        if (maxWidth < 380.dp || LocalDensity.current.fontScale > 1.2f) {
-            OutlinedTextField(
-                value = codes.joinToString(""),
-                onValueChange = { raw ->
-                    val digits = raw.filter { it.isDigit() }.take(6)
-                    val wasComplete = codes.all { it.length == 1 }
-                    repeat(6) { index -> codes[index] = digits.getOrNull(index)?.toString().orEmpty() }
-                    if (digits.length == 6 && !wasComplete) onComplete()
-                },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                label = { Text("6-digit verification code") },
-                textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center, color = colors.textPrimary),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.accent,
-                    unfocusedBorderColor = colors.glassBorder,
-                    focusedContainerColor = colors.inputSurface,
-                    unfocusedContainerColor = colors.inputSurface.copy(alpha = 0.72f),
-                    cursorColor = colors.accentStrong,
-                    focusedTextColor = colors.textPrimary,
-                    unfocusedTextColor = colors.textPrimary
-                )
-            )
-        } else {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         repeat(6) { index ->
             val bridge = codes[index].isEmpty()
@@ -976,7 +939,7 @@ private fun SixCodeRow(codes: SnapshotStateList<String>, onComplete: () -> Unit)
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 52.dp)
+                    .aspectRatio(0.86f)
                     .focusRequester(focusRequesters[index])
                     // Hardware keyboards DO deliver a real KeyEvent; the bridge
                     // above covers soft keyboards. Consumed here so it cannot
@@ -1008,8 +971,6 @@ private fun SixCodeRow(codes: SnapshotStateList<String>, onComplete: () -> Unit)
                     unfocusedTextColor = colors.textPrimary
                 )
             )
-        }
-    }
         }
     }
 }

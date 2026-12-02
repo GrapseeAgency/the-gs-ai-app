@@ -1,13 +1,6 @@
 package com.grapsee.gsai.ui.chat.content
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -39,7 +32,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
@@ -355,26 +352,16 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
     var selected by remember { mutableStateOf<String?>(null) }
     val events = w.items.filter { it.date.isNotBlank() }.groupBy { it.date }
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp).clickable(onClickLabel = "Previous month") { month = month.minusMonths(1) },
-            contentAlignment = Alignment.Center) {
-            Text("‹", style = MaterialTheme.typography.titleMedium, color = c.textSecondary)
-        }
-        Text("${month.month} ${month.year}", modifier = Modifier.weight(1f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
-        Box(Modifier.size(48.dp).clickable(onClickLabel = "Next month") { month = month.plusMonths(1) },
-            contentAlignment = Alignment.Center) {
-            Text("›", style = MaterialTheme.typography.titleMedium, color = c.textSecondary)
-        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text("‹", style = MaterialTheme.typography.titleMedium, color = c.textSecondary,
+            modifier = Modifier.clickable { month = month.minusMonths(1) }.padding(horizontal = 8.dp))
+        Text("${month.month} ${month.year}", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+        Text("›", style = MaterialTheme.typography.titleMedium, color = c.textSecondary,
+            modifier = Modifier.clickable { month = month.plusMonths(1) }.padding(horizontal = 8.dp))
     }
     val first = month.atDay(1)
     val offset = first.dayOfWeek.value - 1
     val days = month.lengthOfMonth()
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val dayWidth = 48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val gridWidth = maxOf(maxWidth, dayWidth * 7 + 24.dp)
-    Column(Modifier.horizontalScroll(rememberScrollState()).width(gridWidth)) {
     var day = 1
     for (row in 0..5) {
         if (day > days) break
@@ -389,9 +376,9 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                     val has = events[iso].orEmpty()
                     val isSelected = selected == iso
                     Column(
-                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
                             .background(if (isSelected) c.accent else Color.Transparent)
-                            .clickable(onClickLabel = "Select $iso") { selected = if (isSelected) null else iso }
+                            .clickable { selected = if (isSelected) null else iso }
                             .padding(vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -415,8 +402,6 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
             }
         }
     }
-    }
-    }
     val shown = selected?.let { events[it].orEmpty() }.orEmpty()
     if (shown.isNotEmpty()) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -424,7 +409,7 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                 Row(Modifier.fillMaxWidth().clickable {
                     onSendPrompt?.invoke(e.prompt.ifBlank { e.title })
                 }, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(e.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.textPrimary)
+                    Text(e.title, style = MaterialTheme.typography.bodySmall, color = c.textPrimary)
                     if (e.meta.isNotBlank()) {
                         Text(e.meta, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
                     }
@@ -505,10 +490,7 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
         Text("No metrics", style = MaterialTheme.typography.bodySmall, color = c.textTertiary)
         return
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val columns = if (maxWidth >= 288.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) 2 else 1
-    Column {
-    items.chunked(columns).forEach { pair ->
+    items.chunked(2).forEach { pair ->
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pair.forEach { item ->
                 val primaryVal = item.subtitle.ifBlank { item.meta.ifBlank { "—" } }
@@ -516,7 +498,7 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(c.surface).padding(10.dp)
                 ) {
-                    Text(item.title, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
+                    Text(item.title, style = MaterialTheme.typography.labelSmall, color = c.textTertiary, maxLines = 1)
                     Text(
                         primaryVal,
                         style = MaterialTheme.typography.titleMedium,
@@ -524,7 +506,7 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                         fontWeight = FontWeight.SemiBold
                     )
                     if (secondaryCaption.isNotBlank()) {
-                        Text(secondaryCaption, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
+                        Text(secondaryCaption, style = MaterialTheme.typography.labelSmall, color = c.textTertiary, maxLines = 1)
                     }
                     if (item.badge.isNotBlank()) {
                         val up = item.badge.trim().startsWith("+") || item.badge.contains("↑")
@@ -536,10 +518,8 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                     }
                 }
             }
-            repeat(columns - pair.size) { Box(Modifier.weight(1f)) {} }
+            if (pair.size == 1) Box(Modifier.weight(1f)) {}
         }
-    }
-    }
     }
     if (onSendPrompt != null) {
         Text("Analyse this", style = MaterialTheme.typography.labelMedium, color = c.accent,
@@ -774,10 +754,10 @@ private fun TimerLayout(w: AppWidget) {
     // once, outside it, instead of calling seriesColor() per frame.
     val accent = seriesColor(0)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.widthIn(max = 150.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val strokeW = 6.dp.toPx().coerceAtMost(min(size.width, size.height) / 4f)
-            val r = ((min(size.width, size.height) - strokeW) / 2f).coerceAtLeast(0f)
+            val strokeW = 11f
+            val r = (min(size.width, size.height) - strokeW) / 2f
             val rect = androidx.compose.ui.geometry.Rect(
                 size.width / 2f - r, size.height / 2f - r,
                 size.width / 2f + r, size.height / 2f + r
@@ -793,15 +773,14 @@ private fun TimerLayout(w: AppWidget) {
                 topLeft = rect.topLeft, size = rect.size, style = Stroke(strokeW)
             )
         }
-        }
         Text(
             "$mm:$ss",
             modifier = Modifier.testTag("timer.remaining"),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = c.textPrimary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            color = c.textPrimary
         )
+        }
         OutlinedTextField(
             value = durationText,
             onValueChange = { durationText = it; leftMillis = (it.toLongOrNull()?.takeIf { value -> value in 1L..604800L } ?: 0L) * 1000L },
@@ -811,9 +790,8 @@ private fun TimerLayout(w: AppWidget) {
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
         )
         if (duration == null) Text("Enter whole seconds from 1 through 604800 to configure this local countdown.", color = c.textSecondary)
-        @OptIn(ExperimentalLayoutApi::class)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(modifier = Modifier.heightIn(min = 48.dp), enabled = duration != null && leftMillis > 0L, onClick = {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(enabled = duration != null && leftMillis > 0L, onClick = {
                 val now = android.os.SystemClock.elapsedRealtime()
                 if (running) {
                     leftMillis = ((deadline ?: now) - now).coerceAtLeast(0L)
@@ -822,7 +800,7 @@ private fun TimerLayout(w: AppWidget) {
                     deadline = now + leftMillis; started = true; running = true
                 }
             }) { Text(if (running) "Pause" else "Start") }
-            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { running = false; started = false; deadline = null; leftMillis = (duration ?: 0L) * 1000L }) { Text("Reset") }
+            TextButton(onClick = { running = false; started = false; deadline = null; leftMillis = (duration ?: 0L) * 1000L }) { Text("Reset") }
         }
         Text("Local countdown only. No background alarm or notification is scheduled.", style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
         if (started && leftMillis == 0L) Text("Done — countdown completed.", color = accent)

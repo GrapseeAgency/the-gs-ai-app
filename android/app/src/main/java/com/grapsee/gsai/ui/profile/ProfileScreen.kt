@@ -122,12 +122,15 @@ fun ProfileScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = GsFonts.Product,
                             color = colors.textPrimary,
+                            maxLines = 1,
                         )
                         Text(
                             email.ifBlank { "No Grapsee address on this device" },
                             fontSize = 11.5.sp,
                             fontFamily = GsFonts.Product,
                             color = colors.textTertiary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(3.dp))
                         Box(

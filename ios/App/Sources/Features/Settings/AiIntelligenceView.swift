@@ -16,8 +16,6 @@ import SwiftUI
 struct AiIntelligenceView: View {
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var effortWidth: CGFloat = 330
     @ObservedObject private var settings = SettingsStore.shared
 
     @State private var confirmReset = false
@@ -207,27 +205,19 @@ struct AiIntelligenceView: View {
             HStack(spacing: 11) {
                 GsWellTile(glyph: model.glyph, tone: model.tone, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    let name = Text(model.title)
-                        .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
-                        .foregroundStyle(Aero.text)
-                    if model.recommended {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) {
-                                name
-                                GsTagPill(text: "Recommended", tone: ExplorePalette.apricotFg)
-                            }
-                            .fixedSize(horizontal: true, vertical: false)
-                            VStack(alignment: .leading, spacing: 4) {
-                                name.fixedSize(horizontal: false, vertical: true)
-                                GsTagPill(text: "Recommended", tone: ExplorePalette.apricotFg)
-                            }
+                    HStack(spacing: 6) {
+                        Text(model.title)
+                            .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
+                            .foregroundStyle(Aero.text)
+                            .lineLimit(1)
+                        if model.recommended {
+                            GsTagPill(text: "Recommended", tone: ExplorePalette.apricotFg)
                         }
-                    } else {
-                        name.fixedSize(horizontal: false, vertical: true)
                     }
                     Text(model.detail)
-                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
+                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 6)
@@ -260,33 +250,22 @@ struct AiIntelligenceView: View {
     /// on one baseline; without that the High tile's longer copy pushed its
     /// radio below the other three.
     private var effortRow: some View {
-        let minimum = max(Aero.scaledLength(75, relativeTo: .caption), dynamicTypeSize.isAccessibilitySize ? 150 : 75)
-        let columns = effortWidth >= 4 * minimum ? 4 : effortWidth >= 2 * minimum ? 2 : 1
-        return VStack(spacing: 6) {
-            ForEach(0..<(Self.efforts.count / columns), id: \.self) { row in
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(0..<columns, id: \.self) { column in
-                        if column > 0 {
-                            Rectangle().fill(Aero.divider).frame(width: 1)
-                        }
-                        effortTile(Self.efforts[row * columns + column], expandedCopy: columns < 4)
-                            .frame(maxWidth: .infinity)
-                    }
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(Self.efforts.enumerated()), id: \.element.id) { index, effort in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Aero.divider)
+                        .frame(width: 1)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                effortTile(effort)
+                    .frame(maxWidth: .infinity)
             }
         }
-        .background {
-            GeometryReader { geometry in
-                Color.clear
-                    .onAppear { effortWidth = geometry.size.width }
-                    .onChange(of: geometry.size.width) { _, width in effortWidth = width }
-            }
-        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func effortTile(_ effort: ReasoningEffort, expandedCopy: Bool) -> some View {
-        let selected = ModelRouter.matchesEffort(settings.reasoningEffort, effort.id)
+    private func effortTile(_ effort: ReasoningEffort) -> some View {
+        let selected = settings.reasoningEffort == effort.id
         return Button {
             settings.applyReasoningEffort(effort.id)
             GSHaptics.select()
@@ -295,21 +274,21 @@ struct AiIntelligenceView: View {
                 GsWellTile(glyph: effort.glyph, tone: effort.tone, size: 26)
                 Spacer().frame(height: 7)
                 Text(effort.label)
-                    .font(Aero.specFont(11.5, .semibold, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.semibold), size: 11.5, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(expandedCopy ? nil : 1)
+                    .lineLimit(1)
                 Spacer().frame(height: 3)
                 Text(effort.detail)
-                    .font(Aero.specFont(9.5, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 9.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(expandedCopy ? nil : 3)
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Text(effort.timing)
-                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(expandedCopy ? nil : 1)
+                    .lineLimit(1)
                 Spacer().frame(height: 6)
                 ZStack {
                     Circle()
@@ -359,10 +338,10 @@ struct AiIntelligenceView: View {
             GsWellTile(glyph: glyph, tone: tone, size: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
+                    .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
                     .foregroundStyle(enabled ? Aero.text : Aero.textSecondary)
                 Text(detail)
-                    .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -389,10 +368,10 @@ struct AiIntelligenceView: View {
             GsWellTile(glyph: "sparkles", tone: .peach, size: 38)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Smarter choices. Better conversations.")
-                    .font(Aero.specFont(13, .semibold, relativeTo: .subheadline))
+                    .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                 Text("The right model + the right thinking = the best Nexly experience.")
-                    .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -412,10 +391,10 @@ struct AiIntelligenceView: View {
             GsArtwork(art: .bloom, size: 84, label: "Nexly")
             VStack(alignment: .leading, spacing: 3) {
                 Text("GS Intelligence")
-                    .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+                    .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 Text("One assistant, two engines. The cloud model handles depth; the on-device model keeps working offline.")
-                    .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -434,18 +413,15 @@ struct AiIntelligenceView: View {
     /// on-device tile is only selectable when an engine is actually loaded;
     /// with none, it says so and opens the details sheet instead of pretending.
     private var modelSource: some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize ||
-            effortWidth < Aero.scaledLength(250, relativeTo: .caption)
-        let layout = stacked ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        return Group {
+        Group {
             GsGroupHeader(title: "Model source", caption: "Where answers run")
             GsGroupCard {
-                layout {
+                HStack(spacing: 8) {
                     sourceTile(
                         title: "Nexly Cloud",
                         detail: "Full-quality answers through the GS backend",
                         glyph: "cloud", tone: .peach,
-                        selected: !settings.preferLocal, expandedCopy: stacked
+                        selected: !settings.preferLocal
                     ) {
                         settings.preferLocal = false
                         GSHaptics.select()
@@ -456,7 +432,7 @@ struct AiIntelligenceView: View {
                             ? "Private, and works with the network off"
                             : "No model installed — tap to learn more",
                         glyph: "cpu", tone: .blue,
-                        selected: settings.preferLocal && engineAvailable, expandedCopy: stacked
+                        selected: settings.preferLocal && engineAvailable
                     ) {
                         if engineAvailable {
                             settings.preferLocal = true
@@ -477,7 +453,6 @@ struct AiIntelligenceView: View {
         glyph: String,
         tone: GsWellTone,
         selected: Bool,
-        expandedCopy: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -490,13 +465,13 @@ struct AiIntelligenceView: View {
                     }
                 }
                 Text(title)
-                    .font(Aero.specFont(12.5, .medium, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(expandedCopy ? nil : 1)
+                    .lineLimit(1)
                 Text(detail)
-                    .font(Aero.specFont(10, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(expandedCopy ? nil : 2)
+                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -515,7 +490,7 @@ struct AiIntelligenceView: View {
 
     private func footnote(_ text: String) -> some View {
         Text(text)
-            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
             .foregroundStyle(Aero.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)

@@ -3,7 +3,6 @@ package com.grapsee.gsai.ui.attachment
 import com.grapsee.gsai.ui.components.gsOverlayGlass
 import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.GsDialogShell
 
 import androidx.compose.ui.graphics.asImageBitmap
 import android.media.MediaPlayer
@@ -18,35 +17,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import java.io.File
 import com.grapsee.gsai.ui.icons.GsIcons
-import com.grapsee.gsai.ui.components.GsIconButton
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 
 /** Native playback of actual staged bytes, no external player/install needed.
  * Timings come from MediaPlayer, never generated waveform or fake progress.
  */
 @Composable
 internal fun MediaPreview(file: File, video: Boolean, onDismiss: () -> Unit) {
-    GsDialogShell(onDismiss = onDismiss) {
-            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(file.name, style = MaterialTheme.typography.titleMedium)
+    Dialog(onDismissRequest = onDismiss) {
+        Box(Modifier.gsOverlayGlass(RoundedCornerShape(24.dp))) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(file.name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
                 if (video) NativeVideoPreview(file) else NativeAudioPreview(file)
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)),
+                        .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp)),
                 ) { Text("Close preview") }
             }
+        }
     }
 }
 
@@ -61,12 +55,10 @@ private fun NativeVideoPreview(file: File) {
         view.setOnErrorListener { _, _, _ -> failed = true; true }
         view.setOnPreparedListener {
             // Preparation may finish after Home/background. Never start hidden playback.
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.start()
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.start()
         }
         view.setVideoPath(file.absolutePath)
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) runCatching { view.pause() }
-        }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) view.pause() }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); view.stopPlayback() }
     }
@@ -92,55 +84,15 @@ private fun NativeAudioPreview(file: File, compact: Boolean = false) {
     var failed by remember(file) { mutableStateOf(false) }
     var duration by remember(file) { mutableIntStateOf(0) }
     var position by remember(file) { mutableIntStateOf(0) }
-    var scrubbing by remember(file) { mutableStateOf(false) }
-    // Callbacks and clicks share one guarded player state. A decoder can fail
-    // between a tap and start/seek, even after onPrepared fired.
-    fun playbackFailed() {
-        failed = true
-        playing = false
-        ready = false
-        scrubbing = false
-    }
-    fun seekTo(value: Float) {
-        if (!ready || failed) return
-        scrubbing = true
-        position = value.toInt().coerceIn(0, duration)
-    }
-    fun finishSeek() {
-        if (ready && !failed && scrubbing) {
-            runCatching { player.seekTo(position) }.onFailure { playbackFailed() }
-        }
-        scrubbing = false
-    }
-    fun togglePlayback() {
-        if (!ready || failed) return
-        runCatching {
-            if (playing) {
-                player.pause()
-                playing = false
-            } else {
-                if (position >= duration) {
-                    position = 0
-                    player.seekTo(0)
-                }
-                player.start()
-                playing = true
-            }
-        }.onFailure { playbackFailed() }
-    }
     DisposableEffect(player, lifecycle) {
-        player.setOnPreparedListener {
-            duration = it.duration.coerceAtLeast(0)
-            ready = true
-        }
+        player.setOnPreparedListener { ready = true; duration = it.duration.coerceAtLeast(0) }
         player.setOnCompletionListener { playing = false; position = duration }
-        player.setOnErrorListener { _, _, _ -> playbackFailed(); true }
+        player.setOnErrorListener { _, _, _ -> failed = true; playing = false; true }
         try { player.setDataSource(file.absolutePath); player.prepareAsync() }
-        catch (_: Exception) { playbackFailed() }
+        catch (_: Exception) { failed = true }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE && ready && playing) {
-                runCatching { player.pause() }.onFailure { playbackFailed() }
-                playing = false
+            if (event == Lifecycle.Event.ON_STOP && ready && playing) {
+                player.pause(); playing = false
             }
         }
         lifecycle.addObserver(observer)
@@ -148,50 +100,53 @@ private fun NativeAudioPreview(file: File, compact: Boolean = false) {
     }
     LaunchedEffect(player, playing) {
         while (playing) {
-            if (!scrubbing) {
-                position = runCatching { player.currentPosition }.getOrDefault(position)
-            }
+            position = runCatching { player.currentPosition }.getOrDefault(position)
             delay(200)
         }
     }
     if (failed) {
         Text("This device could not decode the audio.", color = MaterialTheme.colorScheme.error)
     } else if (compact) {
-        Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            GsIconButton(
-                icon = if (playing) GsIcons.Pause else GsIcons.Play,
-                contentDescription = if (playing) "Pause audio" else "Play audio",
+            IconButton(
                 enabled = ready,
-                onClick = ::togglePlayback,
-            )
+                onClick = {
+                    if (playing) player.pause()
+                    else { if (position >= duration) player.seekTo(0); player.start() }
+                    playing = !playing
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = if (playing) GsIcons.Pause else GsIcons.Play,
+                    contentDescription = if (playing) "Pause audio" else "Play audio"
+                )
+            }
             Slider(
-                modifier = Modifier.weight(1f).semantics { contentDescription = "Audio position" },
+                modifier = Modifier.weight(1f),
                 value = position.toFloat().coerceIn(0f, duration.coerceAtLeast(1).toFloat()),
-                onValueChange = ::seekTo,
-                onValueChangeFinished = ::finishSeek,
+                onValueChange = { position = it.toInt(); player.seekTo(position) },
                 valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
-                enabled = ready && duration > 0
+                enabled = ready
+            )
+            Text(
+                text = if (ready) "${mediaTime(position)} / ${mediaTime(duration)}" else "…",
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1
             )
         }
-        Text(
-            text = if (ready) "${mediaTime(position)} / ${mediaTime(duration)}" else "…",
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.align(androidx.compose.ui.Alignment.End)
-        )
         if (!ready) LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
     } else {
         if (!ready) LinearProgressIndicator(Modifier.fillMaxWidth())
         Slider(value = position.toFloat().coerceIn(0f, duration.coerceAtLeast(1).toFloat()),
-            onValueChange = ::seekTo,
-                onValueChangeFinished = ::finishSeek,
-            valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
-            modifier = Modifier.semantics { contentDescription = "Audio position" },
-            enabled = ready && duration > 0)
+            onValueChange = { position = it.toInt(); player.seekTo(position) },
+            valueRange = 0f..duration.coerceAtLeast(1).toFloat(), enabled = ready)
         Text(if (ready) "${mediaTime(position)} / ${mediaTime(duration)}" else "Opening audio…",
             style = MaterialTheme.typography.bodySmall)
-        Button(enabled = ready, onClick = ::togglePlayback, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text(if (playing) "Pause audio" else "Play audio") }
+        Button(enabled = ready, onClick = {
+            if (playing) player.pause() else { if (position >= duration) player.seekTo(0); player.start() }
+            playing = !playing
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (playing) "Pause audio" else "Play audio") }
     }
 }
 
@@ -218,10 +173,11 @@ internal fun ImagePreview(file: File, title: String, onDismiss: () -> Unit) {
         }
         loaded = true
     }
-    GsDialogShell(onDismiss = onDismiss) {
-            Column(Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+    Dialog(onDismissRequest = onDismiss) {
+        Box(Modifier.gsOverlayGlass(RoundedCornerShape(24.dp))) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 val image = bitmap
                 when {
                     image != null -> androidx.compose.foundation.Image(
@@ -234,9 +190,9 @@ internal fun ImagePreview(file: File, title: String, onDismiss: () -> Unit) {
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)),
+                        .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp)),
                 ) { Text("Close preview") }
             }
+        }
     }
 }

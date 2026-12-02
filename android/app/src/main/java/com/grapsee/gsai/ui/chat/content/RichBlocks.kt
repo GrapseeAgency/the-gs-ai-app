@@ -16,12 +16,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.ui.semantics.Role
-import com.grapsee.gsai.ui.components.GsIconButton
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +67,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
@@ -103,9 +98,6 @@ import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.theme.GsMotion
 import com.grapsee.gsai.ui.theme.GsTheme
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -149,13 +141,20 @@ private object BlockMemo {
     }
 }
 
-private data class RenderedBlocks(
-    val owner: String? = null,
-    val parsedSource: String = "",
-    val parsed: List<Block> = emptyList(),
-    val recovered: Block? = null
-) {
-    val display: List<Block> get() = if (recovered == null) parsed else parsed + recovered
+private class StreamBlockCache {
+    var content: String = ""
+    var blocks: List<Block> = emptyList()
+
+    fun update(newContent: String, streaming: Boolean): List<Block> {
+        val next = if (streaming) {
+            parseStreamingBlocks(content, blocks, newContent)
+        } else {
+            BlockMemo.parse(newContent)
+        }
+        content = newContent
+        blocks = next
+        return next
+    }
 }
 
 @Composable
@@ -206,6 +205,7 @@ fun BlocksContent(
 ) {
     val context = LocalContext.current
     NexlyIcons.ensureLoaded(context)
+    val cache = remember { StreamBlockCache() }
     // Only a genuine live append may reveal freshly mounted paragraphs/rows.
     // Entering an existing conversation leaves its existing text settled.
     val turnScope = LocalReactPreviewScope.current
@@ -228,21 +228,17 @@ fun BlocksContent(
     val fluidPulse = rememberFluidFramePulse()
     // Recovery must be decided BEFORE parsing, because a successful recovery
     // also removes the model's false "I can't render" sentence from the prose.
-    // Keep the last completed immutable parse visible while a newer revision
-    // is being processed. Cancellation prevents stale revisions publishing.
-    // No mutable streaming parser cache is shared between worker coroutines.
-    val rendered by produceState(RenderedBlocks(), content, isStreaming, userPrompt, priorContext, turnScope) {
-        val previous = value.takeIf { it.owner == turnScope } ?: RenderedBlocks(owner = turnScope)
-        value = withContext(Dispatchers.Default) {
-            val recovered = if (isStreaming || userPrompt.isBlank() || WidgetRecovery.hasWidgetFence(content)) null
-                else WidgetRecovery.recover(content, userPrompt, priorContext)
-            val shown = if (recovered == null) content else WidgetRecovery.stripFalseRefusal(content)
-            val parsed = if (isStreaming) parseStreamingBlocks(previous.parsedSource, previous.parsed, shown)
-                else BlockMemo.parse(shown)
-            RenderedBlocks(turnScope, shown, parsed, recovered)
-        }
+    val recovered = remember(content, isStreaming, userPrompt, priorContext) {
+        if (isStreaming || userPrompt.isBlank() || WidgetRecovery.hasWidgetFence(content)) null
+        else WidgetRecovery.recover(content, userPrompt, priorContext)
     }
-    val blocks = if (rendered.owner == turnScope) rendered.display else emptyList()
+    val shown = remember(content, recovered) {
+        if (recovered == null) content else WidgetRecovery.stripFalseRefusal(content)
+    }
+    val parsed = remember(shown, isStreaming) { cache.update(shown, isStreaming) }
+    val blocks = remember(parsed, recovered) {
+        if (recovered == null) parsed else parsed + recovered
+    }
     // THE ANSWER TEXT IS SELECTABLE — but ONLY the prose. SelectionContainer
     // installs its own gesture that competes with (and can win over) a child's
     // per-datum pointer input, so wrapping the WHOLE column meant tapping a
@@ -336,15 +332,14 @@ private fun NexlyAssistantBlocks(
     var statusPlaced = false
     // The sheet keeps the assistant cards narrower than the phone: about 69%
     // of the device width, so the pearl backdrop stays visible at the right.
-    // The parent reading column determines the actual available width,
-    // including when a foldable or a split-screen window narrows the pane.
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
     // The card used to be hard-capped at 286dp on EVERY phone. On a 393dp
     // device that left a 28dp dead column at the right, and on a 411dp one 46dp:
     // the answer stopped short of the question above it, and the action row
     // underneath ran wider than the card it belonged to. A card is as wide as
     // the reading column; only a tablet needs a cap.
-    val cardMax = 520.dp
-    val planMax = 720.dp
+    val cardMax = if (wide) 520.dp else 2000.dp
+    val planMax = if (wide) 540.dp else 2000.dp
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         groups.forEach { group ->
             // ONE identity mark per turn, not two. This row used to draw its own
@@ -353,11 +348,7 @@ private fun NexlyAssistantBlocks(
             // offsets — the clearest "assembled by two people" tell on the page.
             // The transcript owns identity (it knows the turn grouping); the
             // blocks own content.
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val compactPadding = if (maxWidth < 340.dp) 7.dp else 13.dp
-                    val hasVisual = (group as? NexlyGroup.Prose)?.blocks?.any { block ->
-                        block is Block.WidgetBlock || block is Block.HtmlBlock || block is Block.MermaidBlock || block is Block.TableBlock || block is Block.CodeBlock
-                    } == true
+            Box(modifier = Modifier.fillMaxWidth()) {
                     when (group) {
                         is NexlyGroup.Plan -> NexlyPlanCard(
                             plan = group.block.plan,
@@ -377,10 +368,10 @@ private fun NexlyAssistantBlocks(
                         ) {
                         Column(
                             modifier = Modifier
-                                .widthIn(max = if (hasVisual) 800.dp else cardMax)
+                                .widthIn(max = cardMax)
                                 .fillMaxWidth()
                                 .nexlyGlassCard(20.dp)
-                                .padding(horizontal = compactPadding, vertical = 10.dp),
+                                .padding(horizontal = 13.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (group.blocks.isEmpty() && isStreaming) {
@@ -2679,7 +2670,6 @@ private fun extractExplicitTaskTag(text: String): String? {
     return m?.groupValues?.get(1)?.ifEmpty { m.groupValues[2] }?.trim()
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InteractiveChecklistItemRow(
     initialChecked: Boolean,
@@ -2705,72 +2695,106 @@ private fun InteractiveChecklistItemRow(
         else -> statusOptions[statusIdx % statusOptions.size]
     }
 
-    val colors = GsTheme.colors
-    val taskName = NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans))
-    val canCycleStatus = !checked && explicitTag == null
-    Column(Modifier.fillMaxWidth()) {
+    Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .toggleable(value = checked, role = Role.Checkbox, onValueChange = { next ->
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(9.dp))
+                .clickable {
+                    val next = !checked
                     checked = next
                     onCheckedChange?.invoke(next)
-                })
-                .padding(vertical = 6.dp, horizontal = 2.dp)
+                }
+                .padding(vertical = 3.dp, horizontal = 2.dp)
         ) {
-            val shape = RoundedCornerShape(7.dp)
             Box(
-                modifier = Modifier.size(24.dp)
-                    .then(if (checked) Modifier.background(colors.accent, shape)
-                        else Modifier.gsGlass(GsGlassRole.InlineLabel, shape)
-                            .border(1.dp, colors.borderStrong, shape)),
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(if (checked) Color(0xFF6C4CF6) else Color.White.copy(alpha = 0.85f))
+                    .border(
+                        width = if (checked) 0.dp else 1.5.dp,
+                        color = if (checked) Color.Transparent else Color(0xFF9C88F8),
+                        shape = RoundedCornerShape(5.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 if (checked) {
-                    Icon(GsIcons.Check, contentDescription = null, tint = colors.onAccent,
-                        modifier = Modifier.size(17.dp))
+                    Icon(
+                        imageVector = GsIcons.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp)
+                    )
                 }
             }
             Spacer(Modifier.width(9.dp))
             val checklistInlineContent = rememberNexlyInlineContent(
-                styled = styled, requestedFontSize = bodyStyle.fontSize, requestedGlyphColor = ink
+                styled = styled,
+                requestedFontSize = bodyStyle.fontSize,
+                requestedGlyphColor = ink
             )
             FluidResponseText(
                 text = styled,
-                style = bodyStyle.copy(textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None),
+                style = bodyStyle.copy(
+                    textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None
+                ),
                 color = ink,
                 inlineContent = checklistInlineContent,
                 modifier = Modifier.weight(1f)
             )
-        }
-        // Separate actions from the checkbox: clicking status, edit or delete
-        // must never be interpreted as completing the task.
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(start = 33.dp, bottom = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+            Spacer(Modifier.width(6.dp))
             Box(
                 modifier = Modifier
-                    .then(if (canCycleStatus) Modifier.heightIn(min = 44.dp)
-                        .kineticPress()
-                        .gsGlass(GsGlassRole.CompactControl, CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Change task status") {
-                            statusIdx = (statusIdx + 1) % statusOptions.size
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        when {
+                            checked -> Color(0xFFE6F9F0)
+                            statusLabel.equals("High", true) || statusLabel.equals("Urgent", true) -> Color(0xFFFDECEC)
+                            statusLabel == "In Progress" -> Color(0xFFFEF3C7)
+                            else -> Color(0xFFF3EEFF)
                         }
-                    else Modifier.gsGlass(GsGlassRole.InlineLabel, CircleShape))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
+                    )
+                    .clickable(enabled = !checked && explicitTag == null) {
+                        statusIdx = (statusIdx + 1) % statusOptions.size
+                    }
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
             ) {
-                Text(statusLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (checked) colors.textSecondary else colors.textPrimary)
+                Text(
+                    text = statusLabel,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = when {
+                        checked -> Color(0xFF129A5A)
+                        statusLabel.equals("High", true) || statusLabel.equals("Urgent", true) -> Color(0xFFE04F5F)
+                        statusLabel == "In Progress" -> Color(0xFFB45309)
+                        else -> Color(0xFF5B3DF5)
+                    }
+                )
             }
             if (onEdit != null) {
-                GsIconButton(GsIcons.Pencil, "Edit task: $taskName", onEdit)
+                Box(Modifier.clip(CircleShape).clickable(onClick = onEdit)
+                    .semantics { contentDescription = "Edit task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)) }
+                    .padding(5.dp)) {
+                    NexlyGlyph(name = "pencil", size = 12.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (onRemove != null) {
-                GsIconButton(GsIcons.X, "Delete task: $taskName", onRemove, iconTint = colors.error)
+                Spacer(Modifier.width(4.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onRemove() }
+                        .semantics { contentDescription = "Delete task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)) }
+                        .padding(3.dp)
+                ) {
+                    NexlyGlyph(
+                        name = "x",
+                        size = 11.dp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
         if (item.children.isNotEmpty()) {
@@ -3163,15 +3187,13 @@ internal fun parseSortableNumberAndroid(raw: String): Double? {
     return (base * multiplier * if (sign == "-" || down) -1 else 1).takeIf { it.isFinite() }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citationUrls: Map<Int, String>) {
     val theme = rememberSpanTheme(MaterialTheme.typography.bodySmall.fontSize, citationUrls)
-    val colors = GsTheme.colors
-    val outline = colors.border
+    val outline = MaterialTheme.colorScheme.outline
     val headers = remember(block.headers, theme) { block.headers.map { spansToAnnotatedString(it, theme) } }
     val allRows = remember(block.rows, theme) { block.rows.map { row -> row.map { spansToAnnotatedString(it, theme) } } }
-    val columns = maxOf(headers.size, block.aligns.size, allRows.maxOfOrNull { it.size } ?: 0, 1)
+    val columns = maxOf(headers.size, block.aligns.size, 1)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val bodyStyle = MaterialTheme.typography.bodySmall
@@ -3179,14 +3201,14 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
     // Equal-width rank/data columns left only ~40dp for a language after its
     // glass badge, splitting JavaScript while clipping the actual trend. Size
     // from all supplied rows (not just this page), then scroll if necessary.
-    val naturalWidths = remember(headers, allRows, density, bodyStyle, headerStyle, columns) {
+    val naturalWidths = remember(headers, allRows, density, bodyStyle, headerStyle) {
         (0 until columns).map { column ->
             val header = headers.getOrNull(column)?.text.orEmpty()
             val nameColumn = column == 0 || (column == 1 && headers.firstOrNull()?.text?.trim() in setOf("#", "Rank", "No", "ID"))
-            val headerWidth = with(density) { textMeasurer.measure(header, headerStyle, softWrap = false).size.width.toDp() } + 36.dp
+            val headerWidth = with(density) { textMeasurer.measure(header, headerStyle, softWrap = false).size.width.toDp() } + 20.dp
             val dataWidth = allRows.maxOfOrNull { row ->
                 val raw = row.getOrNull(column)?.text.orEmpty().trim()
-                val badgeSpace = if (nameColumn && markdownEntityBadgeForCell(raw) != null) 30.dp else 0.dp
+                val badgeSpace = if (nameColumn && markdownEntityBadgeForCell(raw) != null) 26.dp else 0.dp
                 val trend = raw.endsWith("%") && raw.firstOrNull() in listOf('+', '-', '↑', '↓', '↗', '↘')
                 val display = if (trend) {
                     val stripped = raw.replace(Regex("^[↑↓↗↘\\s]+"), "")
@@ -3215,21 +3237,8 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
             val bv = b.getOrNull(sc)?.text?.trim().orEmpty()
             val an = parseSortableNumberAndroid(av)
             val bn = parseSortableNumberAndroid(bv)
-            // Comparing numeric pairs numerically and mixed pairs as text
-            // violates comparator transitivity. Keep numeric and text groups
-            // consistent, and missing values last in either direction.
-            when {
-                av.isBlank() && bv.isBlank() -> 0
-                av.isBlank() -> 1
-                bv.isBlank() -> -1
-                an != null && bn == null -> -1
-                an == null && bn != null -> 1
-                else -> {
-                    val cmp = if (an != null && bn != null) an.compareTo(bn)
-                        else av.compareTo(bv, ignoreCase = true)
-                    if (sortAsc) cmp else -cmp
-                }
-            }
+            val cmp = if (an != null && bn != null) an.compareTo(bn) else av.compareTo(bv, ignoreCase = true)
+            if (sortAsc) cmp else -cmp
         }
     }
 
@@ -3266,23 +3275,10 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(12.dp))
                     .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.72f))
+                    .border(1.dp, outline.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             ) {
-                if (pageSize == -1 && sortedRows.size >= 4) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.End) {
-                        Box(Modifier.heightIn(min = 44.dp).kineticPress()
-                            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(10.dp))
-                            .clickable(role = Role.Button, onClickLabel = "Return to paged rows") {
-                                pageSize = 5
-                                page = 0
-                            }.padding(horizontal = 10.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center) {
-                            Text("Show 5 rows", color = colors.textPrimary, fontSize = 12.sp)
-                        }
-                    }
-                }
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val naturalTotal = naturalWidths.fold(0.dp) { total, width -> total + width }
                     val fits = naturalTotal <= maxWidth
@@ -3291,20 +3287,14 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                     val tableWidth = widths.fold(0.dp) { total, width -> total + width }
 
                     val tableHeader: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-                        (0 until columns).forEach { c ->
-                            val header = headers.getOrElse(c) { AnnotatedString("") }
+                        headers.forEachIndexed { c, header ->
                             val sorted = sortCol == c
                             val cleanHeaderText = NexlyIcons.cleanPlainText(header.text).ifEmpty { "Column ${c + 1}" }
                             val hLabel = if (sorted) {
                                 AnnotatedString("$cleanHeaderText ${if (sortAsc) "↑" else "↓"}")
                             } else AnnotatedString(cleanHeaderText)
                             Box(
-                                modifier = Modifier
-                                    .heightIn(min = 44.dp)
-                                    .semantics {
-                                        stateDescription = if (!sorted) "Not sorted" else if (sortAsc) "Ascending" else "Descending"
-                                    }
-                                    .clickable(role = Role.Button, onClickLabel = "Sort by $cleanHeaderText") {
+                                modifier = Modifier.clickable {
                                     if (sortCol == c) sortAsc = !sortAsc else {
                                         sortCol = c
                                         sortAsc = true
@@ -3329,7 +3319,7 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(colors.accentSoft),
+                                    .background(Color(0xFFEDE6FF)),
                                 content = tableHeader
                             )
                             Box(
@@ -3367,7 +3357,7 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                     } else {
                         Column(Modifier.horizontalScroll(rememberScrollState())) {
                             Row(
-                                modifier = Modifier.background(colors.accentSoft),
+                                modifier = Modifier.background(Color(0xFFEDE6FF)),
                                 content = tableHeader
                             )
                             Box(
@@ -3406,46 +3396,85 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                 if (sortedRows.size >= 4) {
                     val startRow = safePage * effectivePageSize + 1
                     val endRow = minOf(sortedRows.size, (safePage + 1) * effectivePageSize)
-                    Column(
-                        modifier = Modifier.fillMaxWidth().background(colors.raisedSurface)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFF6F2FF))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            GsIconButton(GsIcons.ChevronLeft, "Previous page", { page = safePage - 1 },
-                                enabled = safePage > 0)
-                            Text("Page ${safePage + 1} of $totalPages", color = colors.textPrimary,
-                                fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                            GsIconButton(GsIcons.ChevronRight, "Next page", { page = safePage + 1 },
-                                enabled = safePage < totalPages - 1)
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("$startRow–$endRow of ${sortedRows.size}", color = colors.textSecondary,
-                                fontSize = 12.sp, modifier = Modifier.padding(vertical = 14.dp))
-                            Box(Modifier.heightIn(min = 44.dp).kineticPress()
-                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(10.dp))
-                                .clickable(role = Role.Button, onClickLabel = "Change rows per page") {
-                                    pageSize = when (pageSize) { 3 -> 5; 5 -> 10; 10 -> -1; else -> 3 }
-                                    page = 0
-                                }.padding(horizontal = 10.dp, vertical = 8.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text("Show: ${if (pageSize == -1) "All" else pageSize.toString()}",
-                                    color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            if (totalPages > 1) {
-                                for (target in listOf(0, totalPages - 1).distinct().filter { it != safePage }) {
-                                    Box(Modifier.heightIn(min = 44.dp).kineticPress()
-                                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(10.dp))
-                                        .clickable(role = Role.Button, onClickLabel = if (target == 0) "First page" else "Last page") {
-                                            page = target
-                                        }.padding(horizontal = 10.dp, vertical = 8.dp),
-                                        contentAlignment = Alignment.Center) {
-                                        Text(if (target == 0) "First" else "Last", fontSize = 12.sp, color = colors.textPrimary)
-                                    }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "‹",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(enabled = safePage > 0) { page = (safePage - 1).coerceAtLeast(0) }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                            (0 until totalPages).forEach { p ->
+                                val active = p == safePage
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(if (active) Color(0xFF6C4CF6) else Color.Transparent)
+                                        .clickable { page = p },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = (p + 1).toString(),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
+                            Text(
+                                text = "›",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(enabled = safePage < totalPages - 1) { page = (safePage + 1).coerceAtMost(totalPages - 1) }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                            Text(
+                                text = "$startRow–$endRow of ${sortedRows.size}",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color.White.copy(alpha = 0.85f))
+                                .border(1.dp, outline.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
+                                .clickable {
+                                    pageSize = when (pageSize) {
+                                        3 -> 5
+                                        5 -> 10
+                                        10 -> -1
+                                        else -> 3
+                                    }
+                                    page = 0
+                                }
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "Show: ${if (pageSize == -1) "All" else pageSize.toString()} ▾",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 }
@@ -3489,14 +3518,12 @@ private fun androidx.compose.foundation.layout.RowScope.TableCell(
         val stripped = raw.replace(Regex("^[↑↓↗↘\\s]+"), "")
         AnnotatedString("${if (isNegTrend) "↓" else "↑"} $stripped")
     } else text
-    val colors = GsTheme.colors
     val cellColor = when {
-        SettingsStore.highContrast -> colors.textPrimary
-        emphasize -> colors.textPrimary
-        isTrend && isNegTrend -> colors.error
-        isTrend -> colors.textPrimary
-        isPrimaryNameCol && !raw.all { it.isDigit() } -> colors.textPrimary
-        else -> colors.textSecondary
+        emphasize -> Color(0xFF221A47)
+        isTrend && isNegTrend -> Color(0xFFE04F5F)
+        isTrend -> Color(0xFF129A5A)
+        isPrimaryNameCol && !raw.all { it.isDigit() } -> Color(0xFF221A47)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val entityBadge = if (!emphasize && isPrimaryNameCol) markdownEntityBadgeForCell(raw) else null
     if (entityBadge != null) {
@@ -3510,8 +3537,8 @@ private fun androidx.compose.foundation.layout.RowScope.TableCell(
             NexlyGlassGlyphTile(
                 name = entityBadge.first,
                 toneName = entityBadge.second,
-                size = 24.dp,
-                glyphSize = 14.dp
+                size = 20.dp,
+                glyphSize = 11.dp
             )
             Text(
                 text = AnnotatedString(NexlyIcons.cleanPlainText(raw)),
@@ -3612,69 +3639,33 @@ internal val imageCache = object : android.util.LruCache<String, ImageBitmap>(24
  *  are 4000px+; decoding one into RGB_565 costs ~24 MB for a 360dp slot. */
 private const val IMAGE_MAX_EDGE = 1080
 
-private const val IMAGE_MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024
-
 internal suspend fun fetchBitmap(url: String): ImageBitmap? {
     imageCache.get(url)?.let { return it }
     return withContext(Dispatchers.IO) {
-        try {
-            var target = widgetWebUrl(url)?.takeIf { it.startsWith("https://", ignoreCase = true) }
-                ?: return@withContext null
-            var bytes: ByteArray? = null
-            repeat(5) {
-                if (bytes != null) return@repeat
-                currentCoroutineContext().ensureActive()
-                val connection = URL(target).openConnection() as? HttpsURLConnection ?: return@withContext null
-                try {
-                    connection.connectTimeout = 8_000
-                    connection.readTimeout = 8_000
-                    connection.instanceFollowRedirects = false
-                    val status = connection.responseCode
-                    if (status in 300..399) {
-                        val location = connection.getHeaderField("Location") ?: return@withContext null
-                        val next = URL(URL(target), location).toExternalForm()
-                        target = widgetWebUrl(next)?.takeIf { it.startsWith("https://", ignoreCase = true) }
-                            ?: return@withContext null
-                    } else {
-                        if (status !in 200..299 || connection.contentLengthLong > IMAGE_MAX_DOWNLOAD_BYTES)
-                            return@withContext null
-                        bytes = connection.inputStream.use { input ->
-                            val out = java.io.ByteArrayOutputStream()
-                            val buffer = ByteArray(16 * 1024)
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                if (out.size() + count > IMAGE_MAX_DOWNLOAD_BYTES) return@withContext null
-                                out.write(buffer, 0, count)
-                            }
-                            out.toByteArray()
-                        }
-                    }
-                } finally {
-                    connection.disconnect()
-                }
-            }
-            val payload = bytes ?: return@withContext null
+        runCatching {
+            val connection = URL(url).openConnection() as HttpsURLConnection
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 8_000
+            connection.instanceFollowRedirects = true
+            // One read of the stream, two decodes from the bytes: bounds first so
+            // inSampleSize is chosen before any pixels are allocated. The old
+            // single-pass decodeStream could not do this — a stream cannot be
+            // rewound — and always allocated the full bitmap.
+            val bytes = connection.inputStream.use { it.readBytes() }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(payload, 0, payload.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-            // Bound the LONGEST edge, including panoramas and tall screenshots.
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight).toLong() > IMAGE_MAX_EDGE.toLong() * sample) {
+            while (bounds.outWidth / (sample * 2) >= IMAGE_MAX_EDGE &&
+                bounds.outHeight / (sample * 2) >= IMAGE_MAX_EDGE
+            ) {
                 sample *= 2
             }
-            currentCoroutineContext().ensureActive()
             val options = BitmapFactory.Options().apply {
                 inSampleSize = sample
-                inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+                inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
             }
-            BitmapFactory.decodeByteArray(payload, 0, payload.size, options)?.asImageBitmap()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        }.getOrNull()?.asImageBitmap()
     }?.also { imageCache.put(url, it) }
 }
 
@@ -3687,7 +3678,6 @@ private fun ImageBlockView(block: Block.ImageBlock) {
         initialValue = imageCache.get(block.url)?.let { ImageState.Ready(it) } ?: ImageState.Loading,
         key1 = block.url
     ) {
-        value = imageCache.get(block.url)?.let { ImageState.Ready(it) } ?: ImageState.Loading
         if (!secure) {
             value = ImageState.Failed
         } else {
@@ -3695,7 +3685,7 @@ private fun ImageBlockView(block: Block.ImageBlock) {
             value = if (bitmap != null) ImageState.Ready(bitmap) else ImageState.Failed
         }
     }
-    var viewerOpen by remember(block.url) { mutableStateOf(false) }
+    var viewerOpen by remember { mutableStateOf(false) }
 
     when (val current = state) {
         is ImageState.Loading -> Surface(

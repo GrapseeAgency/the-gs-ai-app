@@ -3,7 +3,7 @@ import SwiftUI
 /**
  * THE GLASS — the iOS twin of `android/.../ui/components/GlassMaterial.kt`.
  *
- * One material, nine semantic roles, four optical cues painted in painterly
+ * One material, seven semantic roles, four optical cues painted in painterly
  * order. A screen asks for a role; it never picks an alpha. This mirrors the
  * Android contract exactly so a surface reads identically on both platforms
  * (mandate b10), and the platform's real translucency is used only where it does
@@ -78,12 +78,7 @@ enum GsGlassRole {
      * cannot be told that — the role says it. Android's `CardDim` is this.
      */
     case cardDim
-    /// Passive inline metadata: glass body and quiet edge, no shadow or shader.
-    case inlineLabel
     case elevated
-    /// Small standalone controls: a stronger body without the panel-sized
-    /// shadow or a separate expensive backdrop blur per tiny disc.
-    case compactControl
     case floatingControl
     case modal
     case sunken
@@ -124,9 +119,7 @@ enum GsGlassRole {
         switch self {
         case .card: return 1
         case .cardLight, .cardDim: return 0.565
-        case .inlineLabel: return 0.72
         case .elevated: return 1
-        case .compactControl: return 0.86
         case .floatingControl: return 0.565
         case .modal: return 1
         case .sunken: return 0.62
@@ -138,9 +131,7 @@ enum GsGlassRole {
         switch self {
         case .card: return 0.05
         case .cardLight, .cardDim: return 0.05
-        case .inlineLabel: return 0.06
         case .elevated: return 0.08
-        case .compactControl: return 0.10
         case .floatingControl: return 0.06
         case .modal: return 0.12
         case .sunken: return 0
@@ -153,9 +144,7 @@ enum GsGlassRole {
         case .card: return 0.55
         case .cardLight: return 1.0
         case .cardDim: return 0.20
-        case .inlineLabel: return 0.65
         case .elevated: return 0.75
-        case .compactControl: return 1.0
         case .floatingControl: return 1.0
         case .modal: return 0.8
         case .sunken: return 0.3
@@ -167,9 +156,7 @@ enum GsGlassRole {
         switch self {
         case .card: return 10
         case .cardLight, .cardDim: return 10
-        case .inlineLabel: return 0
         case .elevated: return 16
-        case .compactControl: return 5
         case .floatingControl: return 20
         case .modal: return 28
         case .sunken: return 0
@@ -196,7 +183,7 @@ enum GsGlassRole {
     var material: Material? {
         switch self {
         case .card, .elevated: return .regularMaterial
-        case .cardLight, .cardDim, .floatingControl, .compactControl, .inlineLabel: return nil
+        case .cardLight, .cardDim, .floatingControl: return nil
         case .modal: return .thickMaterial
         case .sunken: return .ultraThinMaterial
         }
@@ -239,7 +226,6 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
     let drawsRim: Bool
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     init(role: GsGlassRole, shape: S, metalEdge: Bool? = nil,
          drawsBody: Bool = true, drawsRim: Bool = true) {
@@ -250,11 +236,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
         self.drawsRim = drawsRim
     }
 
-    private var argentEnabled: Bool { metalEdge ?? (role != .modal && role != .elevated && role != .inlineLabel) }
+    private var argentEnabled: Bool { metalEdge ?? (role != .modal && role != .elevated) }
     private var overlayRim: Bool { role == .modal && metalEdge == true }
-    private var opaqueSurface: Bool {
-        settings.highContrast || contrast == .increased || reduceTransparency
-    }
 
     func body(content: Content) -> some View {
         content
@@ -270,19 +253,18 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
             // card's height, and only the drawn card knows its height.
             .overlay {
                 GeometryReader { geometry in
-                    if drawsRim && (!argentEnabled || opaqueSurface || settings.highContrast || contrast == .increased || !gsArgentComponentSize(geometry.size, overlayPanel: overlayRim)) {
+                    if drawsRim && (!argentEnabled || settings.highContrast || contrast == .increased || !gsArgentComponentSize(geometry.size, overlayPanel: overlayRim)) {
                         rim(in: geometry.size)
                     }
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled && !opaqueSurface,
-                                  overlayPanel: overlayRim, compact: role == .compactControl)
+            .gsArgentComponentRim(shape, enabled: drawsRim && argentEnabled, overlayPanel: overlayRim)
             // Cue: warm, non-grey shadow — this is depth, not darkness. Cast
             // from outside the glass rather than through it; see `castShadow`.
             .background {
-                if drawsBody && role.elevation > 0 && !opaqueSurface {
+                if drawsBody && role.elevation > 0 {
                     castShadow
                 }
             }
@@ -324,11 +306,7 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
     }
 
     /// Material + interior luminance fall + top airlight, all clipped to shape.
-    @ViewBuilder
     private var glassShape: some View {
-        if opaqueSurface {
-            shape.fill(Aero.raisedSurface)
-        } else {
         shape
             .fill(baseStyle)
             .overlay(
@@ -358,7 +336,6 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
                     )
                 )
             )
-        }
     }
 
     /// 3. The lit rim — vertical with a lean, both ends brighter than the fill.
@@ -375,8 +352,8 @@ private struct GsGlassModifier<S: InsettableShape>: ViewModifier {
             .strokeBorder(
                 LinearGradient(
                     colors: [
-                        opaqueSurface ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit),
-                        opaqueSurface ? Aero.text.opacity(0.85) : Aero.elevatedSurface.opacity(lit * gsRimFall)
+                        Aero.elevatedSurface.opacity(lit),
+                        Aero.elevatedSurface.opacity(lit * gsRimFall)
                     ],
                     startPoint: UnitPoint(x: 0.5 - lean, y: 0),
                     endPoint: UnitPoint(x: 0.5 + lean, y: 1)

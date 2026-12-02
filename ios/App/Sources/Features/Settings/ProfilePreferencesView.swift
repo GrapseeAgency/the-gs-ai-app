@@ -102,41 +102,45 @@ struct ProfilePreferencesView: View {
             Button { showIdentityEditor = true } label: {
             HStack(alignment: .center, spacing: 11) {
                 ZStack(alignment: .bottomTrailing) {
-                    Color.clear.frame(width: 52, height: 52)
-                    .gsCapsuleGlass(.compactControl)
+                    Circle()
+                        .fill(Aero.raisedSurface)
+                        .frame(width: 52, height: 52)
+                        .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 2))
                     Text(initials)
-                        .font(Aero.specFont(17, .semibold, relativeTo: .headline))
+                        .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
-                    NexlyGlyph(name: "pencil", size: 16, color: Aero.text)
-                    .frame(width: 26, height: 26)
-                    .gsCapsuleGlass(.compactControl)
+                    Circle()
+                        .fill(Aero.raisedSurface)
+                        .frame(width: 18, height: 18)
+                        .overlay(NexlyGlyph(name: "pencil", size: 10, color: Aero.textSecondary))
+                        .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1))
                         .offset(x: 3, y: 3)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(account.displayName.isEmpty ? "Your account" : account.displayName)
                         .font(Aero.bodyMedium().weight(.semibold))
                         .foregroundStyle(Aero.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                     Text(account.email.isEmpty ? "Add your Grapsee Mail address" : account.email)
                         .font(Aero.caption())
-                        .foregroundStyle(Aero.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Aero.textTertiary)
+                        .lineLimit(1)
                     Text(PlanStore.shared.planName)
-                        .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
-                        .foregroundStyle(Aero.text)
+                        .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                        .foregroundStyle(Color(red: 0.541, green: 0.290, blue: 0.122))
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3)
-                        .gsCapsuleGlass(.inlineLabel)
+                        .background(Capsule().fill(Color(red: 0.961, green: 0.812, blue: 0.710).opacity(0.55)))
                         .padding(.top, 3)
                 }
                 Spacer(minLength: 6)
-                NexlyGlyph(name: "chevron-right", size: 19, color: Aero.textSecondary)
+                NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
             .contentShape(Rectangle())
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel("Edit your details")
         }
     }
@@ -200,7 +204,7 @@ struct ProfilePreferencesView: View {
                 Text(shown)
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
             }
             Spacer(minLength: 8)
             if trailingChevron {
@@ -240,41 +244,24 @@ private struct IdentityEditSheet: View {
     }
 
     var body: some View {
-        ScrollView {
         VStack(alignment: .leading, spacing: Aero.Spacing.m) {
             Text("Your details")
                 .font(Aero.headline())
                 .foregroundStyle(Aero.text)
             TextField("Your name", text: $name)
-                .textFieldStyle(.plain)
-                .foregroundStyle(Aero.text)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 48)
-                .gsGlass(.sunken, corner: 12)
+                .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
             TextField("you@grapsee.com", text: $email)
-                .textFieldStyle(.plain)
-                .foregroundStyle(Aero.text)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 48)
-                .gsGlass(.sunken, corner: 12)
+                .textFieldStyle(.roundedBorder)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             TextField("YYYY-MM-DD", text: $dob)
-                .textFieldStyle(.plain)
-                .foregroundStyle(Aero.text)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 48)
-                .gsGlass(.sunken, corner: 12)
+                .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
                 .accessibilityLabel("Date of birth")
             TextField("City, country", text: $place)
-                .textFieldStyle(.plain)
-                .foregroundStyle(Aero.text)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 48)
-                .gsGlass(.sunken, corner: 12)
+                .textFieldStyle(.roundedBorder)
                 .autocorrectionDisabled()
                 .accessibilityLabel("Location")
             if emailInvalid {
@@ -287,32 +274,22 @@ private struct IdentityEditSheet: View {
                 .foregroundStyle(Aero.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button { dismiss() } label: {
-                    Text("Cancel").font(Aero.button()).foregroundStyle(Aero.text)
-                        .padding(.horizontal, 18).frame(minHeight: 48)
-                        .gsCapsuleGlass(.compactControl)
-                }
-                .buttonStyle(KineticPressStyle())
+                Button("Cancel") { dismiss() }
+                    .foregroundStyle(Aero.textMuted)
                 Spacer()
-                Button {
+                Button("Save") {
                     account.setDisplayName(name.trimmingCharacters(in: .whitespacesAndNewlines))
                     account.setEmail(email.trimmingCharacters(in: .whitespacesAndNewlines))
                     account.setDateOfBirth(dob.trimmingCharacters(in: .whitespacesAndNewlines))
                     account.setLocation(place.trimmingCharacters(in: .whitespacesAndNewlines))
                     dismiss()
-                } label: {
-                    Text("Save").font(Aero.button()).foregroundStyle(Aero.text)
-                        .padding(.horizontal, 22).frame(minHeight: 48)
-                        .gsCapsuleGlass(.compactControl)
                 }
-                .buttonStyle(KineticPressStyle())
+                .font(Aero.button())
                 .disabled(emailInvalid)
-                .opacity(emailInvalid ? 0.5 : 1)
             }
+            Spacer()
         }
         .padding(Aero.Spacing.l)
-        }
-        .scrollDismissesKeyboard(.interactively)
         .gsPresentedSheetGlass()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)

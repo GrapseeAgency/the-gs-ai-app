@@ -535,7 +535,6 @@ struct MermaidBlockView: View {
     var streaming: Bool = false
     @State private var viewerOpen = false
     @State private var copied = false
-    @State private var inlineWidth: CGFloat = 320
 
     var body: some View {
         mermaidBody
@@ -578,8 +577,8 @@ struct MermaidBlockView: View {
                 Text(title)
                     .font(Aero.label())
                     .foregroundStyle(Aero.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
+                    .lineLimit(1)
+                Spacer()
                 Button {
                     UIPasteboard.general.string = source
                     GSHaptics.success()
@@ -590,8 +589,6 @@ struct MermaidBlockView: View {
                 } label: {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
                         .foregroundStyle(copied ? Aero.accent : Aero.textMuted)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
                 }
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel(copied ? "Copied" : "Copy diagram source")
@@ -601,11 +598,8 @@ struct MermaidBlockView: View {
             // Tap opens the viewer — the conversation's vertical scroll stays
             // dominant; no continuous gesture lives on the inline card.
             content()
-                .frame(height: min(340, max(160, inlineWidth * 0.85)))
+                .frame(maxHeight: 340)
                 .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                    if width.isFinite && width > 0 { inlineWidth = width }
-                }
                 .contentShape(Rectangle())
                 .onTapGesture { viewerOpen = true }
                 .padding(.bottom, 8)
@@ -897,65 +891,52 @@ private struct MermaidViewerView<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
     @State private var scale: CGFloat = 1
     @State private var offset: CGSize = .zero
-    @GestureState private var magnification: CGFloat = 1
-    @GestureState private var translation: CGSize = .zero
-
-    private func clamped(_ value: CGSize, scale: CGFloat, size: CGSize) -> CGSize {
-        let dx = max(0, size.width * (scale - 1) / 2)
-        let dy = max(0, size.height * (scale - 1) / 2)
-        return CGSize(width: min(dx, max(-dx, value.width)), height: min(dy, max(-dy, value.height)))
-    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
+        ZStack(alignment: .top) {
+            Aero.background.ignoresSafeArea()
+            content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scaleEffect(scale)
+                .offset(offset)
+                .gesture(
+                    MagnificationGesture()
+                        .onChanged { value in
+                            scale = min(max(scale * value, 1), 6)
+                        }
+                )
+                .simultaneousGesture(
+                    DragGesture()
+                        .onChanged { value in
+                            offset = CGSize(width: offset.width + value.translation.width * 0.35,
+                                            height: offset.height + value.translation.height * 0.35)
+                        }
+                )
+                .onTapGesture(count: 2) {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        scale = 1
+                        offset = .zero
+                    }
+                }
+            HStack {
                 Text(title)
                     .font(Aero.label())
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(description)
-                Spacer(minLength: 0)
-                Button { dismiss() } label: {
+                Spacer()
+                Button {
+                    dismiss()
+                } label: {
                     Text("Close")
                         .font(Aero.responsive(15, relativeTo: .subheadline))
                         .foregroundStyle(Aero.text)
                         .padding(.horizontal, 14)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: 40)
                         .gsCapsuleGlass(.floatingControl)
                 }
                 .buttonStyle(KineticPressStyle())
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-            GeometryReader { geo in
-                let zoom = min(max(scale * magnification, 1), 6)
-                let pan = clamped(CGSize(width: offset.width + translation.width,
-                                          height: offset.height + translation.height), scale: zoom, size: geo.size)
-                content()
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .scaleEffect(zoom)
-                    .offset(pan)
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .contentShape(Rectangle())
-                    .clipped()
-                    .gesture(MagnificationGesture()
-                        .updating($magnification) { value, state, _ in state = value }
-                        .onEnded { value in
-                            scale = min(max(scale * value, 1), 6)
-                            offset = clamped(offset, scale: scale, size: geo.size)
-                        })
-                    .simultaneousGesture(DragGesture()
-                        .updating($translation) { value, state, _ in state = value.translation }
-                        .onEnded { value in
-                            offset = clamped(CGSize(width: offset.width + value.translation.width,
-                                height: offset.height + value.translation.height), scale: scale, size: geo.size)
-                        })
-                    .onTapGesture(count: 2) {
-                        withAnimation(.easeOut(duration: 0.2)) { scale = 1; offset = .zero }
-                    }
-                    .onChange(of: geo.size) { _, size in offset = clamped(offset, scale: scale, size: size) }
-            }
+            .padding(16)
         }
-        .background(Aero.background.ignoresSafeArea())
     }
 }

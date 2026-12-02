@@ -38,12 +38,6 @@ enum GsModel: String, CaseIterable, Identifiable {
 /// make a client-side keyword guess or claim to force a provider model.
 enum ModelRouter {
 
-    /// Legacy settings named the same tier Low and Light. Both pages must
-    /// display the current preference without rewriting it on appearance.
-    static func matchesEffort(_ stored: String, _ tile: String) -> Bool {
-        stored == tile || (["low", "light"].contains(stored) && ["low", "light"].contains(tile))
-    }
-
     static func mode(for effort: String) -> String {
         switch effort {
         case "minimal", "low", "light": return "flash"

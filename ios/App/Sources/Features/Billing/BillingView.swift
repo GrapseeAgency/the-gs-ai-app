@@ -28,12 +28,9 @@ struct BillingView: View {
         ZStack {
             Aero.background.ignoresSafeArea()
 
-            GeometryReader { viewport in
-            let compact = viewport.size.height < 440
             VStack(alignment: .leading, spacing: Aero.Spacing.l) {
-                if !compact { header }
+                header
                 ScrollView {
-                    if compact { header }
                     VStack(alignment: .leading, spacing: 14) {
                         planCard
                         factsCard
@@ -61,9 +58,6 @@ struct BillingView: View {
                 }
             }
             .padding(.horizontal, Aero.Spacing.m)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
         }
     }
 
@@ -83,11 +77,10 @@ struct BillingView: View {
                 }
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                    .frame(width: 34, height: 34)
+                    .gsGlass(.floatingControl, corner: 17)
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Close")
@@ -104,7 +97,7 @@ struct BillingView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 7) {
                         Text(plan.planName)
-                            .font(Aero.specFont(14, .semibold, relativeTo: .headline))
+                            .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .headline))
                             .foregroundStyle(Aero.text)
                         if plan.isActive {
                             GsTagPill(text: "Active", tone: GsWellTone.mint.ink)
@@ -113,7 +106,7 @@ struct BillingView: View {
                         }
                     }
                     Text("One plan, \(plan.priceLabel). No payment is taken in this build: there is no card, no invoice and no purchase path.")
-                        .font(Aero.specFont(10, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -149,24 +142,17 @@ struct BillingView: View {
     }
 
     private func factRow(_ label: String, _ value: String) -> some View {
-        let labelText = Text(label)
-            .font(Aero.specFont(12, .regular, relativeTo: .caption))
-            .foregroundStyle(Aero.textSecondary)
-        let valueText = Text(value)
-            .font(Aero.specFont(12, .medium, relativeTo: .caption))
-            .foregroundStyle(Aero.text)
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 10) {
-                labelText.frame(minWidth: 120, alignment: .leading)
-                valueText
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            VStack(alignment: .leading, spacing: 4) {
-                labelText
-                valueText.fixedSize(horizontal: false, vertical: true)
-            }
+        HStack(alignment: .top, spacing: 10) {
+            Text(label)
+                .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+                .foregroundStyle(Aero.textSecondary)
+                .frame(width: 120, alignment: .leading)
+            Text(value)
+                .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+                .foregroundStyle(Aero.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 9)
     }
 

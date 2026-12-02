@@ -39,14 +39,6 @@ struct AeroDrawer: View {
 
     @State private var recents: [DrawerRecent] = []
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = SettingsStore.shared
-
-    private var opaquePanel: Bool { settings.highContrast || contrast == .increased || reduceTransparency }
-    private var labelInk: Color { opaquePanel ? Aero.text : (scheme == .dark ? Aero.textSecondary : DrawerMetrics.labelInk) }
-    private var timestampInk: Color { opaquePanel ? Aero.text : (scheme == .dark ? Aero.textSecondary : DrawerMetrics.timestampInk) }
 
     @ObservedObject private var store = ConversationStore.shared
     /// The drawer header shows the REAL stored identity — it re-renders the
@@ -72,7 +64,9 @@ struct AeroDrawer: View {
     /// Panel geometry: bounded width, leading-anchored — the panel must never
     /// span the full screen; the scrim beyond it stays tappable and
     /// VoiceOver-reachable.
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var panelWidth: CGFloat {
+        DrawerMetrics.panelWidth(in: UIScreen.main.bounds.width)
+    }
 
     /// The panel's surface. Measured on the sheet: body 239.5 L, a lit leading
     /// edge, and NO structure from the page behind it (HF p90 1.0 L) — so this
@@ -97,17 +91,14 @@ struct AeroDrawer: View {
             // Opaque ground: the panel must never show Home's bento cards
             // through it, which is the structure DR3's HF ceiling forbids.
             Aero.navSurface
-            if !opaquePanel { DrawerPanelSurface(dark: scheme == .dark) }
+            DrawerPanelSurface(dark: scheme == .dark)
         }
     }
 
     var body: some View {
-        GeometryReader { viewport in
-            let width = DrawerMetrics.panelWidth(in: viewport.size.width)
-            ZStack(alignment: .leading) {
-                scrimLayer
-                panelLayer(width: width, compactHeight: viewport.size.height < 400 || dynamicTypeSize.isAccessibilitySize)
-            }
+        ZStack(alignment: .leading) {
+            scrimLayer
+            panelLayer
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Navigation menu")
@@ -140,36 +131,29 @@ struct AeroDrawer: View {
     private var scrimLayer: some View {
         DrawerMetrics.scrim
             .ignoresSafeArea()
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onClose)
-            .accessibilityLabel("Close navigation menu")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onClose() }
     }
 
-    private func panelLayer(width: CGFloat, compactHeight: Bool) -> some View {
+    private var panelLayer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !compactHeight { brandHeader }
+            brandHeader
             ScrollView(showsIndicators: false) {
-                if compactHeight { brandHeader }
                 panelList
-                if compactHeight { footer }
             }
             .frame(maxHeight: .infinity)
-            if !compactHeight { footer }
+            footer
         }
-        .frame(width: width, alignment: .top)
+        .frame(width: panelWidth, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(panelSurface)
         .overlay(alignment: .leading) {
-            if !opaquePanel { leadingRim }
+            leadingRim
         }
         .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: DrawerMetrics.cornerRadius))
         .gsArgentComponentRim(UnevenRoundedRectangle(bottomTrailingRadius: DrawerMetrics.cornerRadius),
                               overlayPanel: true)
         .offset(x: entryOffset + closeOffset)
-        .gesture(closeDragGesture(width: width))
-        .transition(reduceMotion || settings.animationReduced ? .identity : .move(edge: .leading).combined(with: .opacity))
+        .gesture(closeDragGesture)
+        .transition(.move(edge: .leading).combined(with: .opacity))
         .onAppear {
             // A stale tracked offset must never survive a fresh presentation.
             closeOffset = 0
@@ -220,7 +204,7 @@ struct AeroDrawer: View {
             if recents.isEmpty {
                 Text("No conversations yet.")
                     .font(Aero.specFont(DrawerMetrics.timestamp))
-                    .foregroundColor(timestampInk)
+                    .foregroundColor(DrawerMetrics.timestampInk)
                     .padding(.leading, DrawerMetrics.contentInset)
                     .padding(.vertical, 8)
             } else {
@@ -250,7 +234,7 @@ struct AeroDrawer: View {
                     .foregroundColor(Aero.text)
                 Text("AI Companion")
                     .font(Aero.specFont(DrawerMetrics.subtitle))
-                    .foregroundColor(labelInk)
+                    .foregroundColor(DrawerMetrics.labelInk)
             }
             Spacer(minLength: 0)
             Button {
@@ -258,12 +242,12 @@ struct AeroDrawer: View {
                 onClose()
             } label: {
                 GsIconView(GsIcons.x, size: DrawerMetrics.closeGlyph, color: Aero.text)
-                    .frame(width: DrawerMetrics.closeHit,
-                           height: DrawerMetrics.closeHit)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                    .frame(width: DrawerMetrics.closeHit + 10,
+                           height: DrawerMetrics.closeHit + 10)
+                    .gsCapsuleGlass(.floatingControl)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel("Close menu")
         }
         .padding(.leading, DrawerMetrics.contentInset + 4)
@@ -281,19 +265,21 @@ struct AeroDrawer: View {
             onRoute(.chatSearch)
         } label: {
             HStack(spacing: 10) {
-                GsIconView(GsIcons.search, size: DrawerMetrics.searchGlyph, color: labelInk)
+                GsIconView(GsIcons.search, size: DrawerMetrics.searchGlyph, color: DrawerMetrics.labelInk)
                 Text("Search chats")
                     .font(Aero.specFont(DrawerMetrics.searchText))
-                    .foregroundColor(labelInk)
+                    .foregroundColor(DrawerMetrics.labelInk)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: max(44, DrawerMetrics.searchHeight))
-            .gsCapsuleGlass(.compactControl)
+            .frame(minHeight: DrawerMetrics.searchHeight)
+            .background(Capsule().fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.55)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(scheme == .dark ? 0.14 : 0.65),
+                                            lineWidth: 1))
             .padding(.horizontal, DrawerMetrics.contentInset)
             .contentShape(Rectangle())
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("Search chats")
         .padding(.top, 18)
     }
@@ -325,7 +311,7 @@ struct AeroDrawer: View {
             .background(
                 RoundedRectangle(cornerRadius: DrawerMetrics.heroRadius)
                     .fill(LinearGradient(
-                        colors: opaquePanel ? [Aero.raisedSurface, Aero.raisedSurface] : scheme == .dark
+                        colors: scheme == .dark
                             ? [DrawerMetrics.heroLeft.opacity(0.30),
                                DrawerMetrics.heroRight.opacity(0.12)]
                             : [DrawerMetrics.heroLeft, DrawerMetrics.heroRight],
@@ -338,7 +324,7 @@ struct AeroDrawer: View {
             // tapped the centre of Explore and only closed the drawer).
             .contentShape(Rectangle())
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("New chat")
         .padding(.top, DrawerMetrics.pillToHero)
     }
@@ -347,7 +333,7 @@ struct AeroDrawer: View {
         Text(text)
             .font(DrawerMetrics.sectionLabelStyle())
             .tracking(DrawerMetrics.sectionLabel * DrawerMetrics.sectionTracking)
-            .foregroundColor(labelInk)
+            .foregroundColor(DrawerMetrics.labelInk)
             .padding(.leading, DrawerMetrics.contentInset)
             .padding(.top, 16)
             .padding(.bottom, 8)
@@ -385,7 +371,7 @@ struct AeroDrawer: View {
             .padding(.horizontal, 0)
             .contentShape(Rectangle())
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel(destination.label)
         .accessibilityAddTraits(activeRoute == destination.route ? .isSelected : [])
     }
@@ -401,25 +387,20 @@ struct AeroDrawer: View {
                     Text(recent.title)
                         .font(Aero.specFont(DrawerMetrics.chatTitle, .semibold))
                         .foregroundColor(Aero.text)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .lineLimit(1)
                     Text(recent.timestamp)
                         .font(Aero.specFont(DrawerMetrics.timestamp))
-                         .foregroundColor(timestampInk)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        .foregroundColor(DrawerMetrics.timestampInk)
+                        .lineLimit(1)
                 }
-                .layoutPriority(1)
                 Spacer(minLength: 0)
                 chevron
             }
             .padding(.leading, DrawerMetrics.contentInset)
             .padding(.trailing, DrawerMetrics.chevronInset)
             .frame(minHeight: DrawerMetrics.recentPitch)
-            .background(RoundedRectangle(cornerRadius: 14)
-                .fill(activeRoute == .chat(recent.id) ? Aero.accent.opacity(0.12) : Color.clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(KineticPressStyle())
-        .accessibilityAddTraits(activeRoute == .chat(recent.id) ? .isSelected : [])
         .accessibilityLabel("\(recent.title), \(recent.timestamp)")
         // The rebuild dropped the old drawer's per-row actions, which left Android
         // able to pin/rename/archive/delete from the drawer and iOS unable to —
@@ -448,7 +429,6 @@ struct AeroDrawer: View {
             Button {
                 GSHaptics.success()
                 store.setArchived(id: recent.id, true)
-                recents.removeAll { $0.id == recent.id }
                 sync(recent.id, archived: true)
             } label: {
                 GsMenuLabel("Archive", icon: GsIcons.archive)
@@ -468,13 +448,19 @@ struct AeroDrawer: View {
     /// the iOS target shipped 12,000 lines of icon data and drew none of it, so
     /// the two apps had two icon languages.
     private func disc(_ icon: GsIconPaths) -> some View {
-        GsIconView(icon, size: DrawerMetrics.discGlyph, color: Aero.textSecondary)
-            .frame(width: DrawerMetrics.disc, height: DrawerMetrics.disc)
-            .gsCapsuleGlass(.cardLight)
+        ZStack {
+            Circle()
+                .fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.62))
+                .overlay(Circle().strokeBorder(
+                    Color.white.opacity(scheme == .dark ? 0.16 : 0.75), lineWidth: 1))
+                .frame(width: DrawerMetrics.disc, height: DrawerMetrics.disc)
+            GsIconView(icon, size: DrawerMetrics.discGlyph,
+                       color: Aero.text.opacity(0.75))
+        }
     }
 
     private var chevron: some View {
-        GsIconView(GsIcons.chevronRight, size: DrawerMetrics.chevron, color: labelInk)
+        GsIconView(GsIcons.chevronRight, size: DrawerMetrics.chevron, color: DrawerMetrics.labelInk)
     }
 
     /// Reads the store once per presentation and keeps the result in `@State`.
@@ -532,15 +518,14 @@ struct AeroDrawer: View {
                         Text(fixtureIdentity.name)
                             .font(Aero.specFont(DrawerMetrics.footerName, .semibold))
                             .foregroundColor(Aero.text)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                            .lineLimit(1)
                         Text(fixtureIdentity.workspace)
                             .font(Aero.specFont(DrawerMetrics.footerSub))
-                            .foregroundColor(timestampInk)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                            .foregroundColor(DrawerMetrics.timestampInk)
+                            .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
-                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -550,12 +535,15 @@ struct AeroDrawer: View {
                 GSHaptics.tap()
                 onRoute(.settings)
             } label: {
-                GsIconView(GsIcons.settings, size: DrawerMetrics.gearGlyph, color: Aero.textSecondary)
-                    .frame(width: DrawerMetrics.gear, height: DrawerMetrics.gear)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                ZStack {
+                    Circle().fill(Color.white.opacity(scheme == .dark ? 0.10 : 0.62))
+                        .overlay(Circle().strokeBorder(
+                            Color.white.opacity(scheme == .dark ? 0.16 : 0.75), lineWidth: 1))
+                        .frame(width: DrawerMetrics.gear, height: DrawerMetrics.gear)
+                    GsIconView(GsIcons.settings, size: DrawerMetrics.gearGlyph, color: Aero.text.opacity(0.8))
+                }
             }
-            .buttonStyle(KineticPressStyle())
+            .buttonStyle(.plain)
             .accessibilityLabel("Settings")
         }
         .padding(.horizontal, DrawerMetrics.contentInset)
@@ -584,9 +572,9 @@ struct AeroDrawer: View {
 
     /// Leftward tracking is clamped at one screen; a rightward pull against
     /// the resting edge rubber-bands (damped to 12%).
-    private static func trackedOffset(_ raw: CGFloat, width: CGFloat) -> CGFloat {
+    private static func trackedOffset(_ raw: CGFloat) -> CGFloat {
         if raw < 0 {
-            return max(raw, -width)
+            return max(raw, -UIScreen.main.bounds.width)
         }
         return raw * 0.12
     }
@@ -595,11 +583,10 @@ struct AeroDrawer: View {
     /// committed drags and leftward flings dismiss, everything else springs
     /// back. `predictedEndTranslation` is SwiftUI's built-in velocity signal
     /// (DragGesture.Value exposes no raw velocity).
-    private func closeDragGesture(width: CGFloat) -> some Gesture {
+    private var closeDragGesture: some Gesture {
         DragGesture(minimumDistance: 20)
             .onChanged { value in
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                closeOffset = Self.trackedOffset(value.translation.width, width: width)
+                closeOffset = Self.trackedOffset(value.translation.width)
             }
             .onEnded { value in
                 let raw = value.translation.width
@@ -816,7 +803,7 @@ private struct DrawerPanelSurface: View {
             //    the panel carried before this pass, in the same place and the
             //    same alpha, so the peach at the header does not move.
             ctx.fill(field, with: .linearGradient(
-                Gradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(dark ? 0.035 : 0.16),
+                Gradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.16),
                                   .clear]),
                 startPoint: .zero,
                 endPoint: CGPoint(x: w * 0.5, y: h * 0.5)))

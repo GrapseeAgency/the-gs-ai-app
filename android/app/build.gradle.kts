@@ -315,8 +315,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
-    // Stable WindowManager generation matching the 2024 Compose BOM.
-    implementation("androidx.window:window:1.3.0")
 
     // PHASE 8.2 (Task 8.2-a): source-tile favicon attempt. Coil's
     // SubcomposeAsyncImage fetches icons.duckduckgo.com/ip3/<domain>.ico

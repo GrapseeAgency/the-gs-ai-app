@@ -32,7 +32,6 @@ import com.grapsee.gsai.ui.components.RefNavRow
 import com.grapsee.gsai.ui.components.RefRowDivider
 import com.grapsee.gsai.ui.components.RefSettingsPage
 import com.grapsee.gsai.ui.components.RefSheetTile
-import com.grapsee.gsai.ui.components.RefAdaptiveTiles
 import com.grapsee.gsai.ui.components.RefTagPill
 import com.grapsee.gsai.ui.components.RefWellTile
 import com.grapsee.gsai.ui.components.TileCorner
@@ -213,8 +212,7 @@ fun HelpArticleScreen(
 
         // ---- Still need a person ------------------------------------------
         RefGroupHeader("Still need help?", "A human answers this address")
-        RefAdaptiveTiles(listOf(false, true), minimum = 132.dp) { askAssistant, cell ->
-            if (!askAssistant) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RefSheetTile(
                 title = "Email support",
                 caption = "About this article",
@@ -222,7 +220,7 @@ fun HelpArticleScreen(
                 tone = GsWellTone.Peach,
                 corner = TileCorner.BottomChevron,
                 centered = true,
-                modifier = cell,
+                modifier = Modifier.weight(1f),
                 onClick = {
                     mailSupport(
                         context,
@@ -231,7 +229,6 @@ fun HelpArticleScreen(
                     )
                 },
             )
-            } else {
             RefSheetTile(
                 title = "Ask Nexly",
                 caption = "Opens a new chat",
@@ -239,10 +236,9 @@ fun HelpArticleScreen(
                 tone = GsWellTone.Blue,
                 corner = TileCorner.BottomChevron,
                 centered = true,
-                modifier = cell,
+                modifier = Modifier.weight(1f),
                 onClick = { onNavigate(GsRoutes.chat(null, article.question)) },
             )
-            }
         }
 
         Spacer(Modifier.height(12.dp))

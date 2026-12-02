@@ -21,8 +21,10 @@ struct ModelSelectionView: View {
 
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var tab = "all"
+    /// Global y of the scroll content's top edge, probed every layout pass
+    /// (see `bottomFillHeight`).
+    @State private var contentTopY: CGFloat = 0
 
     private struct Tab { let id, label, glyph: String }
     private let tabs: [Tab] = [
@@ -38,52 +40,93 @@ struct ModelSelectionView: View {
     }
 
     var body: some View {
-        GsSettingsPage(
-            title: "Model Selection",
-            subtitle: "Save a model preference and set reasoning effort.",
-            onBack: onBack,
-            backGlyph: "arrow-left",
-            fillViewport: true
-        ) {
-            VStack(spacing: 0) {
-                tabBar
-                availableHeader
-                VStack(spacing: 7) {
-                    ForEach(shown) { model in
-                        modelCard(model)
+        GeometryReader { page in
+            GsSettingsPage(
+                title: "Model Selection",
+                subtitle: "Save a model preference and set reasoning effort.",
+                onBack: onBack,
+                backGlyph: "arrow-left"
+            ) {
+                VStack(spacing: 0) {
+                    tabBar
+                    availableHeader
+                    VStack(spacing: 7) {
+                        ForEach(shown) { model in
+                            modelCard(model)
+                        }
                     }
+                    Text("The model choice is saved as a preference; the GS server currently selects the model for each request.")
+                        .font(.custom(Aero.productName(.regular), size: 8.5))
+                        .foregroundStyle(Aero.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 5)
+                    reasoningBlock
+                    Spacer(minLength: 0)
+                    continueButton
                 }
-                Text("The model choice is saved as a preference; the GS server currently selects the model for each request.")
-                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
-                    .foregroundStyle(Aero.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 5)
-                reasoningBlock
-                Spacer(minLength: 0)
-                continueButton
+                .frame(minHeight: bottomFillHeight(page), alignment: .top)
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(
+                            key: ContentTopKey.self,
+                            value: geo.frame(in: .global).minY)
+                    }
+                )
             }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .onPreferenceChange(ContentTopKey.self) { contentTopY = $0 }
+    }
+
+    // MARK: Bottom anchor
+
+    /// The reference ends with Continue just above the home indicator, but the
+    /// shared shell (`GsSettingsPage`) scrolls its content, so on a tall screen
+    /// the spare height collects as a blank band under the button. The content
+    /// VStack therefore fills at least the scroll viewport minus the shell's
+    /// own tail (the 28pt `Spacer(minLength:)` + 2pt top inset, both in
+    /// GsSettingsKit.swift), and the spacer above Continue absorbs the rest.
+    /// When the content is naturally taller — shorter screens, larger type —
+    /// the minimum is inactive and the page scrolls exactly as before. The
+    /// probe reading is only consumed while the content fits, which is also
+    /// the only state where the scroll offset is zero and the reading is exact.
+    private func bottomFillHeight(_ page: GeometryProxy) -> CGFloat {
+        guard contentTopY > 0 else { return 0 }
+        let viewport = page.frame(in: .global).maxY - (contentTopY - 2)
+        return max(0, viewport - 30)
+    }
+
+    private struct ContentTopKey: PreferenceKey {
+        static var defaultValue: CGFloat = 0
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+            value = nextValue()
         }
     }
 
     // MARK: Tabs
 
     private var tabBar: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 140 : 72), spacing: 4)], spacing: 4) {
+        HStack(spacing: 4) {
             ForEach(tabs, id: \.id) { item in
                 let active = item.id == tab
                 Button { tab = item.id } label: {
                     VStack(spacing: 2) {
-                        NexlyGlyph(name: item.glyph, size: 20,
-                                   color: active ? Aero.accentStrong : Aero.text)
-                            .frame(width: 34, height: 34)
-                            .gsCapsuleGlass(.compactControl, metalEdge: !active)
+                        NexlyGlyph(name: item.glyph, size: 15,
+                                   color: active ? Aero.refAccent : Aero.textSecondary)
+                            .frame(width: 30, height: 30)
+                            .background(
+                                Circle().fill(
+                                    active
+                                        ? Aero.refAccentSoft
+                                        : .white.opacity(scheme == .dark ? 0.12 : 0.55)
+                                )
+                            )
                         Text(item.label)
-                            .font(Aero.specFont(11, active ? .semibold : .regular, relativeTo: .caption))
+                            .font(.custom(Aero.productName(active ? .semibold : .regular), size: 8.5))
                             .foregroundStyle(active ? Aero.refAccent : Aero.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 5)
-                    .frame(minHeight: 60)
                     .background(
                         RoundedRectangle(cornerRadius: 15)
                             .fill(active ? Aero.refAccentSoft : .clear)
@@ -93,14 +136,15 @@ struct ModelSelectionView: View {
                             .strokeBorder(active ? Aero.refAccent.opacity(0.18) : .clear, lineWidth: 1)
                     )
                 }
-                .buttonStyle(KineticPressStyle())
+                .buttonStyle(.plain)
                 .accessibilityLabel(item.label)
                 .accessibilityAddTraits(active ? [.isSelected] : [])
                 .accessibilityIdentifier("model-tab-\(item.id)")
             }
         }
         .padding(4)
-        .gsGlass(.cardLight, corner: 18)
+        .background(RoundedRectangle(cornerRadius: 18).fill(.white.opacity(scheme == .dark ? 0.10 : 0.42)))
+        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 18), fallback: Color.white.opacity(scheme == .dark ? 0.22 : 0.92), fallbackWidth: 1.2)
     }
 
     private var availableHeader: some View {
@@ -129,28 +173,31 @@ struct ModelSelectionView: View {
             HStack(alignment: .top, spacing: 11) {
                 GsWellTile(glyph: model.glyph, tone: model.tone, size: 38)
                 VStack(alignment: .leading, spacing: 2) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 7) {
-                            modelTitle(model).fixedSize(horizontal: true, vertical: false)
-                            if model == .pro { recommendedPill.fixedSize() }
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            modelTitle(model)
-                            if model == .pro { recommendedPill }
+                    HStack(spacing: 7) {
+                        Text(model.title)
+                            .font(.custom(Aero.productName(.semibold), size: 11))
+                            .foregroundStyle(Aero.text)
+                        if model == .pro {
+                            Text("Recommended")
+                                .font(.custom(Aero.productName(.regular), size: 7.5))
+                                .foregroundStyle(Aero.refAccent)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Aero.refAccentSoft))
                         }
                     }
                     Text(model.detail)
-                        .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                        .font(.custom(Aero.productName(.regular), size: 8.5))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 5) {
-                            ForEach(model.tagList, id: \.self) { tag in
-                                modelTag(tag).fixedSize()
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(model.tagList, id: \.self) { tag in modelTag(tag) }
+                    HStack(spacing: 5) {
+                        ForEach(model.tagList, id: \.self) { tag in
+                            Text(tag)
+                                .font(.custom(Aero.productName(.regular), size: 7.5))
+                                .foregroundStyle(Aero.textSecondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(RoundedRectangle(cornerRadius: 7).fill(.white.opacity(0.55)))
                         }
                     }
                     .padding(.top, 5)
@@ -160,60 +207,32 @@ struct ModelSelectionView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
-            .gsGlass(.cardLight, corner: 20, metalEdge: !isSelected)
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 20)
-                        .strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1.2)
-                        .allowsHitTesting(false)
-                }
-            }
-            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(
+                        isSelected
+                            ? (scheme == .dark ? Aero.refAccentSoft.opacity(0.55) : model.tone.wash.opacity(0.55))
+                            : .white.opacity(scheme == .dark ? 0.07 : 0.40)
+                    )
+            )
+            .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: isSelected ? Aero.refAccent.opacity(0.55) : Color.white.opacity(scheme == .dark ? 0.10 : 0.55), preserveBorder: isSelected, fallbackWidth: isSelected ? 1.2 : 1)
         }
-        .buttonStyle(KineticPressStyle())
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityLabel(model.title)
-        .accessibilityHint(model.detail)
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(model.title), \(isSelected ? "selected" : "not selected")")
         .accessibilityIdentifier("model-card-\(model.rawValue)")
-    }
-
-    private func modelTitle(_ model: GsModel) -> some View {
-        Text(model.title)
-            .font(Aero.specFont(13, .semibold, relativeTo: .body))
-            .foregroundStyle(Aero.text)
-    }
-
-    private var recommendedPill: some View {
-        Text("Recommended")
-            .font(Aero.specFont(10, .medium, relativeTo: .caption2))
-            .foregroundStyle(Aero.accentStrong)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .gsCapsuleGlass(.inlineLabel)
-    }
-
-    private func modelTag(_ tag: String) -> some View {
-        Text(tag)
-            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
-            .foregroundStyle(Aero.textSecondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .gsGlass(.inlineLabel, corner: 7)
     }
 
     private func radio(_ isSelected: Bool) -> some View {
         ZStack {
+            Circle()
+                .fill(isSelected ? Aero.refAccent : .clear)
+            Circle()
+                .strokeBorder(isSelected ? .clear : Aero.textTertiary.opacity(0.45), lineWidth: 1.4)
             if isSelected {
-                Circle().fill(Aero.accent)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Aero.onAccent)
-            } else {
-                Color.clear.gsCapsuleGlass(.compactControl)
+                NexlyGlyph(name: "check", size: 11, color: .white)
             }
         }
-        .frame(width: 26, height: 26)
-        .accessibilityHidden(true)
+        .frame(width: 19, height: 19)
     }
 
     // MARK: Effort + auto select
@@ -246,11 +265,11 @@ struct ModelSelectionView: View {
                     AutoSelectTile(size: 34)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Automatic reasoning")
-                            .font(Aero.specFont(13, .medium, relativeTo: .body))
+                            .font(.custom(Aero.productName(.medium), size: 10.5))
                             .foregroundStyle(Aero.text)
                         Text("Send Auto reasoning mode; the GS server routes by message and attachment capability.")
-                            .font(Aero.specFont(12, .regular, relativeTo: .footnote))
-                            .foregroundStyle(Aero.textSecondary)
+                            .font(.custom(Aero.productName(.regular), size: 8))
+                            .foregroundStyle(Aero.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
@@ -307,53 +326,54 @@ struct ModelSelectionView: View {
     }
 
     private var effortSegments: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 160 : 84), spacing: 4)], spacing: 4) {
-            ForEach(efforts, id: \.id) { effortButton($0) }
+        HStack(spacing: 3) {
+            ForEach(efforts, id: \.id) { option in
+                let active = option.id == settings.reasoningEffort
+                Button { settings.applyReasoningEffort(option.id) } label: {
+                    Text(option.label)
+                        .font(.custom(Aero.productName(active ? .semibold : .regular), size: 9))
+                        .foregroundStyle(active ? .white : Aero.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule().fill(
+                                active
+                                    ? AnyShapeStyle(LinearGradient(
+                                        colors: [Aero.refAccent.opacity(0.78), Aero.refAccent],
+                                        startPoint: .leading, endPoint: .trailing))
+                                    : AnyShapeStyle(Color.clear)
+                            )
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(option.label)
+                .accessibilityAddTraits(active ? [.isSelected] : [])
+                .accessibilityIdentifier("effort-\(option.id)")
+            }
         }
         .padding(4)
-        .gsGlass(.cardLight, corner: 22)
-    }
-
-    private func effortButton(_ option: Effort) -> some View {
-        let active = ModelRouter.matchesEffort(settings.reasoningEffort, option.id)
-        return Button { settings.applyReasoningEffort(option.id) } label: {
-            Text(option.label)
-                .font(Aero.specFont(12, active ? .semibold : .regular, relativeTo: .caption))
-                .foregroundStyle(active ? Aero.onAccent : Aero.text)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background {
-                    if active { Capsule().fill(Aero.accent) }
-                    else { Color.clear.gsCapsuleGlass(.compactControl) }
-                }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(KineticPressStyle())
-        .accessibilityLabel(option.label)
-        .accessibilityAddTraits(active ? [.isSelected] : [])
-        .accessibilityIdentifier("effort-\(option.id)")
+        .background(Capsule().fill(.white.opacity(scheme == .dark ? 0.10 : 0.55)))
+        .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(scheme == .dark ? 0.14 : 0.70))
     }
 
     private var continueButton: some View {
         Button(action: onContinue) {
             HStack(spacing: 7) {
-                NexlyGlyph(name: "sparkles", size: 18, color: Aero.onAccent)
+                NexlyGlyph(name: "sparkles", size: 14, color: .white)
                 Text("Continue")
-                    .font(Aero.specFont(13, .semibold, relativeTo: .body))
-                    .foregroundStyle(Aero.onAccent)
-                NexlyGlyph(name: "arrow-right", size: 18, color: Aero.onAccent)
+                    .font(.custom(Aero.productName(.semibold), size: 12))
+                    .foregroundStyle(.white)
+                NexlyGlyph(name: "arrow-right", size: 13, color: .white.opacity(0.9))
             }
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 13)
             .background(
                 Capsule().fill(LinearGradient(
                     colors: [Aero.refAccent.opacity(0.78), Aero.refAccent],
                     startPoint: .leading, endPoint: .trailing))
             )
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("Continue")
         .accessibilityIdentifier("model-continue")
         .padding(.top, 18)

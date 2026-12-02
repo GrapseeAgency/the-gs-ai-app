@@ -3,10 +3,6 @@ package com.grapsee.gsai.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.heightIn
-import com.grapsee.gsai.ui.components.gsGlass
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -210,11 +206,9 @@ private fun ChoiceRow(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 6.dp, vertical = 2.dp)
-            .heightIn(min = 48.dp)
-            .kineticPress()
-            .then(if (selected) Modifier.gsGlass(GsGlassRole.InlineLabel, shape)
-                .border(1.dp, colors.accentStrong.copy(alpha = 0.65f), shape) else Modifier)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .clip(shape)
+            .background(if (selected) colors.accent.copy(alpha = 0.10f) else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(role = Role.RadioButton, onClickLabel = title, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 9.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
@@ -222,9 +216,9 @@ private fun ChoiceRow(
         // The marker: a ring that fills and lights when chosen.
         Box(
             Modifier
-                .size(24.dp)
-                .then(if (selected) Modifier.background(colors.accent, RoundedCornerShape(999.dp))
-                    else Modifier.gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(999.dp)))
+                .size(17.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (selected) colors.accent else androidx.compose.ui.graphics.Color.Transparent)
                 .border(
                     1.4.dp,
                     if (selected) colors.accentStrong else colors.border.copy(alpha = 0.9f),
@@ -236,8 +230,8 @@ private fun ChoiceRow(
                 Icon(
                     GsIcons.Check,
                     contentDescription = null,
-                    tint = colors.onAccent,
-                    modifier = Modifier.size(16.dp),
+                    tint = androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.size(10.dp),
                 )
             }
         }
@@ -245,17 +239,17 @@ private fun ChoiceRow(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                fontSize = 14.sp,
+                fontSize = 12.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 fontFamily = GsFonts.Product,
                 color = colors.textPrimary,
             )
             Text(
                 subtitle,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
+                fontSize = 10.5.sp,
+                lineHeight = 14.sp,
                 fontFamily = GsFonts.Product,
-                color = colors.textSecondary,
+                color = colors.textTertiary,
             )
         }
     }

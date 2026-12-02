@@ -20,8 +20,6 @@ extension ModelInfo {
 
 /// Side-by-side model comparison — any three models.
 struct ModelCompareView: View {
-    @ScaledMetric(relativeTo: .caption) private var labelWidth: CGFloat = 88
-    @ScaledMetric(relativeTo: .body) private var modelWidth: CGFloat = 120
 
     @State private var selectedIDs = ["gs-swift", "gs-balanced", "gs-deep"]
 
@@ -40,16 +38,12 @@ struct ModelCompareView: View {
                 header
                 pickerChips
                 AeroCard {
-                    ScrollView(.horizontal) {
-                        table.frame(minWidth: labelWidth + CGFloat(selected.count) * (modelWidth + Aero.Spacing.s))
-                    }
+                    table
                 }
             }
             .padding(.horizontal, Aero.Spacing.m)
             .padding(.top, Aero.Spacing.s)
             .padding(.bottom, Aero.Spacing.xl)
-            .frame(maxWidth: 800)
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         .background(Aero.background.ignoresSafeArea())
     }
@@ -106,14 +100,14 @@ struct ModelCompareView: View {
                 Text("Model")
                     .font(Aero.label())
                     .foregroundStyle(Aero.textMuted)
-                    .frame(width: labelWidth, alignment: .leading)
+                    .frame(width: 72, alignment: .leading)
                 ForEach(selected) { model in
                     Text(model.name)
                         .font(Aero.title())
                         .foregroundStyle(Aero.text)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
-                        .frame(minWidth: modelWidth, maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             Rectangle()
@@ -168,10 +162,10 @@ struct ModelCompareView: View {
             Text(label)
                 .font(Aero.caption())
                 .foregroundStyle(Aero.textMuted)
-                .frame(width: labelWidth, alignment: .leading)
+                .frame(width: 72, alignment: .leading)
             ForEach(selected) { model in
                 cell(model)
-                    .frame(minWidth: modelWidth, maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

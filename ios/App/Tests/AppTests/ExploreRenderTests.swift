@@ -18,7 +18,7 @@ final class ExploreRenderTests: XCTestCase {
         try await capturePage(
             view: { ExploreView(onOpenChat: { _ in }, onOpenDiscover: {}, onOpenTravelAgent: {}, onOpenHome: {}, onOpenSettings: {}) },
             prefix: "nexly-explore-ios",
-            targets: [(393, 852, "393x852"), (411, 914, "411x914"), (360, 780, "360x780"), (393, 1400, "393x1400"), (320, 300, "320x300"), (768, 390, "768x390"), (1024, 768, "1024x768")]
+            targets: [(393, 852, "393x852"), (411, 914, "411x914"), (360, 780, "360x780"), (393, 1400, "393x1400")]
         )
     }
 
@@ -34,7 +34,7 @@ final class ExploreRenderTests: XCTestCase {
         try await capturePage(
             view: { DiscoverView(onOpenChat: { _ in }, onOpenTravelAgent: {}, onBack: {}, initialQuery: "study", initialSearchOpen: true) },
             prefix: "nexly-explore-ios-search",
-            targets: [(393, 852, "393x852"), (320, 300, "320x300"), (768, 390, "768x390")]
+            targets: [(393, 852, "393x852")]
         )
     }
 

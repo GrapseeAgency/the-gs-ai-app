@@ -49,8 +49,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -609,27 +607,20 @@ fun NexlyGlyph(
 ) {
     val context = LocalContext.current
     remember(context) { NexlyIcons.ensureLoaded(context.applicationContext) }
-    val glyph = remember(name, context) { NexlyIcons.glyph(name) }
-    // This is a drawn icon, not text. Match its font metrics to the actual
-    // dp box even when the reader uses a large system text scale. The parent
-    // control supplies the real action label, never the private-use character.
-    val opticalSize = with(LocalDensity.current) { size.toSp() }
+    val glyph = remember(name) { NexlyIcons.glyph(name) }
     Text(
         text = glyph,
         modifier = modifier
             .size(size)
-            .wrapContentSize(Alignment.Center)
-            .clearAndSetSemantics {},
+            .wrapContentSize(Alignment.Center),
         style = TextStyle(
             fontFamily = NexlyIcons.family,
-            fontSize = opticalSize,
-            lineHeight = opticalSize,
+            fontSize = size.value.sp,
+            lineHeight = (size.value * 1.02f).sp,
             color = color,
-            fontWeight = FontWeight.Normal,
-            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
+            fontWeight = FontWeight.Normal
         ),
         textAlign = TextAlign.Center,
-        softWrap = false,
         maxLines = 1
     )
 }
@@ -755,13 +746,6 @@ fun NexlyGlassGlyphTile(
     modifier: Modifier = Modifier
 ) {
     val c = tone(toneName ?: NexlyIcons.toneFor(name))
-    val dark = LocalGsIsDark.current
-    val highContrast = SettingsStore.highContrast
-    val colors = GsTheme.colors
-    val top = if (highContrast) colors.raisedSurface else if (dark) c.ink.copy(alpha = 0.30f) else c.top.copy(alpha = 0.92f)
-    val bottom = if (highContrast) colors.raisedSurface else if (dark) c.bottom.copy(alpha = 0.14f) else c.bottom.copy(alpha = 0.88f)
-    val ink = if (highContrast) colors.textPrimary else if (dark) c.top else c.ink
-    val rim = if (highContrast) colors.textPrimary else Color.White
     Box(
         modifier = modifier
             .size(size)
@@ -781,11 +765,8 @@ fun NexlyGlassGlyphTile(
                 spotColor = c.halo.copy(alpha = 0.26f)
             )
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(top, bottom)))
-            .border(1.dp, Brush.verticalGradient(listOf(
-                rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.36f else 0.95f),
-                rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.12f else 0.45f)
-            )), CircleShape),
+            .background(Brush.linearGradient(listOf(c.top, c.bottom)))
+            .border(1.dp, Color.White.copy(alpha = 0.92f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -793,9 +774,9 @@ fun NexlyGlassGlyphTile(
                 .align(Alignment.TopStart)
                 .padding(start = size * 0.20f, top = size * 0.14f)
                 .size(size * 0.26f)
-                .background(Color.White.copy(alpha = if (highContrast) 0f else if (dark) 0.10f else 0.38f), CircleShape)
+                .background(Color.White.copy(alpha = 0.38f), CircleShape)
         )
-        NexlyGlyph(name = name, size = glyphSize, color = ink)
+        NexlyGlyph(name = name, size = glyphSize, color = c.ink)
     }
 }
 
@@ -818,7 +799,7 @@ fun NexlyUserAvatar(size: Dp = 34.dp) {
             .border(1.dp, Color.White.copy(alpha = 0.78f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        NexlyGlyph("user", size = size * 0.52f, color = colors.accentStrong)
+        NexlyGlyph("user", size = size * 0.48f, color = Color.White.copy(alpha = 0.94f))
     }
 }
 
@@ -1185,13 +1166,8 @@ private fun timeLabelForPlan(iso: String): String? {
 @Composable
 fun Modifier.nexlyPearlBackdrop(): Modifier {
     val dark = LocalGsIsDark.current
-    val style = SettingsStore.backgroundStyle
-    if (SettingsStore.highContrast || style == "Solid") {
-        return background(GsTheme.colors.appBackground)
-    }
     val context = LocalContext.current
-    val lotus = remember(context, style) {
-        if (style == "Gradient") return@remember null
+    val lotus = remember(context) {
         runCatching {
             BitmapFactory.decodeResource(context.resources, com.grapsee.gsai.R.drawable.gs_home_lotus_new)
                 .asImageBitmap()
@@ -1200,8 +1176,6 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
     return drawBehind {
         val w = size.width
         val h = size.height
-        if (w <= 0f || h <= 0f) return@drawBehind
-        val artWidth = minOf(w, h * 0.85f)
         drawRect(
             Brush.verticalGradient(
                 if (dark) {
@@ -1230,10 +1204,9 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
                     Color.Transparent
                 ),
                 center = Offset(w * 0.12f, h * 0.02f),
-                radius = artWidth * 0.9f
+                radius = w * 0.9f
             )
         )
-        if (style == "Gradient") return@drawBehind
         fun bubble(cx: Float, cy: Float, radius: Float, alpha: Float) {
             // Defined pearl: clear body, a warm/cool refraction band, a crisp
             // white rim and a specular crescent. The previous wash was so soft
@@ -1293,13 +1266,13 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
                 center = Offset(cx - radius * 0.48f, cy - radius * 0.52f)
             )
         }
-        bubble(w * 0.93f, h * 0.09f, artWidth * 0.46f, if (dark) 0.26f else 0.95f)
-        bubble(w * -0.03f, h * 0.33f, artWidth * 0.40f, if (dark) 0.22f else 0.82f)
-        bubble(w * 0.98f, h * 0.80f, artWidth * 0.31f, if (dark) 0.18f else 0.72f)
-        bubble(w * 0.78f, h * 0.22f, artWidth * 0.10f, if (dark) 0.14f else 0.55f)
+        bubble(w * 0.93f, h * 0.09f, w * 0.46f, if (dark) 0.26f else 0.95f)
+        bubble(w * -0.03f, h * 0.33f, w * 0.40f, if (dark) 0.22f else 0.82f)
+        bubble(w * 0.98f, h * 0.80f, w * 0.31f, if (dark) 0.18f else 0.72f)
+        bubble(w * 0.78f, h * 0.22f, w * 0.10f, if (dark) 0.14f else 0.55f)
         lotus?.let { image ->
             if (image.width > 0 && image.height > 0) {
-                val targetW = artWidth * 1.18f
+                val targetW = w * 1.18f
                 val targetH = targetW * (image.height.toFloat() / image.width.toFloat())
                 val left = w * 0.16f - targetW / 2f
                 val top = h * 0.90f - targetH / 2f
@@ -1316,7 +1289,6 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
                     Rect(left, top, left + targetW, top + targetH),
                     Paint()
                 )
-                try {
                 drawImage(
                     image = image,
                     dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
@@ -1325,22 +1297,16 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
                     filterQuality = FilterQuality.Medium
                 )
                 drawRect(
-                    // Explicit local gradient coordinates: the draw scope's
-                    // default gradient spans the entire screen, not the lotus.
                     brush = Brush.verticalGradient(
                         0f to Color.Transparent,
                         0.30f to Color.Black,
-                        1f to Color.Black,
-                        startY = top,
-                        endY = top + targetH,
+                        1f to Color.Black
                     ),
                     topLeft = Offset(left, top),
                     size = Size(targetW, targetH),
                     blendMode = BlendMode.DstIn
                 )
-                } finally {
-                    drawContext.canvas.restore()
-                }
+                drawContext.canvas.restore()
             }
         }
     }

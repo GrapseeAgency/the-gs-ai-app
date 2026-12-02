@@ -5,10 +5,6 @@ import com.grapsee.gsai.ui.components.argentComponentBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.heightIn
-import com.grapsee.gsai.ui.components.gsGlass
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +36,6 @@ import com.grapsee.gsai.ui.components.GsGlassRole
 import com.grapsee.gsai.ui.components.GsTextSizeControl
 import com.grapsee.gsai.ui.components.RefAccentRow
 import com.grapsee.gsai.ui.components.RefCard
-import com.grapsee.gsai.ui.components.RefAdaptiveTiles
 import com.grapsee.gsai.ui.components.RefFootnote
 import com.grapsee.gsai.ui.components.RefRow
 import com.grapsee.gsai.ui.components.RefSection
@@ -75,7 +70,8 @@ fun AppearanceSettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
                 Box(
                     Modifier
                         .size(44.dp)
-                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(14.dp)),
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.accentSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("Aa", style = MaterialTheme.typography.titleMedium, color = colors.accentStrong)
@@ -97,11 +93,31 @@ fun AppearanceSettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
 
         RefSection(label = "Theme", role = GsGlassRole.CardLight) {
-            RefAdaptiveTiles(listOf("Light" to GsIcons.Lightbulb, "Dark" to GsIcons.Eye,
-                "System" to GsIcons.Smartphone), minimum = 88.dp, gap = 10.dp,
-                modifier = Modifier.padding(14.dp)) { (label, icon), cell ->
-                ThemeTile(label = label, icon = icon, selected = theme == label,
-                    onClick = { SettingsStore.updateThemeMode(label) }, modifier = cell)
+            Row(
+                Modifier.padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ThemeTile(
+                    label = "Light",
+                    icon = GsIcons.Lightbulb,
+                    selected = theme == "Light",
+                    onClick = { SettingsStore.updateThemeMode("Light") },
+                    modifier = Modifier.weight(1f)
+                )
+                ThemeTile(
+                    label = "Dark",
+                    icon = GsIcons.Eye,
+                    selected = theme == "Dark",
+                    onClick = { SettingsStore.updateThemeMode("Dark") },
+                    modifier = Modifier.weight(1f)
+                )
+                ThemeTile(
+                    label = "System",
+                    icon = GsIcons.Smartphone,
+                    selected = theme == "System",
+                    onClick = { SettingsStore.updateThemeMode("System") },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -183,11 +199,16 @@ internal fun ThemeTile(
     val colors = GsTheme.colors
     Column(
         modifier = modifier
-            .heightIn(min = 76.dp)
-            .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(18.dp))
-            .then(if (selected) Modifier.border(2.dp, colors.accentStrong, RoundedCornerShape(18.dp)) else Modifier)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) colors.accentSoft else colors.glassSurface.copy(alpha = 0.5f))
+            .then(if (selected) Modifier.border(1.5.dp, colors.accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp)) else Modifier.argentComponentBorder(RoundedCornerShape(18.dp), colors.glassBorder))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.RadioButton,
+                onClickLabel = label,
+                onClick = onClick
+            )
             .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -195,7 +216,7 @@ internal fun ThemeTile(
             icon,
             contentDescription = null,
             tint = if (selected) colors.accentStrong else colors.textSecondary,
-            modifier = Modifier.size(26.dp)
+            modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.height(6.dp))
         Text(

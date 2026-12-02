@@ -71,33 +71,23 @@ struct AeroCard<Content: View>: View {
 struct AeroChip: View {
     let text: String
     var selected: Bool = false
-    var action: (() -> Void)? = nil
+    var action: () -> Void = {}
 
-    @ViewBuilder
     var body: some View {
-        if let action {
-            Button(action: action) {
-                label.contentShape(Capsule())
-            }
-            .buttonStyle(KineticPressStyle())
-            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-        } else {
-            // Status chips are not buttons and must not offer a dead tap.
-            label
+        Button(action: action) {
+            Text(text)
+                .font(Aero.label())
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(
+                    Capsule().fill(selected ? AnyShapeStyle(Aero.accent) : AnyShapeStyle(Aero.raisedSurface))
+                )
+                .foregroundStyle(selected ? Aero.onAccent : Aero.text)
         }
-    }
-
-    private var label: some View {
-        Text(text)
-            .font(Aero.label())
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .frame(minHeight: action == nil ? 0 : 44)
-            .background {
-                if selected { Capsule().fill(Aero.accent) }
-                else { Color.clear.gsCapsuleGlass(action == nil ? .inlineLabel : .compactControl) }
-            }
-            .foregroundStyle(selected ? Aero.onAccent : Aero.text)
+        .buttonStyle(KineticPressStyle())
+        // Filter/toggle chips are buttons that carry selection state —
+        // VoiceOver announces "selected" instead of silently dropping it.
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -128,11 +118,9 @@ struct AeroListRow<Leading: View, Trailing: View>: View {
         HStack(spacing: Aero.Spacing.s + 4) {
             leading()
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Aero.title()).foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(title).font(Aero.title()).foregroundStyle(Aero.text).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(Aero.caption()).foregroundStyle(Aero.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(subtitle).font(Aero.caption()).foregroundStyle(Aero.textMuted).lineLimit(1)
                 }
             }
             Spacer()
@@ -140,9 +128,7 @@ struct AeroListRow<Leading: View, Trailing: View>: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .frame(minHeight: action == nil ? 0 : 48)
-        .gsGlass(.cardLight, corner: Aero.Radius.md)
-        .contentShape(Rectangle())
+        .background(RoundedRectangle(cornerRadius: Aero.Radius.md).fill(Aero.raisedSurface))
     }
 }
 
@@ -165,7 +151,6 @@ struct DefaultLeading: View {
         Image(systemName: "circle.fill")
             .foregroundStyle(Aero.outline)
             .font(.system(size: 8))
-            .accessibilityHidden(true)
     }
 }
 
@@ -213,10 +198,6 @@ struct AeroInputBar: View {
     @State private var lastSubmitAt = Date.distantPast
     @FocusState private var searchFieldFocused: Bool
 
-    private var canCommit: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || allowEmptyText
-    }
-
     var body: some View {
         let _ = hc.highContrast
         HStack(spacing: Aero.Spacing.s) {
@@ -230,25 +211,18 @@ struct AeroInputBar: View {
                 Button(action: onStop) {
                     Image(systemName: "stop.fill")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Aero.danger)
-                        .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.compactControl, metalEdge: false)
-                        .contentShape(Circle())
+                        .foregroundStyle(Aero.text)
                 }
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Stop generating")
             } else if let action {
                 Button(action: action) {
-                    Image(systemName: searchField ? "magnifyingglass" : "arrow.up")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(canCommit ? Aero.text : Aero.textMuted)
-                        .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Circle())
-                        .opacity(canCommit ? 1 : 0.45)
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 24))
+                        .foregroundStyle(text.isEmpty && !allowEmptyText ? Aero.textMuted : Aero.accent)
                 }
                 .buttonStyle(KineticPressStyle())
-                .disabled(!canCommit)
+                .disabled(text.isEmpty && !allowEmptyText)
                 .accessibilityLabel(searchField ? "Search" : "Send")
             }
         }
@@ -467,20 +441,20 @@ struct OfflineBanner: View {
 
 struct SkeletonBlock: View {
     var height: CGFloat = 64
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = SettingsStore.shared
+    @State private var on: Bool = false
 
     var body: some View {
-        let active = scenePhase == .active && !reduceMotion && !settings.animationReduced
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !active)) { timeline in
-            let phase = timeline.date.timeIntervalSinceReferenceDate * .pi / 0.7
-            let alpha = active ? 0.675 + 0.225 * sin(phase) : 0.65
-            RoundedRectangle(cornerRadius: Aero.Radius.sm)
-                .fill(Aero.raisedSurface.opacity(alpha))
-                .frame(height: height)
-        }
-        .accessibilityHidden(true)
+        RoundedRectangle(cornerRadius: Aero.Radius.sm)
+            .fill(Aero.raisedSurface.opacity(on ? 0.9 : 0.45))
+            .frame(height: height)
+            .accessibilityHidden(true)
+            .onAppear {
+                // Reduce animations / Reduce motion: the shimmer holds a static frame.
+                guard !SettingsStore.shared.animationReduced else { return }
+                withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
+                    on = true
+                }
+            }
     }
 }
 
@@ -502,7 +476,7 @@ struct QuickActionTile: View {
                     .font(.system(size: 22))
                     .foregroundStyle(Aero.text)
                     .frame(width: 56, height: 56)
-                    .gsGlass(.compactControl, corner: 18)
+                    .background(RoundedRectangle(cornerRadius: Aero.Radius.card).fill(Aero.raisedSurface))
                 Text(label)
                     .font(Aero.label())
                     .foregroundStyle(Aero.textMuted)
@@ -516,25 +490,30 @@ struct QuickActionTile: View {
 // MARK: - Aurora indicator (AI-active moments)
 
 struct AuroraIndicator: View {
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = SettingsStore.shared
+    @State private var shift: Bool = false
 
     var body: some View {
-        let active = scenePhase == .active && !reduceMotion && !settings.animationReduced
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !active)) { timeline in
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { i in
-                    let phase = (timeline.date.timeIntervalSinceReferenceDate - Double(i) * 0.18) * .pi / 0.6
-                    let alpha = active ? 0.675 + 0.325 * sin(phase) : 0.65
-                    Circle()
-                        .fill(Aero.aurora[i % Aero.aurora.count])
-                        .frame(width: 8, height: 8)
-                        .opacity(alpha)
-                }
+        HStack(spacing: 6) {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .fill(Aero.aurora[i % Aero.aurora.count])
+                    .frame(width: 8, height: 8)
+                    .opacity(shift ? 1 : 0.35)
+                    .animation(
+                        SettingsStore.shared.animationReduced
+                            ? nil
+                            : .easeInOut(duration: 0.6).repeatForever(autoreverses: true)
+                                .delay(Double(i) * 0.18),
+                        value: shift
+                    )
             }
         }
         .accessibilityHidden(true)
+        .onAppear {
+            // Reduce animations / Reduce motion: the dots hold a static frame.
+            guard !SettingsStore.shared.animationReduced else { return }
+            shift = true
+        }
     }
 }
 
@@ -562,22 +541,17 @@ struct AeroButton: View {
             HStack(spacing: Aero.Spacing.s) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: compact ? 17 : 19, weight: .medium))
+                        .font(.system(size: compact ? 13 : 15, weight: .medium))
                 }
                 Text(label).font(Aero.button())
             }
             .padding(.horizontal, compact ? Aero.Spacing.control : Aero.Spacing.m)
-            .frame(minHeight: 44)
-            .background {
-                if variant == .secondary && enabled {
-                    Color.clear.gsGlass(.compactControl, corner: Aero.Radius.md)
-                } else {
-                    RoundedRectangle(cornerRadius: Aero.Radius.md).fill(backgroundFill)
-                        .modifier(AeroOptionalBorder(shape: RoundedRectangle(cornerRadius: Aero.Radius.md),
-                                                     border: borderColor, enabled: enabled))
-                }
-            }
-            .contentShape(Rectangle())
+            .frame(minHeight: compact ? 32 : 44)
+            .background(
+                RoundedRectangle(cornerRadius: Aero.Radius.md)
+                    .fill(backgroundFill)
+            )
+            .modifier(AeroOptionalBorder(shape: RoundedRectangle(cornerRadius: Aero.Radius.md), border: borderColor, enabled: enabled))
             .foregroundStyle(foreground)
             .opacity(enabled ? 1 : 0.45)
         }
@@ -617,49 +591,16 @@ struct AeroIconButton: View {
     let action: () -> Void
     var variant: AeroButtonVariant = .secondary
     var enabled: Bool = true
-    @ObservedObject private var settings = SettingsStore.shared
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.isEnabled) private var environmentEnabled
-
-    private var controlEnabled: Bool { enabled && environmentEnabled }
-    private var usesGlass: Bool {
-        variant == .secondary && controlEnabled
-    }
-
-    private var backgroundFill: Color {
-        switch variant {
-        case .primary: return Aero.accent
-        case .secondary: return Aero.raisedSurface
-        case .tertiary: return .clear
-        case .destructive: return Aero.danger
-        }
-    }
-
-    private var foreground: Color {
-        switch variant {
-        case .primary: return Aero.onAccent
-        case .destructive: return Aero.onError
-        case .secondary: return Aero.text
-        case .tertiary: return Aero.textSecondary
-        }
-    }
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 19, weight: .medium))
+                .font(.system(size: 17, weight: .medium))
                 .frame(width: 44, height: 44)
-                .background {
-                    if usesGlass {
-                        Color.clear.gsCapsuleGlass(.compactControl)
-                    } else {
-                        Circle().fill(backgroundFill)
-                            .modifier(AeroOptionalBorder(shape: Circle(), border: variant == .secondary ? Aero.outline : nil, enabled: enabled))
-                    }
-                }
-                .contentShape(Circle())
-                .foregroundStyle(foreground)
-                .opacity(controlEnabled ? 1 : (settings.highContrast || contrast == .increased ? 0.75 : 0.45))
+                .background(Circle().fill(variant == .primary ? AnyShapeStyle(Aero.accent) : AnyShapeStyle(Aero.raisedSurface)))
+                .modifier(AeroOptionalBorder(shape: Circle(), border: variant == .secondary ? Aero.outline : nil, enabled: enabled))
+                .foregroundStyle(variant == .primary ? Aero.onAccent : Aero.text)
+                .opacity(enabled ? 1 : 0.45)
         }
         .buttonStyle(KineticPressStyle())
         .disabled(!enabled)
@@ -677,14 +618,6 @@ struct AeroSheetShell<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            sheetContents.fixedSize(horizontal: false, vertical: true)
-            ScrollView { sheetContents }
-        }
-        .gsOverlayGlass(corner: Aero.Radius.sheet)
-    }
-
-    private var sheetContents: some View {
         VStack(alignment: .leading, spacing: Aero.Spacing.m) {
             Capsule()
                 .fill(Aero.outlineStrong)
@@ -695,7 +628,6 @@ struct AeroSheetShell<Content: View>: View {
                 Text(title)
                     .font(Aero.headline())
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             content()
         }
@@ -703,7 +635,9 @@ struct AeroSheetShell<Content: View>: View {
         .padding(.bottom, Aero.Spacing.l)
         .padding(.top, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The material belongs to the viewport, not the scrolling content.
+        // AccountSheetView is an in-app overlay, not a native sheet. Keep
+        // the compact content height and paint the actual floating panel.
+        .gsOverlayGlass(corner: Aero.Radius.sheet)
     }
 }
 
@@ -735,10 +669,8 @@ struct GsChoiceTile: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 0) {
                     Image(systemName: icon)
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(selected ? Aero.accentStrong : Aero.text)
-                        .frame(width: 36, height: 36)
-                        .gsCapsuleGlass(.compactControl, metalEdge: !selected)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(selected ? Aero.accent : Aero.textSecondary)
                     Spacer(minLength: 0)
                     if selected {
                         Image(systemName: "checkmark")
@@ -749,24 +681,23 @@ struct GsChoiceTile: View {
                 Text(title)
                     .font(Aero.label())
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
                 Text(subtitle)
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textMuted)
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .gsGlass(.cardLight, corner: 18, metalEdge: !selected)
-            .overlay {
-                if selected {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Aero.accentStrong.opacity(0.65), lineWidth: 1)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(selected ? Aero.accentSoft : Aero.surface.opacity(0.55))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(selected ? Aero.accent.opacity(0.6) : Aero.outline, lineWidth: 1)
+            )
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityAddTraits(selected ? [.isSelected] : [])

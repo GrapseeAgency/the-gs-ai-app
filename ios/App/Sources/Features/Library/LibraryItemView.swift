@@ -87,13 +87,13 @@ struct LibraryItemView: View {
                     // repeats the date only when it is missing up there.
                     if savedOn.isEmpty {
                         Text("Date unreadable")
-                            .font(Aero.specFont(11, .regular, relativeTo: .caption2))
+                            .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                     }
                 }
                 Spacer().frame(height: 9)
                 Text(item.title.isEmpty ? SavedLibraryModel.kindLabel(item.kind) : item.title)
-                    .font(Aero.specFont(17, .semibold, relativeTo: .headline))
+                    .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer().frame(height: 10)
@@ -105,7 +105,7 @@ struct LibraryItemView: View {
                 // somewhere else, and a long-press that copies beats a button
                 // for the common case.
                 Text(item.content)
-                    .font(Aero.specFont(13.5, .regular, relativeTo: .callout))
+                    .font(.custom(Aero.productName(.regular), size: 13.5, relativeTo: .callout))
                     .lineSpacing(4)
                     .foregroundStyle(Aero.textSecondary)
                     .textSelection(.enabled)
@@ -142,20 +142,20 @@ struct LibraryItemView: View {
                     GsWellTile(glyph: "trash", tone: .rose, size: 28)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Delete from library")
-                            .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
+                            .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
                             .foregroundStyle(Aero.danger)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                         Text("Remove it from this device for good")
-                            .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
+                            .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                             .foregroundStyle(Aero.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(2)
                     }
                     Spacer(minLength: 8)
                     NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4.25)
-                .frame(minHeight: 44)
+                .frame(minHeight: 42.5)
                 .contentShape(Rectangle())
             }
             .buttonStyle(KineticPressStyle())
@@ -165,14 +165,14 @@ struct LibraryItemView: View {
 
     private func kindBadge(_ kind: String) -> some View {
         HStack(spacing: 4) {
-            NexlyGlyph(name: SavedLibraryModel.glyph(kind), size: 15, color: Aero.accentStrong)
+            NexlyGlyph(name: SavedLibraryModel.glyph(kind), size: 11, color: ExplorePalette.peachDeep)
             Text(SavedLibraryModel.kindLabel(kind))
-                .font(Aero.specFont(11, .medium, relativeTo: .caption2))
-                .foregroundStyle(Aero.text)
+                .font(.custom(Aero.productName(.medium), size: 11, relativeTo: .caption2))
+                .foregroundStyle(ExplorePalette.peachDeep)
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .gsCapsuleGlass(.inlineLabel)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(ExplorePalette.peach.opacity(0.18)))
     }
 
     /// The row was deleted on another screen, or the link is stale. Say so —
@@ -183,12 +183,12 @@ struct LibraryItemView: View {
                 GsWellTile(glyph: "bookmark-off", tone: .rose, size: 46)
                 Spacer().frame(height: 10)
                 Text("This item is gone")
-                    .font(Aero.specFont(16, .semibold, relativeTo: .subheadline))
+                    .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                 Spacer().frame(height: 4)
                 Text("It was deleted from the library, or it was saved on another device. "
                      + "Saved items live on the device that kept them.")
-                    .font(Aero.specFont(12, .regular, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                     .lineSpacing(2)
                     .foregroundStyle(Aero.textTertiary)
                     .multilineTextAlignment(.center)

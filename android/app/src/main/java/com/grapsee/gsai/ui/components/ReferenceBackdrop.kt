@@ -9,7 +9,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -98,13 +97,10 @@ fun ReferenceBackdrop(
     /** Lens bokeh. Home's sheet shows soft orbs only, and skipping seven
      *  gradient discs keeps the double-drawn hero cheap on software GPUs. */
     bokeh: Boolean = true,
-    /** Frosted navigation panels show diffuse light, not a second scene. */
-    showPearls: Boolean = true,
 ) {
     val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
     val style = SettingsStore.backgroundStyle
-    val highContrast = SettingsStore.highContrast
 
     // Sampled from the reference photography: a cream paper that warms to
     // beige, not a peach wash.
@@ -119,13 +115,10 @@ fun ReferenceBackdrop(
     val glowB = if (dark) Color(0xFF8C6FE0).copy(alpha = 0.08f) else Color(0xFFFFC6D8).copy(alpha = 0.20f)
     val glowC = if (dark) Color(0xFFFFC98C).copy(alpha = 0.06f) else Color(0xFFFFE0B8).copy(alpha = 0.24f)
 
-    Canvas(modifier.fillMaxSize().graphicsLayer()) {
-        if (size.width <= 0f || size.height <= 0f) return@Canvas
-        if (style == "Solid" || highContrast) {
-            drawRect(colors.appBackground)
-            return@Canvas
-        }
+    Canvas(modifier.fillMaxSize()) {
         drawRect(Brush.verticalGradient(0f to top, 0.52f to middle, 1f to bottom))
+
+        if (style == "Solid") return@Canvas
 
         // 2. Out-of-focus light. These are the "camera" blooms: huge, soft,
         //    and placed so the brightest corner sits behind the status bar.
@@ -156,10 +149,6 @@ fun ReferenceBackdrop(
             radius = size.width * 0.85f,
             center = Offset(size.width * 0.70f, size.height * 1.02f)
         )
-
-        // Gradient mode deliberately stops at diffuse light. Sharp pearl rims,
-        // branches and bokeh belong only to the full decorative background.
-        if (style == "Gradient") return@Canvas
 
         // Bokeh: ringed discs read as lens blur, flat discs read as dirty
         // paper. The ring is what sells it.
@@ -193,7 +182,6 @@ fun ReferenceBackdrop(
         //     three out-of-focus glass spheres hang behind the content, lit
         //     from the upper left. They sit between the bokeh and the blossom
         //     so the branches still read on top.
-        if (showPearls) {
         ambientPearl(
             center = Offset(size.width * 1.02f, size.height * 0.16f),
             radius = size.width * 0.34f,
@@ -219,9 +207,8 @@ fun ReferenceBackdrop(
             tint = Color(0xFFFFC2D6),
             dark = dark
         )
-        }
 
-        if (!showBlossom) return@Canvas
+        if (style == "Gradient" || !showBlossom) return@Canvas
 
         // 3. In-focus blossom. Two branches, mirrored: the lower-left one
         //    enters from off-screen, the upper-right one hangs in from the

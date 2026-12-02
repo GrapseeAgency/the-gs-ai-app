@@ -33,10 +33,10 @@ struct SourceCardsView: View {
                         Text("\(sources.count) source\(sources.count == 1 ? "" : "s")")
                             .font(Aero.label()).foregroundStyle(Aero.textMuted)
                         Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Aero.text)
+                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(Aero.textMuted)
                     }
                     .padding(.horizontal, 12).frame(minHeight: 44)
-                    .gsCapsuleGlass(.compactControl)
+                    .gsCapsuleGlass(.floatingControl)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(KineticPressStyle())
@@ -99,7 +99,7 @@ private struct SourceCardRow: View {
                     Text(headline)
                         .font(Aero.bodyMedium())
                         .foregroundStyle(Aero.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     metaRow
                 }
@@ -112,7 +112,6 @@ private struct SourceCardRow: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .frame(minHeight: 44)
             .background(RoundedRectangle(cornerRadius: Aero.Radius.sm).fill(Aero.raisedSurface))
             .contentShape(Rectangle())
         }
@@ -124,15 +123,7 @@ private struct SourceCardRow: View {
 
     @ViewBuilder
     private var metaRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { metaItems }
-                .fixedSize(horizontal: true, vertical: false)
-            VStack(alignment: .leading, spacing: 4) { metaItems }
-        }
-    }
-
-    @ViewBuilder
-    private var metaItems: some View {
+        HStack(spacing: 6) {
             Text("\(source.ordinal)")
                 .font(Aero.metadata())
                 .foregroundStyle(Aero.text)
@@ -144,7 +135,7 @@ private struct SourceCardRow: View {
                 Text(source.domain)
                     .font(Aero.metadata())
                     .foregroundStyle(Aero.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
             }
             if let dateLabel {
                 Text(dateLabel)
@@ -157,6 +148,7 @@ private struct SourceCardRow: View {
                     .font(Aero.metadata())
                     .foregroundStyle(Aero.textMuted)
             }
+        }
     }
 
     /// Live fetch status — a spinner only while the page is genuinely being
@@ -250,7 +242,8 @@ private struct SourceFaviconView: View {
             }
         }
         .frame(width: 30, height: 30)
-        .gsGlass(.inlineLabel, corner: 8)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Aero.container))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Aero.outline, lineWidth: 1))
     }
 
     private var monogramTile: some View {

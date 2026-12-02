@@ -13,15 +13,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,9 +25,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import com.grapsee.gsai.ui.components.GsIconButton
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -385,12 +378,12 @@ private fun ExplorePage(
     inkHeader: Color,
     inkBody: Color,
     inkMuted: Color,
-    bottomOverlay: (@Composable () -> Unit)? = null,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.(Boolean) -> Unit,
+    bottomOverlay: @Composable () -> Unit = {},
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val isDark = LocalGsIsDark.current
     Box(Modifier.fillMaxSize()) {
-        if (isDark || SettingsStore.highContrast || SettingsStore.backgroundStyle == "Solid") {
+        if (isDark || SettingsStore.backgroundStyle == "Solid") {
             ReferenceBackdrop(Modifier.matchParentSize(), showBlossom = false, bokeh = false)
         } else {
             Image(
@@ -400,22 +393,21 @@ private fun ExplorePage(
                 modifier = Modifier.matchParentSize(),
             )
         }
-        BoxWithConstraints(Modifier.align(Alignment.TopCenter).safeDrawingPadding()
-            .widthIn(max = 800.dp).fillMaxSize()) {
-            val short = maxHeight < 400.dp ||
-                (maxHeight < 560.dp && LocalDensity.current.fontScale > 1.25f)
-            Column(Modifier.fillMaxSize()) {
-                if (bottomOverlay != null) {
-                    Column(Modifier.weight(1f).fillMaxWidth()) { content(short) }
-                    Box(Modifier.align(Alignment.CenterHorizontally)
-                        .widthIn(max = 560.dp).fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        bottomOverlay()
-                    }
-                } else {
-                    content(short)
-                }
-            }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+        ) {
+            content()
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            bottomOverlay()
         }
     }
 }
@@ -440,7 +432,7 @@ private fun ExplorePageHeader(
             modifier = Modifier.size(34.dp),
         )
         Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
+        Column {
             Text(
                 "Nexly",
                 fontSize = 15.sp,
@@ -455,10 +447,11 @@ private fun ExplorePageHeader(
                 color = inkMuted,
             )
         }
+        Spacer(Modifier.weight(1f))
         Box(
             Modifier
-                .size(44.dp)
-                .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                .size(36.dp)
+                .exploreGlass(shape = CircleShape, elevation = 8.dp)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = if (searchOpen) "Close search" else "Open search",
@@ -466,10 +459,10 @@ private fun ExplorePageHeader(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (searchOpen) GsIcons.X else GsIcons.Search,
-                contentDescription = if (searchOpen) "Close search" else "Open search",
+                GsIcons.Search,
+                contentDescription = null,
                 tint = inkStrong,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }
@@ -494,32 +487,28 @@ private fun ExploreDock(
     // the pill's ink is fixed deep brown in both mocks and on Home's
     // Generate pill — the peach capsule never inverts with the scheme
     val pillInk = Color(0xFF4A2414)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val compact = maxWidth < 300.dp || LocalDensity.current.fontScale > 1.25f
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (maxWidth < 164.dp) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
             .gsGlass(GsGlassRole.FloatingControl, CircleShape, metalEdge = false)
-            .padding(if (compact) 4.dp else 10.dp),
+            .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
     ) {
         Box(
             Modifier
-                .size(48.dp)
-                .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                .size(46.dp)
+                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Home") { onOpenHome() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(GsIcons.House, contentDescription = null, tint = inkStrong, modifier = Modifier.size(20.dp))
+            Icon(GsIcons.House, contentDescription = null, tint = inkStrong, modifier = Modifier.size(17.dp))
         }
-        Spacer(Modifier.width(if (compact) 4.dp else 12.dp))
+        Spacer(Modifier.weight(1f))
         // the mock's lit action: a peach capsule, compass seated in a white well
         Row(
             Modifier
                 .widthIn(max = 157.dp)
-                .heightIn(min = 48.dp)
+                .height(46.dp)
                 .shadow(
                     elevation = 8.dp,
                     shape = CircleShape,
@@ -546,7 +535,6 @@ private fun ExploreDock(
             ) {
                 Icon(GsIcons.Compass, contentDescription = null, tint = pillInk, modifier = Modifier.size(15.dp))
             }
-            if (!compact) {
             Spacer(Modifier.width(8.dp))
             Text(
                 "Explore",
@@ -554,22 +542,20 @@ private fun ExploreDock(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
                 color = pillInk,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
             )
-            }
         }
-        Spacer(Modifier.width(if (compact) 4.dp else 12.dp))
+        Spacer(Modifier.weight(1f))
         Box(
             Modifier
-                .size(48.dp)
-                .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                .size(46.dp)
+                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Settings") { onOpenSettings() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(GsIcons.Settings, contentDescription = null, tint = inkStrong, modifier = Modifier.size(20.dp))
+            Icon(GsIcons.Settings, contentDescription = null, tint = inkStrong, modifier = Modifier.size(17.dp))
         }
     }
-}
 }
 
 @Composable
@@ -584,11 +570,10 @@ private fun ExploreSearchField(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .exploreGlass(shape = RoundedCornerShape(22.dp), elevation = 8.dp)
-            .heightIn(min = 48.dp)
-            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(GsIcons.Search, contentDescription = null, tint = inkBody, modifier = Modifier.size(19.dp))
+        Icon(GsIcons.Search, contentDescription = null, tint = inkMuted, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
@@ -615,7 +600,14 @@ private fun ExploreSearchField(
             )
         }
         if (query.isNotEmpty()) {
-            GsIconButton(GsIcons.X, "Clear search", { onQuery("") })
+            Icon(
+                GsIcons.X,
+                contentDescription = "Clear search",
+                tint = inkMuted,
+                modifier = Modifier
+                    .size(14.dp)
+                    .clickable(role = Role.Button, onClickLabel = "Clear search") { onQuery("") },
+            )
         }
     }
 }
@@ -628,47 +620,64 @@ private fun ExploreSearchField(
 private fun Modifier.exploreGlass(
     shape: Shape,
     elevation: Dp = 12.dp,
-): Modifier = gsGlass(
-    role = when {
-        elevation <= 8.dp -> GsGlassRole.CompactControl
-        elevation >= 14.dp -> GsGlassRole.Elevated
-        else -> GsGlassRole.CardLight
-    },
-    shape = shape,
-)
+): Modifier = composed {
+    val isDark = LocalGsIsDark.current
+    this
+        .shadow(
+            elevation = elevation,
+            shape = shape,
+            ambientColor = Color(0x2EEDBEA4),
+            spotColor = Color(0x55E29C7C),
+        )
+        .clip(shape)
+        .background(
+            Brush.linearGradient(
+                0f to Color(0xFFFFFAF6).copy(alpha = if (isDark) 0.85f else 0.90f),
+                1f to Color(0xFFFCEDE5).copy(alpha = if (isDark) 0.74f else 0.79f),
+                start = androidx.compose.ui.geometry.Offset.Zero,
+                end = androidx.compose.ui.geometry.Offset.Infinite,
+            ),
+            shape,
+        )
+        .argentComponentBorder(shape, Color.White.copy(alpha = if (isDark) 0.30f else 0.95f))
+}
 
 /** The icon circle: tinted gradient, white rim, its own glow. */
 @Composable
-internal fun ExploreIconCircle(
+private fun ExploreIconCircle(
     tool: ExploreTool,
     circle: Dp,
     glyph: Dp,
-    shape: Shape = CircleShape,
 ) {
-    val colors = GsTheme.colors
-    val dark = LocalGsIsDark.current
-    val contrast = SettingsStore.highContrast
-    val glyphTint = when {
-        contrast -> colors.textPrimary
-        dark -> tool.tone.bg
-        else -> lerp(tool.tone.fg, colors.textPrimary, 0.45f)
-    }
-    val opticalSize = maxOf(glyph, circle * 0.52f)
+    val tileBg = if (tool.filledTile) tool.tone.fg else tool.tone.bg
+    val glyphTint = if (tool.filledTile) Color.White else tool.tone.fg
+    val bgLight = lerp(tileBg, Color.White, 0.45f)
     Box(
         Modifier
             .size(circle)
-            .gsGlass(GsGlassRole.InlineLabel, shape)
+            .shadow(
+                elevation = 7.dp,
+                shape = CircleShape,
+                ambientColor = Color(0x2EEDBEA4),
+                spotColor = Color(0x4DE29C7C),
+            )
             .background(
-                if (contrast) Color.Transparent else
-                    (if (dark || tool.filledTile) tool.tone.fg else tool.tone.bg)
-                        .copy(alpha = if (dark) 0.16f else 0.24f),
-                shape,
+                Brush.verticalGradient(0f to bgLight, 1f to tileBg),
+                CircleShape,
+            )
+            .border(
+                1.2.dp,
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.95f),
+                    1f to Color.White.copy(alpha = 0.40f),
+                ),
+                CircleShape,
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (tool.icon == "player-play") {
             // the mock's play is a filled rounded triangle, not an outline glyph
-            Canvas(Modifier.size(opticalSize)) {
+            Canvas(Modifier.size(glyph)) {
                 val w = size.width
                 val h = size.height
                 val p = Path().apply {
@@ -679,14 +688,14 @@ internal fun ExploreIconCircle(
                     cubicTo(w * 0.16f, h * 0.76f, w * 0.16f, h * 0.24f, w * 0.28f, h * 0.16f)
                     close()
                 }
-                drawPath(p, glyphTint)
+                drawPath(p, Color.White)
             }
         } else {
             Icon(
                 exploreIcon(tool.icon),
                 contentDescription = null,
                 tint = glyphTint,
-                modifier = Modifier.size(opticalSize),
+                modifier = Modifier.size(glyph),
             )
         }
     }
@@ -713,9 +722,7 @@ private fun SectionHeader(
         Spacer(Modifier.weight(1f))
         if (onSeeAll != null) {
             Row(
-                Modifier.heightIn(min = 44.dp).kineticPress()
-                    .clickable(role = Role.Button, onClickLabel = label) { onSeeAll() }
-                    .padding(horizontal = 6.dp),
+                Modifier.clickable(role = Role.Button, onClickLabel = label) { onSeeAll() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -725,7 +732,7 @@ private fun SectionHeader(
                     color = inkMuted,
                 )
                 Spacer(Modifier.width(4.dp))
-                Icon(GsIcons.ArrowRight, contentDescription = null, tint = GsTheme.colors.textPrimary, modifier = Modifier.size(16.dp))
+                Icon(GsIcons.ArrowRight, contentDescription = null, tint = inkMuted, modifier = Modifier.size(11.dp))
             }
         }
     }
@@ -772,11 +779,10 @@ fun ExploreScreen(
 ) {
     val colors = GsTheme.colors
     val isDark = LocalGsIsDark.current
-    val highContrast = SettingsStore.highContrast
-    val inkStrong = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkStrong
-    val inkHeader = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkHeader
-    val inkBody = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkBody
-    val inkMuted = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkMuted
+    val inkStrong = if (isDark) colors.textPrimary else ExploreTones.InkStrong
+    val inkHeader = if (isDark) colors.textPrimary else ExploreTones.InkHeader
+    val inkBody = if (isDark) colors.textSecondary else ExploreTones.InkBody
+    val inkMuted = if (isDark) colors.textTertiary else ExploreTones.InkMuted
 
     // One place decides what a catalogue tap opens. Since 0.86.24 that is the
     // tool's own page — it explains the tool and offers three openings, and the
@@ -803,31 +809,31 @@ fun ExploreScreen(
                 onOpenSettings = onOpenSettings,
             )
         },
-    ) { short ->
-        val chrome: @Composable () -> Unit = {
-            ExplorePageHeader(
-                inkStrong = inkStrong,
-                inkMuted = inkMuted,
-                searchOpen = searchOpen,
-                onToggleSearch = {
-                    searchOpen = !searchOpen
-                    if (!searchOpen) query = ""
-                },
-            )
-            AnimatedVisibility(
-                visible = searchOpen,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                ExploreSearchField(query, { query = it }, inkBody, inkMuted)
-            }
+    ) {
+        ExplorePageHeader(
+            inkStrong = inkStrong,
+            inkMuted = inkMuted,
+            searchOpen = searchOpen,
+            onToggleSearch = {
+                searchOpen = !searchOpen
+                if (!searchOpen) query = ""
+            },
+        )
+
+        AnimatedVisibility(
+            visible = searchOpen,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            ExploreSearchField(query, { query = it }, inkBody, inkMuted)
         }
-        // Keep the focused search field at one composition location when IME insets change.
-        val scrollChrome = short || searchOpen
-        if (!scrollChrome) chrome()
-        Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            if (scrollChrome) chrome()
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(scroll)
+                .padding(horizontal = 16.dp),
+        ) {
             Spacer(Modifier.height(10.dp))
 
             if (query.isNotBlank()) {
@@ -859,7 +865,6 @@ fun ExploreScreen(
                         ) {
                             Image(
                                 painter = painterResource(com.grapsee.gsai.R.drawable.gs_explore_hero),
-                                alpha = if (highContrast) 0f else if (isDark) 0.30f else 1f,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 alignment = Alignment.TopEnd,
@@ -871,8 +876,8 @@ fun ExploreScreen(
                                 .matchParentSize()
                                 .background(
                                     Brush.horizontalGradient(
-                                        0f to colors.raisedSurface.copy(alpha = 0.96f),
-                                        0.65f to colors.raisedSurface.copy(alpha = if (isDark) 0.76f else 0.45f),
+                                        0f to Color(0xFFFDF1EC).copy(alpha = 0.94f),
+                                        0.45f to Color(0xFFFDF1EC).copy(alpha = 0.22f),
                                         1f to Color.Transparent,
                                     ),
                                 ),
@@ -922,9 +927,17 @@ fun ExploreScreen(
                         Spacer(Modifier.height(11.dp))
                         Row(
                             Modifier
-                                .heightIn(min = 44.dp)
-                                .kineticPress()
-                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(16.dp))
+                                .shadow(
+                                    elevation = 9.dp,
+                                    shape = RoundedCornerShape(16.dp),
+                                    ambientColor = Color(0x2EEDBEA4),
+                                    spotColor = Color(0x59EB9E72),
+                                )
+                                .background(
+                                    ExploreTones.CtaPink,
+                                    RoundedCornerShape(16.dp),
+                                )
+                                .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))
                                 .clickable(role = Role.Button, onClickLabel = "Explore all tools") { onOpenDiscover() }
                                 .padding(horizontal = 13.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -952,29 +965,22 @@ fun ExploreScreen(
                 SectionHeader("Popular Tools", inkHeader, inkMuted, onSeeAll = onOpenDiscover)
                 Spacer(Modifier.height(10.dp))
                 val grid = ExploreCatalog.tools.take(4)
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-                    val minimumCell = 148.dp * fontScale
-                    val columns = ((maxWidth + 10.dp) / (minimumCell + 10.dp)).toInt().coerceIn(1, 4)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        grid.chunked(columns).forEach { rowTools ->
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                rowTools.forEach { tool ->
-                                    Box(Modifier.weight(1f)) {
-                                        ExploreToolCardHorizontal(tool, inkStrong, inkMuted) {
-                                            openTool(tool)
-                                        }
-                                    }
+                grid.chunked(2).forEach { rowTools ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        rowTools.forEach { tool ->
+                            Box(Modifier.weight(1f)) {
+                                ExploreToolCardHorizontal(tool, inkStrong, inkMuted) {
+                                    openTool(tool)
                                 }
-                                repeat(columns - rowTools.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
+                        if (rowTools.size == 1) Spacer(Modifier.weight(1f))
                     }
+                    Spacer(Modifier.height(10.dp))
                 }
-                Spacer(Modifier.height(10.dp))
 
                 Spacer(Modifier.height(8.dp))
 
@@ -1006,8 +1012,8 @@ fun ExploreScreen(
                     onOpenChat(prompt, false)
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            }
+            // clearance for the floating dock (height + margins)
+            Spacer(Modifier.height(96.dp))
         }
     }
 }
@@ -1024,7 +1030,6 @@ private fun ExploreToolCardHorizontal(
         Modifier
             .fillMaxWidth()
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
-            .kineticPress()
             .clickable(role = Role.Button, onClickLabel = tool.title) { onOpen() }
             .padding(11.dp),
     ) {
@@ -1037,7 +1042,8 @@ private fun ExploreToolCardHorizontal(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
                 color = inkStrong,
-
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.height(7.dp))
@@ -1047,7 +1053,8 @@ private fun ExploreToolCardHorizontal(
             lineHeight = 13.sp,
             fontFamily = GsFonts.Product,
             color = inkMuted,
-
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(6.dp))
         Icon(
@@ -1070,7 +1077,7 @@ private fun ExploreCollectionCard(
 ) {
     Column(
         Modifier
-            .width(150.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
+            .width(150.dp)
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
             .clickable(role = Role.Button, onClickLabel = collection.title) { onOpen() },
     ) {
@@ -1109,7 +1116,8 @@ private fun ExploreCollectionCard(
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GsFonts.Product,
                     color = inkStrong,
-
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(4.dp))
@@ -1121,7 +1129,8 @@ private fun ExploreCollectionCard(
                 fontSize = 11.sp,
                 fontFamily = GsFonts.Product,
                 color = inkMuted,
-
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1201,7 +1210,7 @@ private fun ExploreFeaturedCard(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .width(150.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)),
+                .width(150.dp),
         ) {
             Image(
                 painter = painterResource(journey.artRes),
@@ -1302,11 +1311,10 @@ fun DiscoverScreen(
 ) {
     val colors = GsTheme.colors
     val isDark = LocalGsIsDark.current
-    val highContrast = SettingsStore.highContrast
-    val inkStrong = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkStrong
-    val inkHeader = if (isDark || highContrast) colors.textPrimary else ExploreTones.InkHeader
-    val inkBody = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkBody
-    val inkMuted = if (isDark || highContrast) colors.textSecondary else ExploreTones.InkMuted
+    val inkStrong = if (isDark) colors.textPrimary else ExploreTones.InkStrong
+    val inkHeader = if (isDark) colors.textPrimary else ExploreTones.InkHeader
+    val inkBody = if (isDark) colors.textSecondary else ExploreTones.InkBody
+    val inkMuted = if (isDark) colors.textTertiary else ExploreTones.InkMuted
 
     fun openTool(tool: ExploreTool) {
         onOpenTool(tool.id)
@@ -1319,31 +1327,31 @@ fun DiscoverScreen(
     var draft by rememberSaveable { mutableStateOf("") }
     val canSend = draft.isNotBlank()
 
-    ExplorePage(inkStrong, inkHeader, inkBody, inkMuted) { short ->
-        val chrome: @Composable () -> Unit = {
-            ExplorePageHeader(
-                inkStrong = inkStrong,
-                inkMuted = inkMuted,
-                searchOpen = searchOpen,
-                onToggleSearch = {
-                    searchOpen = !searchOpen
-                    if (!searchOpen) query = ""
-                },
-            )
-            AnimatedVisibility(
-                visible = searchOpen,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                ExploreSearchField(query, { query = it }, inkBody, inkMuted)
-            }
+    ExplorePage(inkStrong, inkHeader, inkBody, inkMuted) {
+        ExplorePageHeader(
+            inkStrong = inkStrong,
+            inkMuted = inkMuted,
+            searchOpen = searchOpen,
+            onToggleSearch = {
+                searchOpen = !searchOpen
+                if (!searchOpen) query = ""
+            },
+        )
+
+        AnimatedVisibility(
+            visible = searchOpen,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            ExploreSearchField(query, { query = it }, inkBody, inkMuted)
         }
-        // Keep the focused search field at one composition location when IME insets change.
-        val scrollChrome = short || searchOpen
-        if (!scrollChrome) chrome()
-        Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            if (scrollChrome) chrome()
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(scroll)
+                .padding(horizontal = 16.dp),
+        ) {
             Spacer(Modifier.height(10.dp))
 
             if (query.isNotBlank()) {
@@ -1370,7 +1378,6 @@ fun DiscoverScreen(
                     // reference. Full-card bleed, same de-seaming as Explore.
                     Image(
                         painter = painterResource(com.grapsee.gsai.R.drawable.gs_discover_hero),
-                        alpha = if (highContrast) 0f else if (isDark) 0.30f else 1f,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.TopEnd,
@@ -1381,8 +1388,8 @@ fun DiscoverScreen(
                             .matchParentSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    0f to colors.raisedSurface.copy(alpha = 0.96f),
-                                    0.65f to colors.raisedSurface.copy(alpha = if (isDark) 0.76f else 0.45f),
+                                    0f to Color(0xFFFDF1EC).copy(alpha = 0.55f),
+                                    0.5f to Color.Transparent,
                                     1f to Color.Transparent,
                                 ),
                             ),
@@ -1417,9 +1424,17 @@ fun DiscoverScreen(
                         Spacer(Modifier.height(11.dp))
                         Row(
                             Modifier
-                                .heightIn(min = 44.dp)
-                                .kineticPress()
-                                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(16.dp))
+                                .shadow(
+                                    elevation = 9.dp,
+                                    shape = RoundedCornerShape(16.dp),
+                                    ambientColor = Color(0x2EEDBEA4),
+                                    spotColor = Color(0x59EB9E72),
+                                )
+                                .background(
+                                    ExploreTones.CtaPearl,
+                                    RoundedCornerShape(16.dp),
+                                )
+                                .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))
                                 .clickable(role = Role.Button, onClickLabel = "Start exploring") {
                                     category = ExploreCategory.All
                                 }
@@ -1456,20 +1471,43 @@ fun DiscoverScreen(
                         val active = cat == category
                         Box(
                             Modifier
-                                .heightIn(min = 44.dp)
-                                .kineticPress()
-                                .then(if (active) Modifier.background(colors.accent, CircleShape)
-                                    else Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape))
-                                .selectable(selected = active, role = Role.Tab, onClick = { category = cat })
-                                .padding(horizontal = 13.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
+                                .then(
+                                    if (active) {
+                                        Modifier
+                                            .shadow(
+                                                elevation = 8.dp,
+                                                shape = RoundedCornerShape(15.dp),
+                                                ambientColor = Color(0x2EEDBEA4),
+                                                spotColor = Color(0x59EB9E72),
+                                            )
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    0f to Color(0xFFFFCDA2),
+                                                    1f to ExploreTones.Peach,
+                                                ),
+                                                RoundedCornerShape(15.dp),
+                                            )
+                                            .border(
+                                                1.2.dp,
+                                                Brush.verticalGradient(
+                                                    0f to Color.White.copy(alpha = 0.95f),
+                                                    1f to Color.White.copy(alpha = 0.45f),
+                                                ),
+                                                RoundedCornerShape(15.dp),
+                                            )
+                                    } else {
+                                        Modifier.exploreGlass(shape = RoundedCornerShape(15.dp), elevation = 5.dp)
+                                    },
+                                )
+                                .clickable(role = Role.Button, onClickLabel = cat.label) { category = cat }
+                                .padding(horizontal = 13.dp, vertical = 6.dp),
                         ) {
                             Text(
                                 cat.label,
                                 fontSize = 11.5.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                 fontFamily = GsFonts.Product,
-                                color = if (active) colors.onAccent else inkStrong,
+                                color = if (active) Color.White else inkMuted,
                             )
                         }
                     }
@@ -1485,29 +1523,22 @@ fun DiscoverScreen(
                 // cards; the chips filter within them.
                 val visible = ExploreCatalog.discoverFeatured
                     .filter { category == ExploreCategory.All || it.category == category }
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-                    val minimumCell = 148.dp * fontScale
-                    val columns = ((maxWidth + 10.dp) / (minimumCell + 10.dp)).toInt().coerceIn(1, 4)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        visible.chunked(columns).forEach { rowTools ->
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                rowTools.forEach { tool ->
-                                    Box(Modifier.weight(1f)) {
-                                        DiscoverToolCardVertical(tool, inkStrong, inkMuted) {
-                                            openTool(tool)
-                                        }
-                                    }
+                visible.chunked(2).forEach { rowTools ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        rowTools.forEach { tool ->
+                            Box(Modifier.weight(1f)) {
+                                DiscoverToolCardVertical(tool, inkStrong, inkMuted) {
+                                    openTool(tool)
                                 }
-                                repeat(columns - rowTools.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
+                        if (rowTools.size == 1) Spacer(Modifier.weight(1f))
                     }
+                    Spacer(Modifier.height(10.dp))
                 }
-                Spacer(Modifier.height(10.dp))
 
                 // POPULAR — prompt rows
                 Spacer(Modifier.height(6.dp))
@@ -1522,7 +1553,6 @@ fun DiscoverScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            }
         }
 
         // COMPOSER — the reference's Ask me anything with the paper plane
@@ -1578,18 +1608,49 @@ fun DiscoverScreen(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            GsIconButton(
-                icon = GsIcons.ArrowUp,
-                contentDescription = "Send message",
-                enabled = canSend,
-                onClick = {
-                    val text = draft.trim()
-                    if (text.isNotEmpty()) {
-                        draft = ""
-                        onOpenChat(text, true)
-                    }
-                },
-            )
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = CircleShape,
+                        ambientColor = Color(0x2EEDBEA4),
+                        spotColor = Color(0x66EB9E72),
+                    )
+                    .background(
+                        Brush.linearGradient(
+                            0f to Color(0xFFFFDDB8),
+                            1f to ExploreTones.Peach,
+                        ),
+                        CircleShape,
+                    )
+                    .border(
+                        1.4.dp,
+                        Brush.linearGradient(
+                            0f to Color.White.copy(alpha = 0.90f),
+                            1f to Color.White.copy(alpha = 0.40f),
+                        ),
+                        CircleShape,
+                    )
+                    .then(
+                        if (canSend) {
+                            Modifier.clickable(role = Role.Button, onClickLabel = "Send") {
+                                onOpenChat(draft.trim(), true)
+                                draft = ""
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    GsIcons.Navigation,
+                    contentDescription = if (canSend) "Send message" else null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }
@@ -1606,7 +1667,6 @@ private fun DiscoverToolCardVertical(
         Modifier
             .fillMaxWidth()
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
-            .kineticPress()
             .clickable(role = Role.Button, onClickLabel = tool.title) { onOpen() }
             .padding(11.dp),
     ) {
@@ -1618,7 +1678,8 @@ private fun DiscoverToolCardVertical(
             fontWeight = FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = inkStrong,
-
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(3.dp))
         // the mock seats the arrow in a small glass well beside the subtitle,
@@ -1630,21 +1691,23 @@ private fun DiscoverToolCardVertical(
                 lineHeight = 13.sp,
                 fontFamily = GsFonts.Product,
                 color = inkMuted,
-
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(5.dp))
             Box(
                 Modifier
-                    .size(26.dp)
-                    .gsGlass(GsGlassRole.InlineLabel, CircleShape),
+                    .size(22.dp)
+                    .background(Color.White.copy(alpha = 0.60f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     GsIcons.ArrowRight,
                     contentDescription = null,
-                    tint = GsTheme.colors.textPrimary,
-                    modifier = Modifier.size(15.dp),
+                    tint = inkMuted,
+                    modifier = Modifier.size(11.dp),
                 )
             }
         }
@@ -1661,9 +1724,7 @@ private fun ExplorePromptRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
             .exploreGlass(shape = RoundedCornerShape(16.dp), elevation = 9.dp)
-            .kineticPress()
             .clickable(role = Role.Button, onClickLabel = tool.title) { onOpen() }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1677,7 +1738,8 @@ private fun ExplorePromptRow(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
                 color = inkStrong,
-
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -1685,7 +1747,8 @@ private fun ExplorePromptRow(
                 fontSize = 11.sp,
                 fontFamily = GsFonts.Product,
                 color = inkMuted,
-
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(8.dp))

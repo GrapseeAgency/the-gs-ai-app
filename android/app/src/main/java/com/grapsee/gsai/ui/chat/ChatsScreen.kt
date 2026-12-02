@@ -8,7 +8,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,9 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,9 +50,6 @@ import com.grapsee.gsai.di.ServiceLocator
 import com.grapsee.gsai.ui.components.ConversationActionsSheet
 import com.grapsee.gsai.ui.components.GsConfirmDialog
 import com.grapsee.gsai.ui.components.RefArt
-import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.GsIconButton
-import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefDivider
 import com.grapsee.gsai.ui.components.RefEmptyState
@@ -462,7 +455,6 @@ private fun ChatRow(
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .then(if (selectionMode) Modifier.semantics { this.selected = selected } else Modifier)
             .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -470,7 +462,8 @@ private fun ChatRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .gsGlass(GsGlassRole.CardLight, CircleShape),
+                .clip(CircleShape)
+                .background(GsTheme.colors.accentSoft),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -486,7 +479,7 @@ private fun ChatRow(
                     gsConversationTitle(row.conversation.title),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     color = GsTheme.colors.textPrimary,
-                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
@@ -504,34 +497,39 @@ private fun ChatRow(
                 previewLine(row),
                 style = MaterialTheme.typography.labelMedium,
                 color = GsTheme.colors.textSecondary,
-                maxLines = if (LocalDensity.current.fontScale > 1.15f) 4 else 2,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
         if (selectionMode) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
-                    .then(if (selected) Modifier
-                        .clip(CircleShape).background(GsTheme.colors.accent)
-                        else Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape)),
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) GsTheme.colors.accent
+                        else GsTheme.colors.glassSurface.copy(alpha = 0.8f)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 if (selected) {
                     Icon(
                         GsIcons.Check,
-                        contentDescription = null,
+                        contentDescription = "Selected",
                         tint = GsTheme.colors.onAccent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
         } else {
-            GsIconButton(
-                icon = GsIcons.EllipsisVertical,
-                contentDescription = "Conversation actions",
-                onClick = onActions,
-            )
+            IconButton(onClick = onActions, modifier = Modifier.size(38.dp)) {
+                Icon(
+                    GsIcons.EllipsisVertical,
+                    contentDescription = "Conversation actions",
+                    tint = GsTheme.colors.textTertiary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -555,45 +553,36 @@ private fun SelectionBar(
     onDelete: () -> Unit,
 ) {
     RefCard {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
-            val wide = maxWidth >= 400.dp && LocalDensity.current.fontScale <= 1.15f
-            val selectionStatus: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    GsIconButton(GsIcons.X, "Exit selection", onClose)
-                    Text("$count selected", style = MaterialTheme.typography.titleSmall,
-                        color = GsTheme.colors.textPrimary)
-                }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onClose, modifier = Modifier.size(38.dp)) {
+                Icon(
+                    GsIcons.X,
+                    contentDescription = "Exit selection",
+                    tint = GsTheme.colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
             }
-            val selectAll: @Composable () -> Unit = {
-                TextButton(onClick = onToggleAll, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Text(if (allSelected) "Clear" else "Select all")
-                }
-            }
-            val actions: @Composable () -> Unit = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SelectionAction(GsIcons.Star, "Pin selected", onPin)
-                    SelectionAction(GsIcons.Archive, "Archive selected", onArchive)
-                    SelectionAction(GsIcons.Trash2, "Delete selected", onDelete, destructive = true)
-                }
-            }
-            if (wide) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    selectionStatus()
-                    Spacer(Modifier.weight(1f))
-                    selectAll()
-                    actions()
-                }
-            } else {
-                Column(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        selectionStatus()
-                        Spacer(Modifier.weight(1f))
-                        selectAll()
-                    }
-                    Box(Modifier.align(Alignment.End)) { actions() }
-                }
-            }
+            Text(
+                text = "$count selected",
+                style = MaterialTheme.typography.titleSmall,
+                color = GsTheme.colors.textPrimary
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = if (allSelected) "Clear" else "Select all",
+                style = MaterialTheme.typography.labelMedium,
+                color = GsTheme.colors.accentStrong,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable(onClick = onToggleAll)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            )
+            SelectionAction(GsIcons.Star, "Pin selected", onPin)
+            SelectionAction(GsIcons.Archive, "Archive selected", onArchive)
+            SelectionAction(GsIcons.Trash2, "Delete selected", onDelete, destructive = true)
         }
     }
 }
@@ -605,12 +594,14 @@ private fun SelectionAction(
     onClick: () -> Unit,
     destructive: Boolean = false,
 ) {
-    GsIconButton(
-        icon = icon,
-        contentDescription = label,
-        onClick = onClick,
-        iconTint = if (destructive) GsTheme.colors.error else GsTheme.colors.textPrimary,
-    )
+    IconButton(onClick = onClick, modifier = Modifier.size(38.dp)) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (destructive) GsTheme.colors.error else GsTheme.colors.textSecondary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
 }
 
 @Composable

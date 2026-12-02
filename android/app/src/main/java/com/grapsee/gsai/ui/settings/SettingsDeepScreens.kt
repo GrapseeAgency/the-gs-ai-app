@@ -166,14 +166,14 @@ fun SpeechEngineScreen(
                         fontSize = 11.5.sp,
                         lineHeight = 15.sp,
                         fontFamily = GsFonts.Product,
-                        color = colors.textTertiary
+                        color = colors.textTertiary,
+                        maxLines = 2
                     )
-                    Spacer(Modifier.height(4.dp))
-                    when {
-                        ready -> RefStatusPill("Ready", colors.success)
-                        settled -> RefStatusPill("Unavailable", colors.error)
-                        else -> RefStatusPill("Checking…", colors.textTertiary)
-                    }
+                }
+                when {
+                    ready -> RefStatusPill("Ready", colors.success)
+                    settled -> RefStatusPill("Unavailable", colors.error)
+                    else -> RefStatusPill("Checking…", colors.textTertiary)
                 }
             }
         }

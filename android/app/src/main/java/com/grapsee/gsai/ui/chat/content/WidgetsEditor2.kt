@@ -15,12 +15,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,9 +37,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -71,64 +64,36 @@ import androidx.compose.ui.layout.onSizeChanged
 
 /** Evaluates one cell: numbers, refs, ranges, arithmetic. Null = error/cycle. */
 internal fun evalSheetCell(raw: String, get: (String) -> String, depth: Int = 0): Double? {
-    // One evaluation shares a dependency cache and a strict work budget.
-    // Depth alone cannot prevent a cycle of overlapping SUM ranges from
-    // visiting millions of cells on the UI thread.
-    val memo = mutableMapOf<String, Double?>()
-    val visiting = mutableSetOf<String>()
-    var remaining = 2048
-    var invalid = false
+    val v = raw.trim()
+    if (v.isEmpty()) return null
+    if (!v.startsWith("=")) return v.replace(",", "").toDoubleOrNull()
+    if (depth > 8) return null
+    var expr = v.drop(1)
+    // range functions first: SUM(A1:B3) etc.
     val rangeFn = Regex("(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\\(([A-L])(\\d{1,2}):([A-L])(\\d{1,2})\\)", RegexOption.IGNORE_CASE)
+    expr = rangeFn.replace(expr) { m ->
+        val c1 = m.groupValues[2].uppercase()[0] - 'A'
+        val c2 = m.groupValues[4].uppercase()[0] - 'A'
+        val r1 = m.groupValues[3].toIntOrNull() ?: 1
+        val r2 = m.groupValues[5].toIntOrNull() ?: 1
+        val vals = mutableListOf<Double>()
+        for (c in min(c1, c2)..max(c1, c2)) for (r in min(r1, r2)..max(r1, r2)) {
+            evalSheetCell(get("${'A' + c}$r"), get, depth + 1)?.let { vals.add(it) }
+        }
+        when (m.groupValues[1].uppercase()) {
+            "SUM" -> vals.sum()
+            "AVG", "AVERAGE" -> if (vals.isEmpty()) 0.0 else vals.sum() / vals.size
+            "MIN" -> vals.minOrNull() ?: 0.0
+            "MAX" -> vals.maxOrNull() ?: 0.0
+            else -> vals.size.toDouble()
+        }.toString()
+    }
+    // single-cell refs
     val ref = Regex("\\b([A-L])(\\d{1,2})\\b", RegexOption.IGNORE_CASE)
-    lateinit var evaluate: (String, Int) -> Double?
-    fun cell(name: String, level: Int): Double? {
-        if (memo.containsKey(name)) return memo[name]
-        if (level > 8 || --remaining <= 0 || !visiting.add(name)) {
-            invalid = true
-            return null
-        }
-        val result = try { evaluate(get(name), level) } finally { visiting.remove(name) }
-        memo[name] = result
-        return result
+    expr = ref.replace(expr) { m ->
+        (evalSheetCell(get("${m.groupValues[1].uppercase()}${m.groupValues[2]}"), get, depth + 1) ?: 0.0).toString()
     }
-    evaluate = fun(input: String, level: Int): Double? {
-        val v = input.trim()
-        if (v.isEmpty()) return null
-        if (v.length > 4096 || level > 8 || --remaining <= 0) {
-            invalid = true
-            return null
-        }
-        if (!v.startsWith("=")) return v.replace(",", "").toDoubleOrNull()?.takeIf { it.isFinite() }
-        var expr = v.drop(1)
-        expr = rangeFn.replace(expr) { m ->
-            val c1 = m.groupValues[2].uppercase()[0] - 'A'
-            val c2 = m.groupValues[4].uppercase()[0] - 'A'
-            val r1 = m.groupValues[3].toIntOrNull() ?: 1
-            val r2 = m.groupValues[5].toIntOrNull() ?: 1
-            val vals = mutableListOf<Double>()
-            range@ for (col in min(c1, c2)..max(c1, c2)) {
-                for (row in min(r1, r2)..max(r1, r2)) {
-                    if (invalid) break@range
-                    cell("${'A' + col}$row", level + 1)?.let { vals.add(it) }
-                }
-            }
-            when (m.groupValues[1].uppercase()) {
-                "SUM" -> vals.sum()
-                "AVG", "AVERAGE" -> if (vals.isEmpty()) 0.0 else vals.average()
-                "MIN" -> vals.minOrNull() ?: 0.0
-                "MAX" -> vals.maxOrNull() ?: 0.0
-                else -> vals.size.toDouble()
-            }.toString()
-        }
-        if (invalid) return null
-        expr = ref.replace(expr) { m ->
-            (cell("${m.groupValues[1].uppercase()}${m.groupValues[2]}", level + 1) ?: 0.0).toString()
-        }
-        if (invalid) return null
-        return CalcExpr.eval(expr, emptyMap())?.takeIf { it.isFinite() }
-    }
-    val result = evaluate(raw, depth)
-    return if (invalid) null else result
+    return CalcExpr.eval(expr, emptyMap())
 }
 
 private fun colName(i: Int): String = ('A' + i).toString()
@@ -189,42 +154,33 @@ private fun SheetEditorView(w: EditorWidgetData) {
     var editing by remember { mutableStateOf<String?>(null) }
     val cols = 6
     val rows = 10
-    val snapshot = cells.toMap()
-    val calculated by produceState<Map<String, String>>(emptyMap(), snapshot) {
-        value = withContext(Dispatchers.Default) {
-            snapshot.mapValues { (_, raw) ->
-                if (!raw.startsWith("=")) raw else {
-                    val result = evalSheetCell(raw, { snapshot[it] ?: "" })
-                    if (result == null) "#REF" else if (kotlin.math.abs(result) < 1e14) ((result * 100).toLong() / 100.0).toString() else result.toString()
-                }
-            }
-        }
-    }
-    val scale = LocalDensity.current.fontScale.coerceIn(1f, 3f)
-    val cellWidth = 76.dp * scale
-    val rowLabelWidth = 30.dp * scale
     WidgetCardShell(w.title.ifEmpty { "Spreadsheet" }, "editor") {
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             Row {
-                Box(Modifier.width(rowLabelWidth))
+                Box(Modifier.width(30.dp))
                 repeat(cols) { c ->
-                    Box(Modifier.width(cellWidth)) {
+                    Box(Modifier.width(76.dp)) {
                         Text(colName(c), style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary)
                     }
                 }
             }
             repeat(rows) { r ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${r + 1}", style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary, modifier = Modifier.width(rowLabelWidth))
+                    Text("${r + 1}", style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary, modifier = Modifier.width(30.dp))
                     repeat(cols) { c ->
                         val ref = "${colName(c)}${r + 1}"
                         val raw = cells[ref] ?: ""
-                        val value = if (raw.startsWith("=")) calculated[ref] ?: "…" else raw
+                        val value = if (raw.isEmpty()) "" else {
+                            val evaluated = evalSheetCell(raw, { cells[it] ?: "" })
+                            if (evaluated == null) raw else {
+                                val rounded = (evaluated * 100).toLong() / 100.0
+                                if (raw.startsWith("=")) rounded.toString() else raw
+                            }
+                        }
                         val isFormula = raw.startsWith("=")
                         Box(
                             Modifier
-                                .width(cellWidth)
-                                .heightIn(min = 48.dp)
+                                .width(76.dp)
                                 .border(0.5.dp, GsTheme.colors.divider)
                                 .clickable { editing = ref }
                                 .padding(horizontal = 6.dp, vertical = 7.dp)
@@ -410,7 +366,6 @@ private fun NodesEditorView(w: EditorWidgetData) {
 
 // --- site builder ------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SiteEditorView(w: EditorWidgetData) {
     val blocks = remember(w) {
@@ -421,7 +376,7 @@ private fun SiteEditorView(w: EditorWidgetData) {
         )
     }
     WidgetCardShell(w.title.ifEmpty { "Site builder" }, "editor") {
-        Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.verticalScroll(rememberScrollState()).height(220.dp)) {
             blocks.forEachIndexed { i, block ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("⠿", style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textTertiary, modifier = Modifier.width(20.dp))
@@ -436,7 +391,7 @@ private fun SiteEditorView(w: EditorWidgetData) {
                                 modifier = Modifier.background(seriesInk(0), RoundedCornerShape(999.dp)).padding(horizontal = 12.dp, vertical = 5.dp)
                             )
                             "image" -> Row(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).background(seriesInk(i % 12).copy(alpha = 0.14f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
+                                modifier = Modifier.fillMaxWidth().height(28.dp).background(seriesInk(i % 12).copy(alpha = 0.14f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -446,14 +401,12 @@ private fun SiteEditorView(w: EditorWidgetData) {
                             else -> Text(text, style = MaterialTheme.typography.bodySmall, color = GsTheme.colors.textSecondary)
                         }
                     }
-                    Column {
-                        TextButton(enabled = i > 0, onClick = { blocks.add(i - 1, blocks.removeAt(i)) }) { Text("↑") }
-                        TextButton(enabled = i < blocks.size - 1, onClick = { blocks.add(i + 1, blocks.removeAt(i)) }) { Text("↓") }
-                    }
+                    TextButton(onClick = { if (i > 0) { blocks.add(i - 1, blocks.removeAt(i)) } }) { Text("↑") }
+                    TextButton(onClick = { if (i < blocks.size - 1) { blocks.add(i + 1, blocks.removeAt(i)) } }) { Text("↓") }
                 }
             }
         }
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("hero", "text", "image", "button").forEach { kind ->
                 TextButton(onClick = { blocks.add(SiteBlock(kind, "$kind block")) }) { Text("+$kind") }
             }
@@ -463,7 +416,6 @@ private fun SiteEditorView(w: EditorWidgetData) {
 
 // --- css editor --------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CssEditorView(w: EditorWidgetData) {
     val directions = listOf("row", "column")
@@ -476,7 +428,7 @@ private fun CssEditorView(w: EditorWidgetData) {
     val hues = listOf(0, 1, 2, 9, 4)
     val css = "display: flex;\nflex-direction: $direction;\ngap: ${gap.toInt()}px;\njustify-content: $justify;\nalign-items: $align;"
     WidgetCardShell(w.title.ifEmpty { "CSS layout" }, "editor") {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextButton(onClick = { direction = directions[(directions.indexOf(direction) + 1) % 2] }) { Text(direction) }
             TextButton(onClick = { justify = justifications[(justifications.indexOf(justify) + 1) % justifications.size] }) { Text(justify) }
             TextButton(onClick = { align = alignments[(alignments.indexOf(align) + 1) % alignments.size] }) { Text(align) }
@@ -484,7 +436,7 @@ private fun CssEditorView(w: EditorWidgetData) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 110.dp)
+                .height(110.dp)
                 .background(GsTheme.colors.appBackground, RoundedCornerShape(10.dp))
                 .padding(8.dp),
             horizontalArrangement = when (justify) {
@@ -501,11 +453,11 @@ private fun CssEditorView(w: EditorWidgetData) {
             }
         ) {
             if (direction == "row") {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap.coerceIn(0.0, 80.0).dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
                     hues.take(4).forEach { Box(Modifier.size(width = 34.dp, height = 60.dp).background(seriesInk(it), RoundedCornerShape(6.dp))) }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(gap.coerceIn(0.0, 80.0).dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(gap.dp)) {
                     hues.take(4).forEach { Box(Modifier.size(width = 120.dp, height = 14.dp).background(seriesInk(it), RoundedCornerShape(6.dp))) }
                 }
             }
@@ -574,7 +526,6 @@ private fun VideoEditorView(w: EditorWidgetData) {
 
 // --- audio (visual-only on Android, honestly labelled) -----------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioEditorView(w: EditorWidgetData) {
     val notes = listOf("C4", "D4", "E4", "G4", "A4", "C5")
@@ -603,7 +554,7 @@ private fun AudioEditorView(w: EditorWidgetData) {
             }
             drawPath(path, seriesInk(0), style = Stroke(1.4f))
         }
-        FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             seq.forEachIndexed { i, note ->
                 Text(
                     note,
@@ -611,9 +562,8 @@ private fun AudioEditorView(w: EditorWidgetData) {
                     color = seriesInk(0),
                     modifier = Modifier
                         .border(1.dp, seriesInk(0).copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                        .heightIn(min = 48.dp)
                         .clickable { seq[i] = notes[(notes.indexOf(note) + 1) % notes.size] }
-                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
         }

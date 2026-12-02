@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -143,14 +142,10 @@ fun SubscriptionUsageScreen(
             ) {
                 // ---- Hero ---------------------------------------------------------
                 RefHeroCard {
-                    RefMeasuredTrailingRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        leading = {
+                    RefWellTile(GsIcons.Crown, GsWellTone.Peach, 44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                        RefWellTile(GsIcons.Crown, GsWellTone.Peach, 44.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 PlanStore.planName,
                                 fontSize = 12.sp,
@@ -158,6 +153,7 @@ fun SubscriptionUsageScreen(
                                 fontFamily = GsFonts.Product,
                                 color = GsTheme.colors.textPrimary,
                             )
+                            Spacer(Modifier.width(7.dp))
                             if (PlanStore.active) {
                                 RefTagPill("Active", GsWellTone.Mint.ink)
                             } else {
@@ -172,11 +168,9 @@ fun SubscriptionUsageScreen(
                             fontFamily = GsFonts.Product,
                             color = GsTheme.colors.textTertiary,
                         )
-                        }
-                        }
-                        },
-                        trailing = { BillingWavePlanButton(label = "Manage Plan", onOpenBilling = openBilling) }
-                    )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    BillingWavePlanButton(label = "Manage Plan", onOpenBilling = openBilling)
                 }
 
                 // ---- Plan Details -------------------------------------------------
@@ -274,13 +268,9 @@ fun SubscriptionUsageScreen(
                 // ---- Upgrade Options ---------------------------------------------
                 RefGroupHeader("Upgrade Options", "Your plan")
                 RefQuietWashCard {
-                    RefMeasuredTrailingRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        leading = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                        RefWellTile(GsIcons.Sparkles, GsWellTone.Lilac, 44.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
+                    RefWellTile(GsIcons.Sparkles, GsWellTone.Lilac, 44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
                         Text(
                             "Nexly Pro — everything included",
                             fontSize = 11.sp,
@@ -296,11 +286,9 @@ fun SubscriptionUsageScreen(
                             fontFamily = GsFonts.Product,
                             color = GsTheme.colors.textTertiary,
                         )
-                        }
-                        }
-                        },
-                        trailing = { BillingWavePlanButton(label = "View Plan", onOpenBilling = openBilling) }
-                    )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    BillingWavePlanButton(label = "View Plan", onOpenBilling = openBilling)
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -414,6 +402,8 @@ private fun UsageRow(
                     fontWeight = FontWeight.Medium,
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     subtitle,
@@ -421,15 +411,16 @@ private fun UsageRow(
                     lineHeight = 10.sp,
                     fontFamily = GsFonts.Product,
                     color = colors.textTertiary,
-                )
-                Text(
-                    if (used < 0) "—" else "$used / ${limitLabel(limit)}",
-                    fontSize = 10.5.sp,
-                    fontFamily = GsFonts.Product,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(top = 3.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Text(
+                if (used < 0) "—" else "$used / ${limitLabel(limit)}",
+                fontSize = 10.5.sp,
+                fontFamily = GsFonts.Product,
+                color = colors.textSecondary,
+            )
             Spacer(Modifier.width(3.dp))
             Icon(
                 GsIcons.ChevronRight,

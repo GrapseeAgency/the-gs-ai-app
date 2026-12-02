@@ -40,8 +40,6 @@ struct VoicePositionView: View {
                 .padding(.horizontal, Aero.Spacing.m)
                 .padding(.top, Aero.Spacing.s)
                 .padding(.bottom, Aero.Spacing.xl)
-                .frame(maxWidth: 680)
-                .frame(maxWidth: .infinity)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -85,14 +83,12 @@ struct VoicePositionView: View {
         HStack(spacing: Aero.Spacing.s) {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                    .frame(width: 36, height: 36)
+                    .gsGlass(.floatingControl, corner: 18)
             }
             .buttonStyle(KineticPressStyle())
-            .accessibilityLabel("Close Voice Position")
             Spacer()
             Text("Voice Position")
                 .font(Aero.caption())
@@ -107,8 +103,8 @@ struct VoicePositionView: View {
                     .font(Aero.label())
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .gsCapsuleGlass(.compactControl)
+                    .padding(.vertical, 8)
+                    .gsCapsuleGlass(.floatingControl)
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Open speech mode")
@@ -273,14 +269,12 @@ struct VoicePositionView: View {
                     Text(input)
                         .font(Aero.caption())
                         .foregroundStyle(Aero.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                 }
             }
             .padding(Aero.Spacing.m)
         }
     }
-
-    @ScaledMetric(relativeTo: .caption) private var calibrationCellWidth: CGFloat = 88
 
     private var calibrationCard: some View {
         AeroCard {
@@ -290,14 +284,9 @@ struct VoicePositionView: View {
                         .font(Aero.label())
                         .foregroundStyle(Aero.text)
                     Spacer()
-                    Button { confirmReset = true } label: {
-                        Text("Reset").font(Aero.caption())
-                            .foregroundStyle(Aero.text)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .gsCapsuleGlass(.compactControl)
-                    }
-                        .buttonStyle(KineticPressStyle())
+                    Button("Reset") { confirmReset = true }
+                        .font(Aero.caption())
+                        .foregroundStyle(Aero.textMuted)
                         .disabled(calibratingSide != nil || position.calibrations.values.allSatisfy { $0.points.isEmpty })
                 }
 
@@ -306,7 +295,7 @@ struct VoicePositionView: View {
                     .foregroundStyle(Aero.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: calibrationCellWidth), spacing: 6)], spacing: 6) {
+                HStack(spacing: Aero.Spacing.xs) {
                     calibrationButton(.left)
                     calibrationButton(.ahead)
                     calibrationButton(.right)
@@ -430,15 +419,14 @@ struct VoicePositionView: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: ready ? "checkmark.circle.fill" : "dot.circle")
-                    .font(.system(size: 18, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                 Text(side.rawValue.capitalized)
                     .font(Aero.caption())
             }
             .foregroundStyle(ready ? Aero.accent : Aero.text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .frame(minHeight: 44)
-            .gsGlass(.compactControl, corner: 12)
+            .gsGlass(.floatingControl, corner: 12)
         }
         .buttonStyle(KineticPressStyle())
         .disabled(!meter.isRunning || !meter.isStereo || calibratingSide != nil)

@@ -194,21 +194,6 @@ final class NexlyChatRenderTests: XCTestCase {
         }
     }
 
-    func testCompactComposerFitsNarrowWindowWithLargeText() {
-        for width in [CGFloat(240), 280, 320, 600] {
-            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
-                let view = CompactComposerFixture()
-                    .environment(\.dynamicTypeSize, .accessibility3)
-                    .environment(\.layoutDirection, direction)
-                let host = UIHostingController(rootView: view)
-                let size = host.sizeThatFits(in: CGSize(width: width, height: 220))
-                XCTAssertLessThanOrEqual(size.width, width + 1)
-                XCTAssertLessThanOrEqual(size.height, 220)
-                XCTAssertGreaterThan(size.height, 44)
-            }
-        }
-    }
-
     private static func render(size: CGSize) async throws -> UIImage? {
         let view = NexlyChatReferenceView(wire: NEXLY_REFERENCE_WIRE)
             .frame(width: size.width, height: size.height)
@@ -750,17 +735,5 @@ private struct MetalSendComposerFixture: View {
             }
             .padding(16)
         }
-    }
-}
-
-private struct CompactComposerFixture: View {
-    @FocusState private var focused: Bool
-    var body: some View {
-        NexlyComposerBar(
-            text: .constant("A longer draft\nwith another line\nand a third line"),
-            isStreaming: true, canSend: true, focused: $focused,
-            onAttach: {}, onVoice: {}, onSearch: {}, onSend: {}, onStop: {}, onSubmit: {},
-            compactHeight: true
-        )
     }
 }

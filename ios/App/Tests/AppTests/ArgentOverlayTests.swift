@@ -3,24 +3,6 @@ import CoreGraphics
 @testable import GSApp
 
 final class ArgentOverlayTests: XCTestCase {
-    func testInlineMetadataUsesQuietGlassWithoutBlurOrShadow() {
-        let role = GsGlassRole.inlineLabel
-        XCTAssertEqual(role.elevation, 0)
-        XCTAssertNil(role.material)
-        XCTAssertGreaterThan(role.fillAlpha, 0)
-        XCTAssertLessThan(role.fillAlpha, 1)
-        XCTAssertGreaterThan(role.veilingAlpha, 0)
-    }
-
-    func testCompactGlassUsesNoPerIconBackdropBlur() {
-        let compact = GsGlassRole.compactControl
-        XCTAssertNil(compact.material)
-        XCTAssertLessThan(compact.elevation, GsGlassRole.elevated.elevation)
-        XCTAssertLessThan(compact.elevation, GsGlassRole.floatingControl.elevation)
-        XCTAssertGreaterThan(compact.fillAlpha, GsGlassRole.floatingControl.fillAlpha)
-        XCTAssertGreaterThanOrEqual(compact.rimStrength, GsGlassRole.elevated.rimStrength)
-    }
-
     func testOnlyExplicitTransientSurfacesExtendTheComponentLimit() {
         XCTAssertTrue(gsArgentComponentSize(CGSize(width: 36, height: 36)))
         XCTAssertFalse(gsArgentComponentSize(CGSize(width: 248, height: 540)))

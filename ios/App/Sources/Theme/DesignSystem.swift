@@ -345,19 +345,20 @@ enum Aero {
         _ design: Font.Design,
         relativeTo style: Font.TextStyle
     ) -> Font {
-        let preference = GSAccessibilityFlags.shared.fontScale
-        let base = size * preference
-        // SwiftUI's custom font constructors scale in the actual view's
-        // Dynamic Type environment. Pass the base exactly once; pre-scaling
-        // through UIFontMetrics and then using .custom(_:size:) applies a
-        // second curve and can make accessibility layouts unusable.
-        if design == .default, productLoaded {
-            return .custom(productName(weight), size: base, relativeTo: style)
-        }
-        // Arbitrary-size system fallback has no relativeTo overload.
-        // Resolve its single curve through UIFontMetrics instead.
         let engine = metrics[uiKitStyle(style)] ?? UIFontMetrics(forTextStyle: uiKitStyle(style))
-        return .system(size: engine.scaledValue(for: base), weight: weight, design: design)
+        let dynamic = engine.scaledValue(for: size)
+        let resolved = dynamic * GSAccessibilityFlags.shared.fontScale
+        // `.custom(_:size:)` rather than `.custom(_:size:relativeTo:)`: the
+        // Dynamic Type curve has already been applied above by UIFontMetrics, and
+        // passing the style again would scale the scaled value twice.
+        //
+        // A designed fallback (monospaced code, serif quotes) keeps the system
+        // face — Poppins has neither, and Android's per-role fontFamily override
+        // leaves those two alone for the same reason.
+        if design == .default, productLoaded {
+            return .custom(productName(weight), size: resolved)
+        }
+        return .system(size: resolved, weight: weight, design: design)
     }
 
     /// An arbitrary spec size drawn in the product face, scaling with Dynamic
@@ -568,17 +569,10 @@ enum GSFormatters {
 // MARK: - Press feedback (kinetic scale)
 
 struct KineticPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isEnabled) private var enabled
-    @Environment(\.scenePhase) private var scenePhase
-    @ObservedObject private var settings = SettingsStore.shared
-
     func makeBody(configuration: Configuration) -> some View {
-        let motion = enabled && scenePhase == .active && !reduceMotion && !settings.animationReduced
-        let pressed = motion && configuration.isPressed
         configuration.label
-            .scaleEffect(pressed ? Aero.pressScale : 1)
-            .animation(motion ? Aero.spring : nil, value: pressed)
+            .scaleEffect(configuration.isPressed ? Aero.pressScale : 1)
+            .animation(Aero.spring, value: configuration.isPressed)
     }
 }
 

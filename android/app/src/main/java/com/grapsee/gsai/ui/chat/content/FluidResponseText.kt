@@ -43,9 +43,8 @@ internal val LocalFluidFramePulse = staticCompositionLocalOf<FluidFramePulse?> {
 /** One display-clock lease per mounted response, not one per paragraph.
  * Writes are observed in draw, never in the transcript's composition.
  * Empty/settled replies do not ask the display for continuous frames. */
-internal class FluidFramePulse(private val monotonicTime: () -> Long = System::nanoTime) {
-    private val clock = mutableLongStateOf(monotonicTime())
-    fun arrivalTime(): Long = monotonicTime()
+internal class FluidFramePulse {
+    private val clock = mutableLongStateOf(System.nanoTime())
     private val deadline = mutableLongStateOf(0L)
     val now: Long get() = clock.longValue
 
@@ -58,15 +57,15 @@ internal class FluidFramePulse(private val monotonicTime: () -> Long = System::n
         while (coroutineContext.isActive) {
             snapshotFlow { deadline.longValue }.first { it > clock.longValue }
             do {
-                withFrameNanos { clock.longValue = monotonicTime() }
+                withFrameNanos { clock.longValue = System.nanoTime() }
             } while (deadline.longValue > clock.longValue)
         }
     }
 }
 
 @Composable
-internal fun rememberFluidFramePulse(monotonicTime: () -> Long = System::nanoTime): FluidFramePulse {
-    val pulse = remember(monotonicTime) { FluidFramePulse(monotonicTime) }
+internal fun rememberFluidFramePulse(): FluidFramePulse {
+    val pulse = remember { FluidFramePulse() }
     LaunchedEffect(pulse) { pulse.run() }
     return pulse
 }
@@ -133,7 +132,7 @@ internal fun FluidResponseText(
     val maskResources = remember { lazy(LazyThreadSafetyMode.NONE) { FluidMaskResources() } }
     val active = allowed && (live || bands.value.isNotEmpty() || (fresh && wasLive[0]))
     SideEffect {
-        val now = pulse.arrivalTime()
+        val now = System.nanoTime()
         val next = motion.update(text.text, now, active, sourceAppend = fresh)
         bands.value = next
         next.maxOfOrNull { it.bornNanos + it.durationNanos }?.let { pulse.arm(it, now) }

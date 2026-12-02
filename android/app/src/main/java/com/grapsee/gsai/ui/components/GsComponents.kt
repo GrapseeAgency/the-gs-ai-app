@@ -25,12 +25,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -38,7 +32,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,7 +80,6 @@ import com.grapsee.gsai.ui.theme.LocalHighContrast
 import com.grapsee.gsai.ui.theme.LocalScreenReaderHints
 import com.grapsee.gsai.ui.theme.kineticPress
 import com.grapsee.gsai.ui.theme.skeletonSurface
-import com.grapsee.gsai.ui.theme.rememberGsDecorativeMotionActive
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -175,8 +167,8 @@ fun GsCard(
     }
     val base = modifier
         .fillMaxWidth()
+        .argentComponentBorder(RoundedCornerShape(GsMotion.radiusCard), hcColor(MaterialTheme.colorScheme.outline, MaterialTheme.colorScheme.onSurface))
         .let { if (onClick != null || onLongClick != null) it.kineticPress(interaction) else it }
-        .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(GsMotion.radiusCard))
     if (onLongClick != null) {
         // Long-pressable card: one gesture pipeline handles tap AND hold
         // (no parallel pointerInput racing the click), and the hold is
@@ -191,27 +183,26 @@ fun GsCard(
                 onLongClick = onLongClick
             ),
             shape = RoundedCornerShape(GsMotion.radiusCard),
-            color = Color.Transparent,
+            color = MaterialTheme.colorScheme.surface,
             border = null
         ) {
             // The label rides the content node (a non-mergeable descendant) so the
             // action-key merge policy applies it over the Surface's unlabeled click.
             Column(modifier = Modifier.padding(GsMotion.spaceM).then(hintModifier), content = content)
         }
-    } else if (onClick != null) {
+    } else {
         Surface(
             modifier = base,
             shape = RoundedCornerShape(GsMotion.radiusCard),
-            color = Color.Transparent,
-            onClick = onClick,
+            color = MaterialTheme.colorScheme.surface,
+            border = null,
+            onClick = onClick ?: {},
+            enabled = onClick != null,
             interactionSource = interaction
         ) {
+            // The label rides the content node (a non-mergeable descendant) so the
+            // action-key merge policy applies it over the Surface's unlabeled click.
             Column(modifier = Modifier.padding(GsMotion.spaceM).then(hintModifier), content = content)
-        }
-    } else {
-        Surface(modifier = base, shape = RoundedCornerShape(GsMotion.radiusCard),
-            color = Color.Transparent) {
-            Column(modifier = Modifier.padding(GsMotion.spaceM), content = content)
         }
     }
 }
@@ -239,23 +230,23 @@ fun GsChip(
         Surface(
             modifier = modifier
                 .kineticPress(interaction)
-                .heightIn(min = 44.dp)
-                .then(if (!selected) Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(GsMotion.radiusChip)) else Modifier)
                 .then(chipHintModifier),
             shape = RoundedCornerShape(GsMotion.radiusChip),
-            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceContainer,
             onClick = chipClick,
             interactionSource = interaction
         ) {
-            ChipLabel(text, selected, chipHintModifier, actionable = true)
+            ChipLabel(text, selected, chipHintModifier)
         }
     } else {
         // null = a pure status/label chip: no click semantics, no ripple, no
         // press machinery — only real controls carry state layers.
         Surface(
-            modifier = modifier.then(if (!selected) Modifier.gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(GsMotion.radiusChip)) else Modifier),
+            modifier = modifier,
             shape = RoundedCornerShape(GsMotion.radiusChip),
-            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceContainer
         ) {
             ChipLabel(text, selected)
         }
@@ -266,8 +257,7 @@ fun GsChip(
 private fun ChipLabel(
     text: String,
     selected: Boolean,
-    hintModifier: Modifier = Modifier,
-    actionable: Boolean = false,
+    hintModifier: Modifier = Modifier
 ) {
     Text(
         text = text,
@@ -279,10 +269,10 @@ private fun ChipLabel(
         modifier = Modifier
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .then(hintModifier)
-            .then(if (actionable) Modifier.semantics {
+            .semantics {
                 this.selected = selected
                 role = Role.Button
-            } else Modifier),
+            },
         // A chip is a pill, never a paragraph: long labels ellipsize instead
         // of wrapping and growing the row they sit in.
         maxLines = 1,
@@ -310,10 +300,16 @@ fun GsListItem(
     } else {
         Modifier
     }
-    val surfaceModifier = modifier.fillMaxWidth()
-        .let { if (onClick != null) it.kineticPress(interaction).heightIn(min = 48.dp) else it }
-        .gsGlass(GsGlassRole.CardLight, GsRadius.mdShape())
-    val row: @Composable () -> Unit = {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .let { if (onClick != null) it.kineticPress(interaction) else it },
+        shape = GsRadius.mdShape(),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+        onClick = onClick ?: {},
+        enabled = onClick != null,
+        interactionSource = interaction
+    ) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -329,28 +325,20 @@ fun GsListItem(
                     title,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    softWrap = true
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (subtitle != null) {
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = hcColor(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSurface),
-                        softWrap = true
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             trailing?.invoke(this)
-        }
-    }
-    if (onClick != null) {
-        Surface(modifier = surfaceModifier, shape = GsRadius.mdShape(),
-            color = Color.Transparent, onClick = onClick, interactionSource = interaction) {
-            row()
-        }
-    } else {
-        Surface(modifier = surfaceModifier, shape = GsRadius.mdShape(), color = Color.Transparent) {
-            row()
         }
     }
 }
@@ -388,14 +376,14 @@ fun GsInputBar(
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         keyboardActions = when (imeAction) {
             ImeAction.Send -> KeyboardActions(onSend = {
-                if (enabled && canCommit) onSend(value.trim())
+                if (canCommit) onSend(value.trim())
             })
             // IME parity: a Search action commits the query — results are
             // already live, so commit means fire onSend and dismiss the
             // keyboard exactly like the platform search fields.
             ImeAction.Search -> KeyboardActions(onSearch = {
                 keyboard?.hide()
-                if (enabled && value.isNotBlank()) onSend(value.trim())
+                if (value.isNotBlank()) onSend(value.trim())
             })
             else -> KeyboardActions.Default
         },
@@ -408,18 +396,17 @@ fun GsInputBar(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         trailingIcon = trailingIcon ?: {
-            GsIconButton(
-                icon = if (imeAction == ImeAction.Search) GsIcons.Search else GsIcons.ArrowUp,
-                contentDescription = if (imeAction == ImeAction.Search) "Search" else "Send",
-                onClick = {
-                    if (canCommit) {
-                        if (imeAction == ImeAction.Search) keyboard?.hide()
-                        onSend(value.trim())
-                    }
-                },
-                enabled = enabled && canCommit,
-                modifier = Modifier.padding(end = 4.dp),
-            )
+            IconButton(
+                onClick = { if (canCommit) onSend(value.trim()) },
+                enabled = enabled && canCommit
+            ) {
+                Icon(
+                    imageVector = GsIcons.ArrowUp,
+                    contentDescription = "Send",
+                    tint = if (canCommit) MaterialTheme.colorScheme.primary
+                    else hcColor(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSurface)
+                )
+            }
         },
         minLines = minLines,
         maxLines = maxLines
@@ -475,31 +462,32 @@ fun GsLoadingState(label: String = "Thinking", modifier: Modifier = Modifier) {
  */
 @Composable
 fun GsStaggeredLoader(modifier: Modifier = Modifier) {
-    val active = rememberGsDecorativeMotionActive()
-    // One transition owns all three staggered dots, and none is mounted
-    // when the app is inactive. Keep animated alpha in the layer phase.
-    val transition = if (active) rememberInfiniteTransition(label = "staggeredLoader") else null
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(3) { index ->
-            val pulse = if (transition != null) {
-                transition.animateFloat(
+            val alpha = if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion) {
+                0.65f
+            } else {
+                val transition = rememberInfiniteTransition(label = "staggeredLoader")
+                val pulse by transition.animateFloat(
                     initialValue = 0.25f,
                     targetValue = 0.9f,
                     animationSpec = infiniteRepeatable(
-                        animation = tween(600, easing = EaseInOut, delayMillis = index * 150),
-                        repeatMode = RepeatMode.Reverse
+                        animation = tween(600, easing = androidx.compose.animation.core.EaseInOut,
+                            delayMillis = index * 150),
+                        repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
                     ),
                     label = "loaderDot$index"
                 )
-            } else null
+                pulse
+            }
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .graphicsLayer { alpha = pulse?.value ?: 0.65f }
+                    .graphicsLayer { this.alpha = alpha }
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
             )
         }
@@ -568,9 +556,8 @@ fun GsQuickActionTile(
     ) {
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = Color.Transparent,
-            modifier = Modifier.size(56.dp).kineticPress(interaction)
-                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(18.dp)),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.size(56.dp).kineticPress(interaction),
             onClick = onClick,
             interactionSource = interaction
         ) {
@@ -612,9 +599,12 @@ fun GsSkeleton(height: Int, modifier: Modifier = Modifier) {
  *  · Root-level pages that want a more spacious large-title presentation
  *    opt in with [largeTitle] — same content contract, stronger hierarchy.
  *
- * The scaffold owns safe drawing insets, including side cutouts in landscape,
- * system bars and the keyboard. Descendant inset modifiers consume only the
- * remaining inset; do not add independent hard-coded system-bar padding.
+ * The scaffold owns the system-bar insets: statusBarsPadding keeps the title
+ * clear of the status bar and navigationBarsPadding keeps content clear of the
+ * gesture bar on every screen that composes it (callers must NOT add their
+ * own — the padding would double). IME insets stay a per-screen concern:
+ * screens with text input layer imePadding() on their scroll/content region,
+ * which composes cleanly on top of the consumed navigation-bar inset.
  *
  * The whole column (header + content) is clamped to the readable maximum
  * width ([GsLayout.contentMaxWidth]) and centered — phones are unaffected,
@@ -632,19 +622,17 @@ fun GsScreenScaffold(
     /** Compact title tier — the workspace header reads as a quiet label, not
      *  a page headline. */
     compactTitle: Boolean = false,
-    /** Opt in when the body is normal column content, not its own lazy list. */
-    scrollableContent: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().safeDrawingPadding().gsContentWidth()) {
-        val scrollHeader = scrollableContent && (maxHeight < 440.dp ||
-            (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.25f))
-        val scrollState = rememberScrollState()
-        val compactActions = maxWidth < 360.dp || LocalDensity.current.fontScale > 1.25f
-        Column(Modifier.fillMaxWidth()
-            .then(if (scrollHeader) Modifier.verticalScroll(scrollState) else Modifier)
-            .padding(top = GsMotion.spaceM)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .gsContentWidth()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(top = GsMotion.spaceM)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = GsMotion.spaceM),
             verticalAlignment = Alignment.CenterVertically
@@ -672,16 +660,11 @@ fun GsScreenScaffold(
                 // title themselves from the first message) ellipsizes — it must
                 // never wrap to a second line and push the trailing actions out
                 // or grow the header height mid-conversation.
-                maxLines = if (compactTitle) 1 else Int.MAX_VALUE,
-                overflow = if (compactTitle) TextOverflow.Ellipsis else TextOverflow.Clip,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            if (!compactActions) actions()
-        }
-        if (compactActions) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = GsMotion.spaceM),
-                horizontalArrangement = Arrangement.spacedBy(6.dp), content = actions)
+            actions()
         }
         if (subtitle != null) {
             Text(
@@ -695,12 +678,9 @@ fun GsScreenScaffold(
         }
         Spacer(Modifier.height(GsMotion.spaceS))
         Column(
-            modifier = Modifier.fillMaxWidth()
-                .then(if (scrollableContent && !scrollHeader) Modifier.weight(1f).verticalScroll(scrollState) else Modifier)
-                .padding(horizontal = GsMotion.spaceM),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = GsMotion.spaceM),
             content = content
         )
-        }
     }
 }
 

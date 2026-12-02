@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.components
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Path
@@ -17,6 +18,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import kotlin.math.PI
 import kotlin.math.cos
@@ -41,9 +46,11 @@ internal fun GsMetalSendRing(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val dark = LocalGsIsDark.current
-    val motionAllowed = rememberGsMetalMotionActive()
-    val active = enabled && motionAllowed
+    val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion ||
+        !ValueAnimator.areAnimatorsEnabled()
+    val active = enabled && !reduced
     val tilt = remember { MetalGravityInput(context.applicationContext) }
     val bend = remember { MetalCircleBend() }
     val renderer = remember { GsLiquidMetalRenderer(chromatic = true) }
@@ -51,9 +58,18 @@ internal fun GsMetalSendRing(
     val outline = remember { Path() }
     val band = remember { Path() }
     val clock = remember { mutableLongStateOf(0L) }
-    DisposableEffect(tilt, active) {
-        if (active) tilt.start() else tilt.stop()
-        onDispose { tilt.stop() }
+    DisposableEffect(tilt, active, lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            if (active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                tilt.start()
+            } else tilt.stop()
+        }
+        lifecycle.addObserver(observer)
+        if (active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) tilt.start()
+        onDispose {
+            lifecycle.removeObserver(observer)
+            tilt.stop()
+        }
     }
     LaunchedEffect(active) {
         clock.longValue = 0L
@@ -92,18 +108,15 @@ internal fun GsMetalSendRing(
         append(band, 2f)
         val canvas = drawContext.canvas.nativeCanvas
         val save = canvas.save()
-        try {
-            canvas.translate((size.width - diameter) / 2, (size.height - diameter) / 2)
-            // Upstream theme surfaces and rim opacity.
-            paint.style = Paint.Style.FILL
-            paint.color = if (dark) 0xFF272727.toInt() else android.graphics.Color.WHITE
-            canvas.drawPath(outline, paint)
-            renderer.draw(canvas, diameter, diameter, diameter / 2f, time.toFloat(), density, dark, band)
-            paint.color = if (dark) 0x1AFFFFFF else 0x0F000000
-            canvas.drawPath(band, paint)
-        } finally {
-            canvas.restoreToCount(save)
-        }
+        canvas.translate((size.width - diameter) / 2, (size.height - diameter) / 2)
+        // Upstream theme surfaces and rim opacity.
+        paint.style = Paint.Style.FILL
+        paint.color = if (dark) 0xFF272727.toInt() else android.graphics.Color.WHITE
+        canvas.drawPath(outline, paint)
+        renderer.draw(canvas, diameter, diameter, diameter / 2f, time.toFloat(), density, dark, band)
+        paint.color = if (dark) 0x1AFFFFFF else 0x0F000000
+        canvas.drawPath(band, paint)
+        canvas.restoreToCount(save)
     }
 }
 

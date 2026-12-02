@@ -46,8 +46,8 @@ struct BlocksView: View {
 /// prose card and survives finalize for plan turns (the timetable is the proof
 /// that planning happened), exactly like the reference.
 struct NexlyAssistantBlocksView: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.reactPreviewScope) private var fluidTurnScope
-    @State private var availableWidth: CGFloat = 320
     // A reference cursor is deliberately not an ObservableObject: updating
     // the previous source must not invalidate the whole response a second
     // time after every actual token publication.
@@ -113,8 +113,8 @@ struct NexlyAssistantBlocksView: View {
             return false
         }
         // A card is as wide as the reading column; only a regular/tablet layout caps it.
-        let cardMax: CGFloat = 520
-        let planMax: CGFloat = 720
+        let cardMax: CGFloat = sizeClass == .regular ? 520 : .infinity
+        let planMax: CGFloat = sizeClass == .regular ? 540 : .infinity
         VStack(alignment: .leading, spacing: 12) {
             if groups.isEmpty {
                 HStack(alignment: .top, spacing: 9) {
@@ -154,7 +154,7 @@ struct NexlyAssistantBlocksView: View {
                                 isStatusHost: index == statusIndex,
                                 isFirst: index == 0
                             )
-                            .frame(maxWidth: prose.contains(where: isVisualBlock) ? 800 : cardMax, alignment: .leading)
+                            .frame(maxWidth: cardMax, alignment: .leading)
                             .layoutPriority(1)
                         }
                     }
@@ -163,9 +163,6 @@ struct NexlyAssistantBlocksView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-            if width > 0, width.isFinite { availableWidth = width }
-        }
         .environment(\.fluidFreshMount, sourceDidAppend)
         .environment(\.fluidNewBlockFloor, sourceDidAppend
                      ? (sourceCursor.text?.count ?? sourceCursor.blocks?.last.map { $0.sourceStart + 1 } ?? 0) : Int.max)
@@ -178,13 +175,6 @@ struct NexlyAssistantBlocksView: View {
             if next.streaming, let scope = fluidTurnScope {
                 FluidFirstAttachIOS.shared.mark(scope)
             }
-        }
-    }
-
-    private func isVisualBlock(_ block: Block) -> Bool {
-        switch block {
-        case .widget, .html, .mermaid, .table, .codeBlock: return true
-        default: return false
         }
     }
 
@@ -214,7 +204,7 @@ struct NexlyAssistantBlocksView: View {
                     .foregroundStyle(Aero.text)
             }
         }
-        .padding(.horizontal, availableWidth < 340 ? 7 : 13)
+        .padding(.horizontal, 13)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nexlyGlassCard(corner: 20)
@@ -2615,63 +2605,73 @@ private struct InteractiveChecklistItemRowView: View {
     var body: some View {
         let extractedMeta = extractRealTaskMeta(plainTextOfSpans(item.spans))
         let statusTag = checked ? "Done" : (extractedMeta ?? "Pending")
-        let taskName = NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans))
         VStack(alignment: .leading, spacing: 4) {
-            Button {
-                GSHaptics.select()
-                onToggle()
-            } label: {
-                HStack(alignment: .center, spacing: 9) {
-                    ZStack {
-                        if checked {
-                            RoundedRectangle(cornerRadius: 7).fill(Aero.accent)
-                            NexlyGlyph(name: "check", size: 17, color: Aero.onAccent)
-                        } else {
-                            Color.clear.gsGlass(.inlineLabel, corner: 7)
-                            RoundedRectangle(cornerRadius: 7).strokeBorder(Aero.outline, lineWidth: 1)
+            HStack(alignment: .center, spacing: 9) {
+                Button {
+                    GSHaptics.select()
+                    withAnimation(.easeOut(duration: 0.15)) { onToggle() }
+                } label: {
+                    HStack(alignment: .center, spacing: 9) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(checked ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.white.opacity(0.85))
+                                .frame(width: 18, height: 18)
+                            if !checked {
+                                RoundedRectangle(cornerRadius: 5)
+                                    .stroke(Color(red: 0.612, green: 0.533, blue: 0.973), lineWidth: 1.5)
+                                    .frame(width: 18, height: 18)
+                            } else {
+                                NexlyGlyph(name: "check", size: 11, color: .white)
+                            }
                         }
-                    }
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
-                    ParagraphView(spans: item.spans, citations: citations)
-                        .strikethrough(checked)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(KineticPressStyle())
-            .accessibilityLabel(taskName)
-            .accessibilityValue(checked ? "Completed" : "Not completed")
-            .accessibilityAddTraits(checked ? .isSelected : [])
 
-            // Keep status and destructive/edit controls separate from the
-            // completion action. The text gets the entire available width.
-            HStack(spacing: 6) {
-                Text(statusTag)
-                    .font(.system(.caption, weight: .semibold))
-                    .foregroundStyle(checked ? Aero.textSecondary : Aero.text)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .gsCapsuleGlass(.inlineLabel)
-                Spacer(minLength: 0)
+                        ParagraphView(spans: item.spans, citations: citations)
+                            .strikethrough(checked)
+                            .opacity(checked ? 0.68 : 1.0)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Text(statusTag)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(checked ? Color(red: 0.071, green: 0.604, blue: 0.353) : Color(red: 0.408, green: 0.369, blue: 0.565))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(
+                                Capsule().fill(
+                                    checked
+                                        ? Color(red: 0.902, green: 0.976, blue: 0.941)
+                                        : Color(red: 0.945, green: 0.929, blue: 1.0)
+                                )
+                            )
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
                 if let onEdit {
-                    AeroIconButton(systemImage: "pencil", accessibilityLabel: "Edit task: " + taskName,
-                                   action: onEdit)
+                    Button(action: onEdit) { NexlyGlyph(name: "pencil", size: 12, color: Aero.textTertiary) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Edit task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)))
                 }
                 if let onDelete {
-                    AeroIconButton(systemImage: "xmark", accessibilityLabel: "Delete task: " + taskName,
-                                   action: { GSHaptics.select(); onDelete() })
+                    Button {
+                        GSHaptics.select()
+                        onDelete()
+                    } label: {
+                        NexlyGlyph(name: "x", size: 12, color: Aero.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Delete task: " + NexlyIcons.cleanPlainText(plainTextOfSpans(item.spans)))
                 }
             }
-            .padding(.leading, 33)
+            .padding(.vertical, 3)
+
             if !item.children.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(item.children.enumerated()), id: \.offset) { _, child in
                         NestedChildView(block: child, citations: citations)
                     }
                 }
-                .padding(.leading, 33)
+                .padding(.leading, 26)
             }
         }
     }
@@ -3054,66 +3054,56 @@ struct CodeBlockCardView: View {
         }))
     }
 
+    @ViewBuilder
     private var codeHeaderBar: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                NexlyGlyph(name: "code", size: 19, color: Color(red: 0.773, green: 0.737, blue: 1))
-                Text(NexlyIcons.cleanPlainText((language ?? "code").capitalized))
-                    .font(.system(.subheadline, weight: .bold))
-                    .foregroundStyle(Color(red: 0.902, green: 0.882, blue: 1))
-                Spacer(minLength: 4)
-                CodeCopyButton(text: currentCode, darkChrome: true)
-                    .disabled(currentCode.isEmpty || editorError != nil)
-            }
-            if !open && (isCollapsible || !currentCode.isEmpty || editing || currentCode != code || editorError != nil) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        if isCollapsible && !editing {
-                            codeToolbarAction(expanded ? "Collapse" : "Expand (\(allLines.count))") {
-                                expanded.toggle()
-                            }
-                        }
-                        if !currentCode.isEmpty || editing {
-                            codeToolbarAction(editing ? "Done" : "Edit", enabled: editorError == nil) {
-                                if !editing {
-                                    editorEncoded = CodeDisplayIOS.requiresEncoding(currentCode)
-                                    editorDraft = editorEncoded ? CodeDisplayIOS.encodeEditor(currentCode) : currentCode
-                                    editorError = nil
-                                }
-                                editing.toggle()
-                                if !editing { sourceFocused = false }
-                            }
-                        }
-                        if currentCode != code || editorError != nil {
-                            codeToolbarAction("Reset") { resetCodeState() }
-                        }
-                    }
+        HStack(spacing: 8) {
+            NexlyGlyph(
+                name: "code",
+                size: 14,
+                color: Color(red: 0.620, green: 0.525, blue: 1.0)
+            )
+            Text(NexlyIcons.cleanPlainText((language ?? "code").capitalized))
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Color(red: 0.902, green: 0.882, blue: 1.0))
+            Spacer()
+            if !open && isCollapsible && !editing {
+                Button(expanded ? "Collapse" : "Expand (\(allLines.count))") {
+                    withAnimation(.easeOut(duration: 0.18)) { expanded.toggle() }
                 }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1.0))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+                .buttonStyle(.plain)
             }
+            if !open && !code.isEmpty {
+                Button(editing ? "Done" : "Edit") {
+                    if editing && editorError != nil { return }
+                    if !editing {
+                        editorEncoded = CodeDisplayIOS.requiresEncoding(currentCode)
+                        editorDraft = editorEncoded ? CodeDisplayIOS.encodeEditor(currentCode) : currentCode
+                        editorError = nil
+                    }
+                    editing.toggle()
+                }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1.0))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+                .buttonStyle(.plain)
+            }
+            if currentCode != code || editorError != nil {
+                Button("Reset") { resetCodeState() }.buttonStyle(.plain).font(.caption)
+            }
+            CodeCopyButton(text: currentCode)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 5)
+        .padding(.vertical, 7)
         .background(Color(red: 0.106, green: 0.094, blue: 0.188))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Code block\(language.map { ", " + $0 } ?? "")")
-    }
-
-    private func codeToolbarAction(_ label: String, enabled: Bool = true, primary: Bool = false,
-                                   action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(.system(.caption, weight: .semibold))
-                .foregroundStyle(enabled ? Color.white : Color.white.opacity(0.5))
-                .padding(.horizontal, 10)
-                .frame(minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 10).fill(
-                    primary && enabled ? Color(red: 0.357, green: 0.239, blue: 0.843) :
-                        Color(red: 0.361, green: 0.318, blue: 0.490).opacity(0.28)))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 10))
-        }
-        .buttonStyle(KineticPressStyle())
-        .disabled(!enabled)
     }
 
     @ViewBuilder
@@ -3129,9 +3119,6 @@ struct CodeBlockCardView: View {
             TextEditor(text: Binding(
                 get: { editorDraft },
                 set: { draft in
-                    // Discard output from the old source, including invalid drafts.
-                    workerDocument = nil; browserDocument = nil
-                    runOutput = nil; errorOutput = nil
                     if !editorEncoded && CodeDisplayIOS.requiresEncoding(draft) {
                         editorEncoded = true
                         editorDraft = CodeDisplayIOS.encodeEditor(draft)
@@ -3179,30 +3166,62 @@ struct CodeBlockCardView: View {
     @ViewBuilder
     private var codeExecutionBar: some View {
         if !open && !currentCode.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    if supportsExecution {
-                        codeToolbarAction(isBrowserLang ? "Run in Browser" : (lang == "json" ? "Validate JSON" : "Run Code"),
-                                          enabled: editorError == nil, primary: true) {
-                            executeCode()
-                        }
+            HStack(spacing: 8) {
+                Button {
+                    GSHaptics.select()
+                    executeCode()
+                } label: {
+                    HStack(spacing: 5) {
+                        NexlyGlyph(name: "player-play", size: 12, color: .white)
+                        Text(!supportsExecution ? "Source only" : isBrowserLang ? "Run in Browser" : (lang == "json" ? "Validate JSON" : "Run Code"))
+                            .font(.system(size: 11.5, weight: .bold))
                     }
-                    if runOutput != nil || errorOutput != nil {
-                        Text(errorOutput != nil ? "Error" : "Success")
-                            .font(.system(.caption, weight: .bold))
-                            .foregroundStyle(errorOutput != nil ? Color(red: 0.988, green: 0.647, blue: 0.647) :
-                                Color(red: 0.525, green: 0.937, blue: 0.675))
-                        codeToolbarAction("Rerun", enabled: supportsExecution && editorError == nil) {
-                            executeCode()
-                        }
-                    }
-                    Text("\(allLines.count) lines")
-                        .font(.caption)
-                        .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1))
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.424, green: 0.298, blue: 0.965)))
                 }
+                .buttonStyle(.plain)
+                .disabled(!supportsExecution)
+                .opacity(supportsExecution ? 1 : 0.65)
+
+                Spacer()
+
+                if runOutput != nil || errorOutput != nil {
+                    let hasError = errorOutput != nil
+                    Text(hasError ? "● Error" : "● Success")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(hasError ? Color(red: 0.988, green: 0.647, blue: 0.647) : Color(red: 0.525, green: 0.937, blue: 0.675))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(
+                            Capsule().fill(
+                                hasError ? Color.red.opacity(0.2) : Color.green.opacity(0.2)
+                            )
+                        )
+                    Button {
+                        GSHaptics.select()
+                        executeCode()
+                    } label: {
+                        HStack(spacing: 4) {
+                            NexlyGlyph(name: "refresh", size: 11, color: Color(red: 0.773, green: 0.737, blue: 1.0))
+                            Text("Rerun")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1.0))
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Text("\(allLines.count) lines")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color(red: 0.557, green: 0.537, blue: 0.706))
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.vertical, 7)
             .background(Color(red: 0.106, green: 0.094, blue: 0.188))
         }
     }
@@ -3255,15 +3274,15 @@ struct CodeBlockCardView: View {
 
     @ViewBuilder
     private var codeSeriesPreview: some View {
-        if !open, editorError == nil, let seriesPreview = extractCodeSeriesPreview(currentCode) {
+        if let seriesPreview = extractCodeSeriesPreview(currentCode) {
             let maxVal = max(1.0, seriesPreview.points.map { $0.1 }.max() ?? 1.0)
             VStack(alignment: .leading, spacing: 8) {
-                Text("\(seriesPreview.title) · source data (not execution)")
+                Text(seriesPreview.title)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(Array(seriesPreview.points.enumerated()), id: \.offset) { _, pt in
-                        let frac = min(max(CGFloat(pt.1 / maxVal), 0), 1.0)
+                        let frac = min(max(CGFloat(pt.1 / maxVal), 0.15), 1.0)
                         VStack(spacing: 4) {
                             RoundedRectangle(cornerRadius: 5)
                                 .fill(Color(red: 0.424, green: 0.298, blue: 0.965))
@@ -3275,7 +3294,7 @@ struct CodeBlockCardView: View {
                         .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(minHeight: 70, alignment: .bottom)
+                .frame(height: 70, alignment: .bottom)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -3294,9 +3313,10 @@ struct CodeBlockCardView: View {
             HtmlBlockView(kind: "html", source: workerDocument, open: false)
                 .id(runCount)
                 .padding(8)
-        } else if !open && ["jsx", "tsx", "react"].contains(lang), let browserDocument {
-            ResponsiveReactPreviewIOS(source: browserDocument, scope: "\(reactScope ?? localSourceID.uuidString):\(sourceStart ?? 0)")
+        } else if !open && ["jsx", "tsx", "react"].contains(lang), browserDocument != nil {
+            ReactPreviewIOS(source: currentCode, scope: "\(reactScope ?? localSourceID.uuidString):\(sourceStart ?? 0)")
                 .id(runCount)
+                .frame(height: 420)
                 .padding(8)
         } else if !open && !supportsExecution {
             Text("Source only: no \(NexlyIcons.cleanPlainText(lang)) runtime is available in this app. Copy this source into a compatible environment; no execution has occurred here.")
@@ -3317,15 +3337,15 @@ struct CodeBlockCardView: View {
               let lr = Range(lm.range(at: 1), in: src),
               let vrName = Range(vm.range(at: 1), in: src),
               let vrVals = Range(vm.range(at: 2), in: src) else { return nil }
-        let labels = src[lr].split(separator: ",", omittingEmptySubsequences: false).map {
+        let labels = src[lr].split(separator: ",").map {
             $0.trimmingCharacters(in: CharacterSet(charactersIn: " '\""))
+        }.filter { !$0.isEmpty }
+        let vals = src[vrVals].split(separator: ",").compactMap {
+            Double($0.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        let rawValues = src[vrVals].split(separator: ",", omittingEmptySubsequences: false)
-        let vals = rawValues.compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
-        guard (2...20).contains(labels.count), labels.count == rawValues.count,
-              vals.count == rawValues.count, labels.allSatisfy({ !$0.isEmpty }),
-              vals.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
-        let pts = Array(zip(labels, vals))
+        guard labels.count >= 2 && vals.count >= 2 else { return nil }
+        let count = min(labels.count, vals.count)
+        let pts = (0..<count).map { (labels[$0], vals[$0]) }
         return ("\(src[vrName].capitalized) Trend", pts)
     }
 
@@ -3418,42 +3438,22 @@ struct CodeBlockCardView: View {
 /// ChatDetailView — same behaviour, now shared by code and diagram cards).
 struct CodeCopyButton: View {
     let text: String
-    var darkChrome = false
     @State private var copied = false
-    @State private var receipt = 0
 
     var body: some View {
         Button {
             UIPasteboard.general.string = text
             GSHaptics.success()
-            copied = true
-            receipt += 1
+            withAnimation(.easeOut(duration: 0.15)) { copied = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                withAnimation(.easeIn(duration: 0.2)) { copied = false }
+            }
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(darkChrome ? (copied ? Color.green : Color.white.opacity(0.9)) :
-                    (copied ? Aero.accentStrong : Aero.text))
-                .frame(width: 44, height: 44)
-                .background {
-                    if darkChrome {
-                        Circle().fill(LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.04)],
-                                                     startPoint: .top, endPoint: .bottom))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
-                    } else {
-                        Color.clear.gsCapsuleGlass(.compactControl)
-                    }
-                }
-                .contentShape(Circle())
+                .foregroundStyle(copied ? Aero.accent : Aero.textMuted)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(copied ? "Copied" : "Copy code")
-        .task(id: receipt) {
-            guard copied else { return }
-            do { try await Task.sleep(nanoseconds: 1_400_000_000) }
-            catch { return }
-            copied = false
-        }
-        .onChange(of: text) { _ in copied = false }
     }
 }
 
@@ -3512,8 +3512,6 @@ private struct TableBlockView: View {
     let rows: [[[InlineSpan]]]
     var citations: [Int: String] = [:]
 
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ObservedObject private var settings = SettingsStore.shared
     @State private var measuredWidth: CGFloat = 0
     @State private var pageSize: Int
     @State private var page: Int = 0
@@ -3533,29 +3531,22 @@ private struct TableBlockView: View {
     /// each side, content clamped to the Step-2 640pt column) — deterministic,
     /// no greedy GeometryReader inside the lazy transcript.
     private var availableWidth: CGFloat {
-        // Start with a conservative scrollable table until this exact card
-        // reports its layout width. Never use the physical display dimensions.
-        measuredWidth > 0 ? measuredWidth : 1
+        measuredWidth > 0 ? measuredWidth : min(UIScreen.main.bounds.width - 32, Aero.Layout.contentMaxWidth)
     }
 
     private var sortedRows: [[[InlineSpan]]] {
         guard sortCol >= 0 else { return rows }
-        return rows.enumerated().sorted { lhs, rhs in
-            let a = lhs.element, b = rhs.element
+        return rows.sorted { a, b in
             let sa = sortCol < a.count ? plainTextOfSpans(a[sortCol]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
             let sb = sortCol < b.count ? plainTextOfSpans(b[sortCol]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
-            if sa.isEmpty != sb.isEmpty { return !sa.isEmpty }
-            let na = parseSortableNumberIOS(sa), nb = parseSortableNumberIOS(sb)
-            if (na != nil) != (nb != nil) { return na != nil }
             let cmp: ComparisonResult
-            if let na, let nb {
+            if let na = parseSortableNumberIOS(sa), let nb = parseSortableNumberIOS(sb) {
                 cmp = na < nb ? .orderedAscending : (na > nb ? .orderedDescending : .orderedSame)
             } else {
                 cmp = sa.localizedCaseInsensitiveCompare(sb)
             }
-            if cmp == .orderedSame { return lhs.offset < rhs.offset }
-            return sortAsc ? cmp == .orderedAscending : cmp == .orderedDescending
-        }.map(\.element)
+            return sortAsc ? (cmp == .orderedAscending) : (cmp == .orderedDescending)
+        }
     }
 
     private var effectivePageSize: Int {
@@ -3579,7 +3570,7 @@ private struct TableBlockView: View {
     }
 
     var body: some View {
-        let columns = max(headers.count, aligns.count, rows.map(\.count).max() ?? 0, 1)
+        let columns = max(headers.count, aligns.count, 1)
         let natural = naturalColumnWidths(columns: columns)
         let naturalTotal = natural.reduce(0, +)
         let extra = max(0, availableWidth - naturalTotal) / CGFloat(columns)
@@ -3615,8 +3606,9 @@ private struct TableBlockView: View {
                         tablePaginationFooter(startRow: startRow, endRow: endRow)
                     }
                 }
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .gsGlass(.cardLight, corner: 12)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline.opacity(0.4), lineWidth: 1))
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -3630,11 +3622,11 @@ private struct TableBlockView: View {
         let firstHeader = headers.first.map { NexlyIcons.cleanPlainText(plainTextOfSpans($0)) } ?? ""
         return (0..<columns).map { column in
             let header = column < headers.count ? NexlyIcons.cleanPlainText(plainTextOfSpans(headers[column])) : ""
-            var width = (header as NSString).size(withAttributes: [.font: headerFont]).width + 36
+            var width = (header as NSString).size(withAttributes: [.font: headerFont]).width + 20
             let isName = column == 0 || (column == 1 && ["#", "Rank", "No", "ID"].contains(firstHeader))
             for row in rows where column < row.count {
                 let raw = plainTextOfSpans(row[column]).trimmingCharacters(in: .whitespacesAndNewlines)
-                let badge: CGFloat = isName && entityBadge(for: raw) != nil ? 30 : 0
+                let badge: CGFloat = isName && entityBadge(for: raw) != nil ? 26 : 0
                 let trend = raw.hasSuffix("%") && ["+", "-", "↑", "↓", "↗", "↘"].contains(String(raw.prefix(1)))
                 // Measure the actual displayed arrow plus value, not the raw
                 // arrow AND an extra phantom 16pt icon. Rank cells do not need
@@ -3658,72 +3650,87 @@ private struct TableBlockView: View {
                 } label: {
                     Text(isChart ? "Chart" : "Table")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(active ? Aero.onAccent : Aero.text)
+                        .foregroundStyle(active ? Color.white : Color(red: 0.357, green: 0.239, blue: 0.961))
                         .padding(.horizontal, 10)
-                        .frame(minHeight: 44)
-                        .background {
-                            if active { Capsule().fill(Aero.accent) }
-                            else { Color.clear.gsCapsuleGlass(.compactControl) }
-                        }
-                        .contentShape(Capsule())
+                        .padding(.vertical, 4)
+                        .background(
+                            Capsule().fill(
+                                active
+                                    ? Color(red: 0.424, green: 0.298, blue: 0.965)
+                                    : Color(red: 0.933, green: 0.910, blue: 1.0)
+                            )
+                        )
                 }
-                .buttonStyle(KineticPressStyle())
-                .accessibilityAddTraits(active ? .isSelected : [])
+                .buttonStyle(.plain)
             }
             Spacer()
         }
     }
 
+    @ViewBuilder
     private func tablePaginationFooter(startRow: Int, endRow: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        HStack {
             HStack(spacing: 4) {
-                AeroIconButton(systemImage: "chevron.left", accessibilityLabel: "Previous page",
-                               action: { page = safePage - 1 }, enabled: safePage > 0)
-                Text("Page \(safePage + 1) of \(totalPages)")
-                    .font(.caption)
-                    .foregroundStyle(Aero.text)
-                    .frame(maxWidth: .infinity)
-                AeroIconButton(systemImage: "chevron.right", accessibilityLabel: "Next page",
-                               action: { page = safePage + 1 }, enabled: safePage < totalPages - 1)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    Text("\(startRow)–\(endRow) of \(sortedRows.count)")
-                        .font(.caption)
-                        .foregroundStyle(Aero.textSecondary)
-                    Menu {
-                        ForEach([3, 5, 10, -1], id: \.self) { size in
-                            Button(size == -1 ? "All rows" : "\(size) rows") {
-                                pageSize = size
-                                page = 0
-                            }
-                        }
-                    } label: {
-                        Label("Show: \(pageSize == -1 ? "All" : String(pageSize))", systemImage: "chevron.down")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Aero.text)
-                            .padding(.horizontal, 10)
-                            .frame(minHeight: 44)
-                            .gsCapsuleGlass(.compactControl)
-                    }
-                    if totalPages > 1 && safePage > 0 {
-                        Button("First") { page = 0 }
-                            .font(.caption).foregroundStyle(Aero.text).padding(.horizontal, 10)
-                            .frame(minHeight: 44).gsCapsuleGlass(.compactControl)
-                            .buttonStyle(KineticPressStyle())
-                    }
-                    if totalPages > 1 && safePage < totalPages - 1 {
-                        Button("Last") { page = totalPages - 1 }
-                            .font(.caption).foregroundStyle(Aero.text).padding(.horizontal, 10)
-                            .frame(minHeight: 44).gsCapsuleGlass(.compactControl)
-                            .buttonStyle(KineticPressStyle())
-                    }
+                Button("‹") {
+                    page = max(0, safePage - 1)
                 }
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(safePage > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
+                .disabled(safePage == 0)
+                .buttonStyle(.plain)
+
+                ForEach(0..<totalPages, id: \.self) { (p: Int) in
+                    let active = p == safePage
+                    Button {
+                        page = p
+                    } label: {
+                        Text("\(p + 1)")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(active ? Color.white : Aero.textSecondary)
+                            .frame(width: 22, height: 22)
+                            .background(Circle().fill(active ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.clear))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button("›") {
+                    page = min(totalPages - 1, safePage + 1)
+                }
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(safePage < totalPages - 1 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
+                .disabled(safePage >= totalPages - 1)
+                .buttonStyle(.plain)
+
+                Text("\(startRow)–\(endRow) of \(sortedRows.count)")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Aero.textSecondary)
+                    .padding(.leading, 4)
             }
+
+            Spacer()
+
+            Button {
+                switch pageSize {
+                case 3: pageSize = 5
+                case 5: pageSize = 10
+                case 10: pageSize = -1
+                default: pageSize = 3
+                }
+                page = 0
+            } label: {
+                Text("Show: \(pageSize == -1 ? "All" : String(pageSize)) ▾")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Aero.text)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.85)))
+                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(Aero.outline.opacity(0.45), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Aero.raisedSurface)
+        .background(Color(red: 0.965, green: 0.949, blue: 1.0))
     }
 
     @ViewBuilder
@@ -3753,13 +3760,10 @@ private struct TableBlockView: View {
                             isPrimaryNameCol: false
                         )
                     }
-                    .frame(minHeight: 44)
-                    .buttonStyle(KineticPressStyle())
-                    .accessibilityLabel("Sort by \(hRaw.isEmpty ? "Column \(c + 1)" : hRaw)")
-                    .accessibilityValue(sortCol == c ? (sortAsc ? "Ascending" : "Descending") : "Not sorted")
+                    .buttonStyle(.plain)
                 }
             }
-            .background(Aero.accentSoft)
+            .background(Color(red: 0.929, green: 0.902, blue: 1.0))
 
             Rectangle().fill(Aero.outline.opacity(0.4)).frame(height: 1)
             ForEach(Array(visibleRows.enumerated()), id: \.offset) { r, row in
@@ -3813,7 +3817,7 @@ private struct TableBlockView: View {
             let cleanNum = trimmed.replacingOccurrences(of: "^[↑↓↗↘\\s]+", with: "", options: .regularExpression)
             Text("\(isNeg ? "↓" : "↑") \(cleanNum)")
                 .font(.system(size: 12.5, weight: .bold))
-                .foregroundStyle(settings.highContrast || contrast == .increased ? Aero.text : isNeg ? Aero.danger : Aero.success)
+                .foregroundStyle(isNeg ? Color(red: 0.878, green: 0.310, blue: 0.373) : Color(red: 0.071, green: 0.604, blue: 0.353))
                 .padding(.horizontal, 10)
                 .frame(width: width, alignment: frameAlignment(for: align))
                 .padding(.vertical, 7)
@@ -3822,13 +3826,13 @@ private struct TableBlockView: View {
                 NexlyGlassGlyphTile(
                     name: badge.icon,
                     tone: badge.tone,
-                    size: 24,
-                    glyphSize: 14
+                    size: 20,
+                    glyphSize: 11
                 )
                 Text(NexlyIcons.cleanPlainText(trimmed))
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
+                    .lineLimit(1)
             }
             .padding(.horizontal, 10)
             .frame(width: width, alignment: frameAlignment(for: align))
@@ -3836,7 +3840,7 @@ private struct TableBlockView: View {
         } else {
             Text(text)
                 .font((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? .system(size: 12.5, weight: .bold) : Aero.caption())
-                .foregroundStyle((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? Aero.text : Aero.textSecondary)
+                .foregroundStyle((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? Color(red: 0.133, green: 0.102, blue: 0.278) : Aero.textSecondary)
                 .padding(.horizontal, 10)
                 .frame(width: width, alignment: frameAlignment(for: align))
                 .padding(.vertical, 7)

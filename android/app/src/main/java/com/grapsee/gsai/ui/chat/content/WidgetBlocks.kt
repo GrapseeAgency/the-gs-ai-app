@@ -3,9 +3,6 @@ package com.grapsee.gsai.ui.chat.content
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.gsGlass
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,8 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -39,16 +34,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -1371,10 +1360,7 @@ internal fun WidgetCardShell(
                     .background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.10f))))
             )
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val innerPadding = if (maxWidth < 300.dp) 5.dp else 10.dp
-        val inset = if (maxWidth < 300.dp) 6.dp else if (maxWidth < 380.dp) 10.dp else 14.dp
-        Column(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             val (leadingIcon, cleanedTitle) = remember(title, tag) {
                 val pair = NexlyIcons.extractLeadingIcon(title)
                 val clean = NexlyIcons.cleanPlainText(pair.second)
@@ -1383,10 +1369,7 @@ internal fun WidgetCardShell(
             }
             val defaultTone = remember(tag) { widgetTagGlassIcon(tag).second }
             if (cleanedTitle.isNotEmpty() || action != null) {
-                RefMeasuredTrailingRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    leading = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     NexlyGlassGlyphTile(
                         name = leadingIcon,
                         toneName = defaultTone,
@@ -1400,15 +1383,17 @@ internal fun WidgetCardShell(
                             style = MaterialTheme.typography.labelLarge,
                             color = c.textPrimary,
                             fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                     } else {
                         Box(Modifier.weight(1f))
                     }
+                    if (action != null) {
+                        Box(Modifier.padding(end = 8.dp)) { action() }
                     }
-                    },
-                    trailing = { if (action != null) Box { action() } }
-                )
+                }
             }
             // Inset is a card inside a card: the content sits in its own
             // recessed panel, so a form never reads as a chart with fields.
@@ -1421,14 +1406,13 @@ internal fun WidgetCardShell(
                         .clip(insetInnerShape)
                         .background(c.raisedSurface)
                         .border(1.dp, c.border.copy(alpha = 0.45f), insetInnerShape)
-                        .padding(innerPadding)
+                        .padding(10.dp)
                 ) { content() }
             } else {
                 content()
             }
             }
         }
-    }
     }
 }
 
@@ -1458,34 +1442,23 @@ private fun WidgetFallback(block: Block.WidgetBlock) {
     )
 }
 
-private data class DecodedWidget(val kind: String, val source: String, val widget: Widget?, val style: WidgetStyle?)
-
 @Composable
 fun WidgetBlockView(block: Block.WidgetBlock, streaming: Boolean, onSendPrompt: ((String) -> Unit)? = null) {
     if (block.open && streaming) {
         WidgetSkeleton(block.kind)
         return
     }
-    val decoded by produceState<DecodedWidget?>(null, block.kind, block.json) {
-        value = null
-        value = withContext(Dispatchers.Default) {
-            val widget = parseWidget(block.kind, block.json)
-                ?: if (widgetKindOf(block.kind) == "checklist") null
-                else inferWidgetKind(block.json)?.let { inferred -> parseWidget(inferred, block.json) }
-            DecodedWidget(block.kind, block.json, widget, widgetStyleOf(block.json))
-        }
+    val widget = remember(block.kind, block.json) {
+        parseWidget(block.kind, block.json)
+            ?: if (widgetKindOf(block.kind) == "checklist") null
+            else inferWidgetKind(block.json)?.let { inferred -> parseWidget(inferred, block.json) }
     }
-    val result = decoded
-    if (result == null || result.kind != block.kind || result.source != block.json) {
-        WidgetSkeleton(block.kind)
-        return
-    }
-    val widget = result.widget
     if (widget == null) {
         WidgetFallback(block)
         return
     }
-    CompositionLocalProvider(LocalWidgetStyle provides result.style) {
+    val style = remember(block.json) { widgetStyleOf(block.json) }
+    CompositionLocalProvider(LocalWidgetStyle provides style) {
         WidgetView(widget, onSendPrompt)
     }
 }
@@ -1585,7 +1558,6 @@ internal fun sliceChartByRange(w: ChartWidget, rangeIndex: Int): Pair<ChartWidge
     return w.copy(labels = slicedLabels, series = slicedSeries) to label
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChartWidgetView(w: ChartWidget) {
     val isSwitchable = w.type in SWITCHABLE_CHART_TYPES && w.series.isNotEmpty()
@@ -1620,7 +1592,8 @@ private fun ChartWidgetView(w: ChartWidget) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .gsGlass(GsGlassRole.Sunken, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFFEDE6FF))
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -1631,22 +1604,21 @@ private fun ChartWidgetView(w: ChartWidget) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .then(if (selected) Modifier.background(GsTheme.colors.accent, RoundedCornerShape(8.dp))
-                                    else Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(8.dp)))
-                                .selectable(selected = selected, role = Role.Tab, onClick = { activeType = id })
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(if (selected) Color(0xFF6C4CF6) else Color.Transparent)
+                                .clickable { activeType = id }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             NexlyGlyph(
                                 name = iconName,
-                                size = 18.dp,
-                                color = if (selected) GsTheme.colors.onAccent else GsTheme.colors.textPrimary
+                                size = 12.dp,
+                                color = if (selected) Color.White else Color(0xFF3E3666)
                             )
                             Text(
                                 text = label,
-                                fontSize = 13.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (selected) GsTheme.colors.onAccent else GsTheme.colors.textPrimary
+                                color = if (selected) Color.White else Color(0xFF3E3666)
                             )
                         }
                     }
@@ -1656,21 +1628,24 @@ private fun ChartWidgetView(w: ChartWidget) {
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .padding(start = 6.dp)
-                        .heightIn(min = 48.dp)
-                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClickLabel = "Change chart range") { rangeIndex = (rangeIndex + 1) % 4 }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.8f))
+                        .border(1.dp, Color(0xFFDFD7FA), RoundedCornerShape(8.dp))
+                        .clickable { rangeIndex = (rangeIndex + 1) % 4 }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     NexlyGlyph(
                         name = "calendar",
                         size = 12.dp,
-                        color = GsTheme.colors.textPrimary
+                        color = Color(0xFF433B6B)
                     )
                     Text(
                         text = "$rangeLabel ▾",
-                        fontSize = 13.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = GsTheme.colors.textPrimary
+                        color = Color(0xFF433B6B)
                     )
                 }
             }
@@ -1679,86 +1654,40 @@ private fun ChartWidgetView(w: ChartWidget) {
         val effectiveWidget = remember(slicedWidget, activeType) {
             if (activeType == slicedWidget.type) slicedWidget else slicedWidget.copy(type = activeType)
         }
-        // Android's packed Constraints cannot represent arbitrarily wide
-        // canvases on high-density devices. Never allocate a 30,000dp plot.
-        // Page independent categorical observations; preserve global geometry
-        // for cumulative/structural charts rather than silently changing it.
-        val observations = effectiveWidget.series.maxOfOrNull { it.data.size } ?: 0
-        val denseCategories = effectiveWidget.type in setOf("bar", "grouped", "stacked", "histogram", "waterfall", "candlestick", "heatmap", "correlation")
-        val pageable = effectiveWidget.type in setOf("bar", "grouped", "stacked", "histogram", "candlestick")
-        val perCategory = if (effectiveWidget.type == "grouped") maxOf(44, effectiveWidget.series.size.coerceAtMost(12) * 18) else 40
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val density = LocalDensity.current
-            val fontScale = density.fontScale.coerceIn(1f, 2f)
-            val viewportWidth = if (constraints.hasBoundedWidth) maxWidth else 320.dp
-            // Bound physical pixels as well as dp to keep packed width/height
-            // constraints representable even on unusually dense screens.
-            val plotCap = with(density) { 4096.toDp() }.coerceAtLeast(viewportWidth)
-            val boundedViewport = viewportWidth.coerceIn(1.dp, plotCap)
-            val pageSize = (plotCap.value / (perCategory * fontScale)).toInt().coerceIn(1, 24)
-            val pageCount = if (pageable) ((observations + pageSize - 1) / pageSize).coerceAtLeast(1) else 1
-            var requestedPage by remember(effectiveWidget, pageSize) { mutableStateOf(0) }
-            val page = requestedPage.coerceIn(0, pageCount - 1)
-            val start = page * pageSize
-            val plotWidget = remember(effectiveWidget, page, pageSize, pageCount) {
-                if (pageCount == 1) effectiveWidget else effectiveWidget.copy(
-                    labels = effectiveWidget.labels.drop(start).take(pageSize),
-                    series = effectiveWidget.series.map { it.copy(data = it.data.drop(start).take(pageSize)) }
-                        .filter { it.data.isNotEmpty() }
-                )
-            }
-            val categories = plotWidget.series.maxOfOrNull { it.data.size } ?: 0
-            val minimumPlotWidth = if (denseCategories) maxOf(280, categories * perCategory) else 280
-            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut", "wordcloud", "hbar", "gantt", "bullet")) viewportWidth else (minimumPlotWidth.dp * fontScale).coerceAtMost(plotCap)
-            val plotWidth = maxOf(readableWidth, boundedViewport)
-            if (pageCount > 1) {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(enabled = page > 0, onClick = { requestedPage = page - 1 }) { Text("Previous") }
-                    Text("${start + 1}–${minOf(observations, start + pageSize)} of $observations", modifier = Modifier.padding(vertical = 12.dp))
-                    TextButton(enabled = page + 1 < pageCount, onClick = { requestedPage = page + 1 }) { Text("Next") }
-                }
-            }
-            val plotScroll = rememberScrollState()
-            LaunchedEffect(page, effectiveWidget.type) { plotScroll.scrollTo(0) }
-            Column(Modifier.width(boundedViewport).horizontalScroll(plotScroll, enabled = readableWidth > boundedViewport)) {
-            Column(Modifier.width(plotWidth)) {
-        when (plotWidget.type) {
-            "bar", "histogram" -> BarChart(plotWidget)
-            "pie" -> PieChart(plotWidget)
-            "donut" -> DonutChart(plotWidget)
-            "hbar" -> HBarChart(plotWidget)
-            "stacked" -> StackedBarChart(plotWidget)
-            "stackedArea" -> StackedAreaChart(plotWidget)
-            "scatter" -> ScatterChart(plotWidget, bubble = false)
-            "bubble" -> ScatterChart(plotWidget, bubble = true)
-            "funnel" -> FunnelChart(plotWidget)
-            "radar" -> RadarChart(plotWidget)
-            "grouped" -> GroupedBarChart(plotWidget)
-            "boxplot" -> BoxPlotChart(plotWidget)
-            "heatmap" -> HeatmapChart(plotWidget)
-            "correlation" -> HeatmapChart(plotWidget, diverging = true)
-            "treemap" -> TreemapChart(plotWidget)
-            "waterfall" -> WaterfallChart(plotWidget)
-            "candlestick" -> CandlestickChart(plotWidget)
-            "gantt" -> GanttChart(plotWidget)
-            "chord" -> ChordChart(plotWidget)
+        when (effectiveWidget.type) {
+            "bar", "histogram" -> BarChart(effectiveWidget)
+            "pie" -> PieChart(effectiveWidget)
+            "donut" -> DonutChart(effectiveWidget)
+            "hbar" -> HBarChart(effectiveWidget)
+            "stacked" -> StackedBarChart(effectiveWidget)
+            "stackedArea" -> StackedAreaChart(effectiveWidget)
+            "scatter" -> ScatterChart(effectiveWidget, bubble = false)
+            "bubble" -> ScatterChart(effectiveWidget, bubble = true)
+            "funnel" -> FunnelChart(effectiveWidget)
+            "radar" -> RadarChart(effectiveWidget)
+            "grouped" -> GroupedBarChart(effectiveWidget)
+            "boxplot" -> BoxPlotChart(effectiveWidget)
+            "heatmap" -> HeatmapChart(effectiveWidget)
+            "correlation" -> HeatmapChart(effectiveWidget, diverging = true)
+            "treemap" -> TreemapChart(effectiveWidget)
+            "waterfall" -> WaterfallChart(effectiveWidget)
+            "candlestick" -> CandlestickChart(effectiveWidget)
+            "gantt" -> GanttChart(effectiveWidget)
+            "chord" -> ChordChart(effectiveWidget)
             // v3 parity (WidgetsCharts3.kt)
-            "sankey" -> SankeyChart(plotWidget)
-            "network" -> NetworkChart(plotWidget)
-            "force" -> ForceChart(plotWidget)
-            "wordcloud" -> WordcloudChart(plotWidget)
-            "sunburst" -> SunburstChart(plotWidget)
-            "bullet" -> BulletChart(plotWidget)
-            "quadrant" -> QuadrantChart(plotWidget)
-            "violin" -> ViolinChart(plotWidget)
-            "contour" -> ContourChart(plotWidget)
-            "parallel" -> ParallelChart(plotWidget)
-            "dendrogram" -> DendrogramChart(plotWidget)
-            "depth" -> DepthChart(plotWidget)
-            else -> LineChart(plotWidget, filled = plotWidget.type == "area")
-        }
-            }
-            }
+            "sankey" -> SankeyChart(effectiveWidget)
+            "network" -> NetworkChart(effectiveWidget)
+            "force" -> ForceChart(effectiveWidget)
+            "wordcloud" -> WordcloudChart(effectiveWidget)
+            "sunburst" -> SunburstChart(effectiveWidget)
+            "bullet" -> BulletChart(effectiveWidget)
+            "quadrant" -> QuadrantChart(effectiveWidget)
+            "violin" -> ViolinChart(effectiveWidget)
+            "contour" -> ContourChart(effectiveWidget)
+            "parallel" -> ParallelChart(effectiveWidget)
+            "dendrogram" -> DendrogramChart(effectiveWidget)
+            "depth" -> DepthChart(effectiveWidget)
+            else -> LineChart(effectiveWidget, filled = effectiveWidget.type == "area")
         }
         if (slicedWidget.series.size > 1 && activeType !in setOf(
                 "pie", "donut", "funnel", "radar", "hbar", "chord",
@@ -1767,7 +1696,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                 "dendrogram", "depth", "contour"
             )
         ) {
-            FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 slicedWidget.series.forEachIndexed { i, s ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(width = 12.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(seriesColor(i)))
@@ -1812,15 +1741,12 @@ private fun ChartWidgetView(w: ChartWidget) {
                     slicedWidget.labels.firstOrNull()?.let { first -> slicedWidget.labels.getOrNull(summaryPointCount - 1)?.let { last -> "$first–$last" } } ?: "First–last point"
                 val pillBg = if (pct == null) Color(0xFFF0EDF5) else if (pos) Color(0xFFE6F9F0) else Color(0xFFFDECEC)
                 val pillFg = if (pct == null) Color(0xFF655E70) else if (pos) Color(0xFF129A5A) else Color(0xFFE04F5F)
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    val minCell = 124.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-                    val columns = ((maxWidth + 7.dp) / (minCell + 7.dp)).toInt().coerceIn(1, 3)
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        maxItemsInEachRow = columns,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1868,7 +1794,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                             glyphSize = 14.dp
                         )
                         Text(peakPair.second, fontSize = 14.sp, color = GsTheme.colors.textPrimary, fontWeight = FontWeight.Bold)
-                        Text("Peak (${peakPair.first})", fontSize = 10.sp, color = GsTheme.colors.textTertiary, fontWeight = FontWeight.Medium)
+                        Text("Peak (${peakPair.first})", fontSize = 10.sp, color = GsTheme.colors.textTertiary, fontWeight = FontWeight.Medium, maxLines = 1)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -1921,7 +1847,6 @@ private fun ChartWidgetView(w: ChartWidget) {
                             )
                         }
                     }
-                }
                 }
                 // Key Insights Box (Screenshot 6)
                 Row(
@@ -2007,10 +1932,6 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
     val domain = geom.domain
     val measurer = rememberTextMeasurer()
     val axisStyle = TextStyle(fontSize = 10.5.sp, color = GsTheme.colors.textTertiary)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val axisMeasurements = (0..3).map { g -> measurer.measure(axisLabel(domain.axisValue(g / 3f), w.unit), axisStyle).size }
-    val axisGutter = with(density) { (axisMeasurements.maxOf { it.width }.toDp() + 8.dp).coerceIn(34.dp, 160.dp) }
-    val axisInset = with(density) { (axisMeasurements.maxOf { it.height }.toDp() / 2 + 4.dp).coerceAtLeast(8.dp) }
     val probe = rememberChartProbe()
     val ink = GsTheme.colors.textPrimary
     val xLabels = remember(w.series, w.labels) {
@@ -2094,15 +2015,15 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(180.dp + axisInset * 2)
-            .pointerInput(w.series, geom, axisGutter, axisInset, xLabels) {
+            .height(180.dp)
+            .pointerInput(w.series, geom) {
                 detectTapGestures { at ->
-                    val padL = axisGutter.toPx()
-                    val padT = axisInset.toPx()
-                    val cw = (size.width - padL - 8.dp.toPx()).coerceAtLeast(1f)
+                    val padL = 34.dp.toPx()
+                    val padT = 8.dp.toPx()
+                    val cw = (size.width - padL).coerceAtLeast(1f)
                     val ch = (size.height - padT * 2f).coerceAtLeast(1f)
                     val tapX = at.x
-                    val tapY = at.y
+                    val tapY = at.y - padT
                     var best: ChartDatum? = null
                     var bestDist = Float.MAX_VALUE
                     w.series.forEach { s ->
@@ -2132,10 +2053,11 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
                     }
                 }
             }
+            .padding(top = 8.dp)
     ) {
-        val padL = axisGutter.toPx(); val padT = axisInset.toPx()
-        val cw = (size.width - padL - 8.dp.toPx()).coerceAtLeast(1f)
-        val ch = (size.height - padT * 2f).coerceAtLeast(1f)
+        val padL = 34.dp.toPx(); val padT = 8.dp.toPx()
+        val cw = (size.width - padL).coerceAtLeast(1f)
+        val ch = (size.height - padT).coerceAtLeast(1f)
         val base = padT + ch * domain.heightFraction(0f)
         val selected = probe.datum
         repeat(4) { g ->
@@ -2225,9 +2147,9 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
     // actual plotted x coordinate. Taking the first eight and stretching them
     // across a 31-point plot attached the wrong labels to the later points.
     if (xLabels.isNotEmpty()) {
-        Canvas(Modifier.fillMaxWidth().height(16.dp * density.fontScale.coerceAtLeast(1f) + 8.dp).padding(top = 4.dp)) {
-            val left = axisGutter.toPx()
-            val plotWidth = (size.width - left - 8.dp.toPx()).coerceAtLeast(1f)
+        Canvas(Modifier.fillMaxWidth().height(20.dp).padding(top = 4.dp)) {
+            val left = 34.dp.toPx()
+            val plotWidth = (size.width - left).coerceAtLeast(1f)
             chartAxisLabelIndicesAndroid(xLabels.size).forEach { index ->
                 val x = w.series.firstOrNull()?.data?.getOrNull(index)?.getOrNull(0)
                 val fraction = if (x != null) (x - minX) / spanX else index.toFloat() / (xLabels.size - 1).coerceAtLeast(1)
@@ -2269,10 +2191,9 @@ private fun BarChart(w: ChartWidget) {
     val gridColor = c.divider
     val probe = rememberChartProbe()
     val labels = remember(w.series, w.labels) {
-        val count = w.series.maxOfOrNull { it.data.size } ?: 0
-        List(count) { index -> w.labels.getOrNull(index)
-            ?: w.series.firstNotNullOfOrNull { it.data.getOrNull(index)?.getOrNull(0) }?.toInt()?.toString()
-            ?: "Category ${index + 1}" }
+        val first = w.series.firstOrNull()?.data.orEmpty()
+        if (w.labels.size >= first.size) w.labels
+        else first.map { it.getOrElse(0) { 0f }.toInt().toString() }
     }
     val domain = remember(w.series) {
         chartValueDomainAndroid(w.series.flatMap { series -> series.data.map { it.getOrElse(1) { 0f } } })
@@ -2280,22 +2201,18 @@ private fun BarChart(w: ChartWidget) {
     val measurer = rememberTextMeasurer()
     val axisStyle = TextStyle(fontSize = 10.5.sp, color = c.textTertiary)
     val valueStyle = TextStyle(fontSize = 11.sp, color = c.textSecondary, fontWeight = FontWeight.SemiBold)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val axisMeasurements = (0..3).map { g -> measurer.measure(axisLabel(domain.axisValue(g / 3f), w.unit), axisStyle).size }
-    val axisGutter = with(density) { (axisMeasurements.maxOf { it.width }.toDp() + 8.dp).coerceIn(34.dp, 160.dp) }
-    val axisInset = with(density) { (axisMeasurements.maxOf { it.height }.toDp() / 2 + 4.dp).coerceAtLeast(16.dp) }
     // Value labels only when they cannot collide: one series, at most eight bars.
     val showValues = w.series.size == 1 && labels.size <= 8
 
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(170.dp + axisInset * 2)
+            .height(190.dp)
             // Tap first, pad second: the gesture node must own the full 190dp
             // box or the 8dp top inset would shift every hit test.
-            .pointerInput(w.series, labels, axisGutter) {
+            .pointerInput(w.series, labels) {
                 detectTapGestures { at ->
-                    val gutter = axisGutter.toPx()
+                    val gutter = 34.dp.toPx()
                     if (at.x < gutter) return@detectTapGestures
                     val groups = labels.size.coerceAtLeast(1)
                     val groupW = ((size.width - gutter).coerceAtLeast(1f)) / groups
@@ -2316,11 +2233,12 @@ private fun BarChart(w: ChartWidget) {
                     }
                 }
             }
+            .padding(top = 8.dp)
     ) {
-        val gutter = axisGutter.toPx()
-        val top = axisInset.toPx()
+        val gutter = 34.dp.toPx()
+        val top = 16.dp.toPx()
         val plotW = (size.width - gutter).coerceAtLeast(1f)
-        val plotH = (size.height - top * 2).coerceAtLeast(1f)
+        val plotH = (size.height - top).coerceAtLeast(1f)
         val groups = labels.size.coerceAtLeast(1)
         val seriesCount = w.series.size.coerceAtLeast(1)
         val selected = probe.datum
@@ -2388,11 +2306,10 @@ private fun BarChart(w: ChartWidget) {
     ChartInspectBar(probe, w.unit, "Tap a bar to inspect", colors.firstOrNull() ?: c.accent)
     // Labels sit in equal cells under the plot, so they line up with the bars
     // instead of being spread edge to edge.
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = axisGutter)) {
-        val visible = chartAxisLabelIndicesAndroid(labels.size).toSet()
-        labels.forEachIndexed { index, label ->
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 34.dp)) {
+        labels.take(8).forEach { label ->
             Text(
-                if (index in visible) label else "",
+                label,
                 style = MaterialTheme.typography.labelSmall,
                 color = c.textTertiary,
                 maxLines = 1,
@@ -2441,7 +2358,6 @@ internal fun pieSourceProblemAndroid(w: ChartWidget): String? {
     } else null
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PieChart(w: ChartWidget) {
     pieSourceProblemAndroid(w)?.let { problem ->
@@ -2472,21 +2388,14 @@ private fun PieChart(w: ChartWidget) {
         slices.map { (_, v) -> running.let { start -> running += 360f * (v / total); start } }
     }
 
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val stacked = maxWidth < 340.dp * fontScale
-        val diameter = minOf(maxWidth, if (stacked) 180.dp else 140.dp)
-        Column(Modifier.fillMaxWidth()) {
-        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp),
-            maxItemsInEachRow = if (stacked) 1 else 2,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column {
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Canvas(
                 Modifier
-                    .size(diameter)
+                    .size(140.dp)
                     .pointerInput(slices) {
                         detectTapGestures { at ->
-                            val r = minOf(size.width, size.height).toFloat() / 2f
+                            val r = 70.dp.toPx()
                             val dx = at.x - r
                             val dy = at.y - r
                             if (dx * dx + dy * dy > r * r) {
@@ -2534,14 +2443,12 @@ private fun PieChart(w: ChartWidget) {
                     }
                 }
             }
-            Column(if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 slices.forEachIndexed { i, (name, v) ->
                     val isSelected = selected?.index == i
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -2573,7 +2480,6 @@ private fun PieChart(w: ChartWidget) {
             }
         }
         ChartInspectBar(probe, w.unit, "Tap a slice to read it", colors.firstOrNull() ?: GsTheme.colors.accent)
-        }
     }
 }
 
@@ -2589,11 +2495,9 @@ private fun StatWidgetView(w: StatWidget) {
     WidgetCardShell(NexlyIcons.cleanPlainText(w.title), "stat") {
         // The reference presents four short KPIs in one row. Preserve readable
         // two-column cards for larger type or lengthy source values and units.
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val compactMetrics = maxWidth >= 540.dp && w.cards.size == 4 && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.1f &&
+        val compactMetrics = w.cards.size == 4 && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.1f &&
             w.cards.all { it.value.length + it.unit.length <= 7 && it.label.length <= 28 }
-        val columns = if (compactMetrics) 4 else ((maxWidth + 8.dp) / (156.dp * fontScale + 8.dp)).toInt().coerceIn(1, 3)
+        val columns = if (compactMetrics) 4 else 2
         Column(Modifier.fillMaxWidth().padding(top = if (w.title.isBlank()) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             w.cards.chunked(columns).forEachIndexed { rowIndex, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compactMetrics) 5.dp else 8.dp)) {
@@ -2601,16 +2505,17 @@ private fun StatWidgetView(w: StatWidget) {
                         val accent = WidgetPalette.legible(WidgetPalette.at(rowIndex * columns + columnIndex), dark)
                         Column(
                             Modifier.weight(1f)
-                                .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Brush.verticalGradient(listOf(accent.copy(alpha = if (dark) 0.20f else 0.04f), c.surface)))
                                 .border(1.dp, accent.copy(alpha = if (dark) 0.34f else 0.22f), RoundedCornerShape(12.dp))
                                 .padding(horizontal = if (compactMetrics) 6.dp else 10.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(NexlyIcons.cleanPlainText(card.label), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp), minLines = if (compactMetrics) 2 else 1, color = c.textSecondary)
-                            Column {
-                                Text(NexlyIcons.cleanPlainText(card.value), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), color = c.textPrimary, fontWeight = FontWeight.Bold)
+                            Text(NexlyIcons.cleanPlainText(card.label), style = MaterialTheme.typography.labelSmall.copy(fontSize = if (compactMetrics) 9.5.sp else 11.sp, lineHeight = if (compactMetrics) 12.sp else 14.sp), minLines = if (compactMetrics) 2 else 1, color = NexlyInk.label)
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(NexlyIcons.cleanPlainText(card.value), style = MaterialTheme.typography.titleMedium.copy(fontSize = if (compactMetrics) 13.sp else 16.sp), color = NexlyInk.row, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
                                 if (card.unit.isNotEmpty()) {
-                                    Text(NexlyIcons.cleanPlainText(card.unit), style = MaterialTheme.typography.labelSmall, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp))
+                                    Text(NexlyIcons.cleanPlainText(card.unit), style = MaterialTheme.typography.labelSmall, color = c.textSecondary, modifier = Modifier.padding(start = 3.dp, bottom = 2.dp))
                                 }
                             }
                             if (card.delta.isNotEmpty()) {
@@ -2632,7 +2537,6 @@ private fun StatWidgetView(w: StatWidget) {
             }
         }
     }
-}
 }
 
 // --- table ------------------------------------------------------------------
@@ -2991,7 +2895,6 @@ private fun TableWidgetView(w: TableWidget) {
 
 // --- compare ----------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CompareWidgetView(w: CompareWidget, onSendPrompt: ((String) -> Unit)? = null) {
     val c = GsTheme.colors
@@ -3003,14 +2906,13 @@ private fun CompareWidgetView(w: CompareWidget, onSendPrompt: ((String) -> Unit)
     )
     WidgetCardShell(NexlyIcons.cleanPlainText(w.title).ifEmpty { "Compare" }, "compare") {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val stacked = maxWidth < 340.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-            FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = if (stacked) 1 else 2, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(w.left, w.right).forEachIndexed { i, side ->
                     val accent = hues[i]
                     val isPicked = pickedSide == i
                     Column(
-                        (if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f))
+                        Modifier
+                            .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(accent.copy(alpha = if (isPicked) (if (dark) 0.24f else 0.15f) else (if (dark) 0.14f else 0.08f)))
                             .border(if (isPicked) 1.5.dp else 1.dp, accent.copy(alpha = if (isPicked) 0.7f else (if (dark) 0.28f else 0.18f)), RoundedCornerShape(12.dp))
@@ -3032,19 +2934,17 @@ private fun CompareWidgetView(w: CompareWidget, onSendPrompt: ((String) -> Unit)
                     }
                 }
             }
-            }
             if (pickedSide in 0..1) {
                 val chosen = if (pickedSide == 0) w.left else w.right
-                FlowRow(
+                Row(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(c.raisedSurface)
                         .clickable { onSendPrompt?.invoke("Tell me more about ${chosen.title} and how to get started.") }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Selected: ${chosen.title}", style = MaterialTheme.typography.labelMedium, color = c.textPrimary, fontWeight = FontWeight.SemiBold)
                     Text("Explore →", style = MaterialTheme.typography.labelSmall, color = hues[pickedSide], fontWeight = FontWeight.Bold)

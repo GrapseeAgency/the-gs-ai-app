@@ -745,24 +745,14 @@ struct NexlyGlassGlyphTile: View {
     var size: CGFloat = 28
     var glyphSize: CGFloat = 14
     var active: Bool = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
         let palette = tone ?? NexlyIcons.tone(for: name)
-        let dark = scheme == .dark
-        let opaque = settings.highContrast || contrast == .increased || reduceTransparency
-        let top = opaque ? Aero.raisedSurface : (dark ? palette.ink.opacity(0.30) : palette.top.opacity(0.92))
-        let bottom = opaque ? Aero.raisedSurface : palette.bottom.opacity(dark ? 0.14 : 0.88)
-        let ink = opaque ? Aero.text : (dark ? palette.top : palette.ink)
-        let rim = opaque ? Aero.text : Color.white
         ZStack {
             Circle()
                 .fill(
                     LinearGradient(
-                        colors: [top, bottom],
+                        colors: [palette.top, palette.bottom],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -770,22 +760,19 @@ struct NexlyGlassGlyphTile: View {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color.white.opacity(opaque ? 0 : (dark ? 0.10 : 0.60)), Color.clear],
+                        colors: [Color.white.opacity(0.60), Color.white.opacity(0)],
                         center: .topLeading,
                         startRadius: 0,
                         endRadius: size * 0.72
                     )
                 )
             Circle()
-                .strokeBorder(LinearGradient(colors: [
-                    rim.opacity(opaque ? 0.85 : (dark ? 0.36 : 0.95)),
-                    rim.opacity(opaque ? 0.85 : (dark ? 0.12 : 0.45))
-                ], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.92), lineWidth: 1)
             Circle()
-                .fill(Color.white.opacity(opaque ? 0 : (dark ? 0.10 : 0.38)))
+                .fill(Color.white.opacity(0.38))
                 .frame(width: size * 0.22, height: size * 0.16)
                 .offset(x: -size * 0.18, y: -size * 0.25)
-            NexlyGlyph(name: name, size: glyphSize, color: ink)
+            NexlyGlyph(name: name, size: glyphSize, color: palette.ink)
         }
         .overlay(
             Circle()
@@ -805,11 +792,8 @@ struct NexlyGlyph: View {
 
     var body: some View {
         Text(NexlyIcons.glyph(name))
-            // A fixed optical glyph is drawn inside a fixed-size control.
-            // Scale the surrounding text/target, not the private-use font.
-            .font(.custom(NexlyIcons.family, fixedSize: size))
+            .font(.custom(NexlyIcons.family, size: size))
             .foregroundColor(color)
-            .lineLimit(1)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -830,7 +814,7 @@ struct NexlyUserAvatar: View {
                     )
                 )
             Circle().strokeBorder(Color.white.opacity(0.78), lineWidth: 1)
-            NexlyGlyph(name: "user", size: size * 0.52, color: Aero.accentStrong)
+            NexlyGlyph(name: "user", size: size * 0.46, color: Color.white.opacity(0.94))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -1306,37 +1290,22 @@ enum NexlyClock {
 /// illustration.
 struct NexlyChatBackdrop: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ObservedObject private var settings = SettingsStore.shared
 
     var body: some View {
-        Group {
-            if settings.highContrast || contrast == .increased || reduceTransparency {
-                Aero.background
-            } else {
-                decorativeBackdrop
-            }
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private var decorativeBackdrop: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
-            let artWidth = min(w, h * 0.85)
             ZStack {
                 LinearGradient(
                     colors: scheme == .dark
-                        ? [Color(red: 0.090, green: 0.071, blue: 0.063),
-                           Color(red: 0.106, green: 0.078, blue: 0.071)]
+                        ? [Color(red: 0.10, green: 0.07, blue: 0.065),
+                           Color(red: 0.15, green: 0.10, blue: 0.09),
+                           Color(red: 0.11, green: 0.075, blue: 0.07)]
                         : [Color(red: 0.949, green: 0.875, blue: 0.953),
+                           Color(red: 0.969, green: 0.894, blue: 0.957),
                            Color(red: 0.984, green: 0.878, blue: 0.941)],
-                    startPoint: .top,
-                    endPoint: .bottom
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
                 )
                 // Daylight entering from the upper-left, as in the sheet.
                 RadialGradient(
@@ -1344,36 +1313,29 @@ struct NexlyChatBackdrop: View {
                              Color.clear],
                     center: UnitPoint(x: 0.12, y: 0.02),
                     startRadius: 0,
-                    endRadius: artWidth * 0.9
+                    endRadius: w * 0.9
                 )
-                bubble(size: artWidth * 0.92, x: w * 0.96, y: h * 0.10,
+                bubble(size: w * 0.92, x: w * 0.96, y: h * 0.10,
                        opacity: scheme == .dark ? 0.26 : 0.95)
-                bubble(size: artWidth * 0.80, x: w * -0.03, y: h * 0.33,
+                bubble(size: w * 0.80, x: w * -0.03, y: h * 0.33,
                        opacity: scheme == .dark ? 0.22 : 0.82)
-                bubble(size: artWidth * 0.60, x: w * 0.99, y: h * 0.80,
+                bubble(size: w * 0.60, x: w * 0.99, y: h * 0.80,
                        opacity: scheme == .dark ? 0.18 : 0.72)
-                bubble(size: artWidth * 0.20, x: w * 0.78, y: h * 0.22,
+                bubble(size: w * 0.20, x: w * 0.78, y: h * 0.22,
                        opacity: scheme == .dark ? 0.14 : 0.55)
                 Image("GSHomeLotusNew")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: artWidth * 1.18)
-                    // Fade the asset itself, not a screen-wide overlay. The
-                    // photograph's upper alpha ramp must not leave a seam.
-                    .mask {
-                        LinearGradient(stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black, location: 0.30),
-                            .init(color: .black, location: 1)
-                        ], startPoint: .top, endPoint: .bottom)
-                    }
+                    .frame(width: w * 1.18)
                     .opacity(scheme == .dark ? 0.16 : 0.72)
                     .offset(x: -w * 0.34, y: h * 0.40)
                     .allowsHitTesting(false)
             }
             .frame(width: w, height: h)
-            .clipped()
         }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// A glass sphere, not a flat pastel disc: the body stays almost

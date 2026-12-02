@@ -21,51 +21,36 @@ struct ExploreDock: View {
     /// Generate pill — the peach capsule never inverts with the scheme.
     private static let pillInk = Color(red: 0.29, green: 0.14, blue: 0.08)
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                dockContents(compact: false).fixedSize(horizontal: true, vertical: false)
-            }
-            dockContents(compact: true).fixedSize(horizontal: true, vertical: false)
-            ScrollView(.horizontal, showsIndicators: false) {
-                dockContents(compact: true)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func dockContents(compact: Bool) -> some View {
-        HStack(spacing: compact ? 4 : 14) {
+        HStack(spacing: 0) {
             dockCircle(glyph: "home", label: "Home", action: onOpenHome)
-            explorePill(compact: compact)
+            Spacer(minLength: 8)
+            explorePill
+            Spacer(minLength: 8)
             dockCircle(glyph: "settings", label: "Settings", action: onOpenSettings)
         }
-        .padding(compact ? 6 : 10)
+        .padding(10)
         .gsCapsuleGlass(.floatingControl, metalEdge: false)
     }
 
     /// The mock's lit action: a peach capsule with the compass seated in
     /// a small white well, labelled, reading as the page you are on.
-    private func explorePill(compact: Bool) -> some View {
+    private var explorePill: some View {
         Button(action: onScrollToTop) {
             HStack(spacing: 8) {
                 ZStack {
                     Circle()
                         .fill(.white.opacity(0.55))
                         .frame(width: 30, height: 30)
-                    NexlyGlyph(name: "compass", size: 19, color: Self.pillInk)
+                    NexlyGlyph(name: "compass", size: 15, color: Self.pillInk)
                 }
-                if !compact {
-                    Text("Explore")
-                        .font(Aero.bodyMedium().weight(.semibold))
-                        .foregroundStyle(Self.pillInk)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
+                Text("Explore")
+                    .font(Aero.bodyMedium().weight(.semibold))
+                    .foregroundStyle(Self.pillInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
             }
-            .padding(.horizontal, compact ? 8 : 12)
-            .frame(minWidth: 48, minHeight: 48)
+            .frame(maxWidth: 157, minHeight: 46)
             .background(
                 Capsule().fill(
                     LinearGradient(
@@ -76,18 +61,17 @@ struct ExploreDock: View {
             )
             .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.85))
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("Explore. Scrolls to top.")
     }
 
     private func dockCircle(glyph: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            NexlyGlyph(name: glyph, size: 20, color: Aero.text)
+            NexlyGlyph(name: glyph, size: 17, color: Aero.text)
                 .frame(width: 46, height: 46)
-                .gsCapsuleGlass(.compactControl)
-                .contentShape(Circle())
+                .gsGlass(.floatingControl, corner: 23)
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 }

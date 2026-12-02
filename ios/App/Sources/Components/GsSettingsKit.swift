@@ -21,25 +21,11 @@ struct GsSettingsKit {}
 /// must not be edited for reuse.
 struct GsSettingsBackdrop: View {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ObservedObject private var settings = SettingsStore.shared
     /// The conversation pages' clean canvas: warm white, no orb imagery.
     var clean: Bool = false
 
     var body: some View {
-        backdrop
-            .clipped()
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var backdrop: some View {
-        if settings.highContrast || contrast == .increased || reduceTransparency || (clean && scheme == .dark) {
-            Aero.background.ignoresSafeArea()
-        } else if scheme == .dark {
+        if scheme == .dark {
             ZStack {
                 LinearGradient(
                     colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background],
@@ -60,14 +46,9 @@ struct GsSettingsBackdrop: View {
             // one breathes at the lower left. Two radial glows over the same
             // bitmap carry that without touching Home's own backdrop.
             ZStack {
-                GeometryReader { geometry in
-                    Image("GSHomeBackdrop")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geometry.size.width, height: geometry.size.height)
-                        .clipped()
-                }
-                .accessibilityHidden(true)
+                Image("GSHomeBackdrop")
+                    .resizable()
+                    .scaledToFill()
                 RadialGradient(
                     colors: [Color(red: 1.0, green: 0.80, blue: 0.72).opacity(0.16), .clear],
                     center: UnitPoint(x: 0.86, y: 0.24), startRadius: 0, endRadius: 460
@@ -96,33 +77,31 @@ struct GsSettingsHeader: View {
     var backGlyph: String = "chevron-left"
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 14) {
             if let onBack {
                 Button(action: onBack) {
-                    NexlyGlyph(name: backGlyph, size: 20, color: Aero.text)
-                        .frame(width: 44, height: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Circle())
+                    NexlyGlyph(name: backGlyph, size: 16, color: Aero.text)
+                        .frame(width: 36, height: 36)
+                        .gsGlass(.floatingControl, corner: 18)
                 }
-                .buttonStyle(KineticPressStyle())
+                .buttonStyle(.plain)
                 .accessibilityLabel("Back")
+            } else {
+                Color.clear.frame(width: 36, height: 36)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(Aero.specFont(18, .semibold, relativeTo: .title3))
+                    .font(.custom(Aero.productName(.semibold), size: 18, relativeTo: .title3))
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     Text(subtitle)
-                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
-                        .foregroundStyle(Aero.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                        .foregroundStyle(Aero.textTertiary)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 22)
         .padding(.top, 6)
         .padding(.bottom, 10)
     }
@@ -139,66 +118,38 @@ struct GsGroupHeader: View {
     /// the group only previews.
     var action: (() -> Void)?
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                stacked
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        heading.fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: 8)
-                        detail.fixedSize(horizontal: true, vertical: false)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
+                .foregroundStyle(Aero.text)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if let caption {
+                if let action {
+                    Button(action: action) {
+                        HStack(spacing: 4) {
+                            Text(caption)
+                                .font(Aero.caption())
+                                .foregroundStyle(Aero.textTertiary)
+                                .lineLimit(1)
+                            NexlyGlyph(name: "arrow-right", size: 11, color: Aero.textTertiary)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    stacked
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(caption)
+                } else {
+                    Text(caption)
+                        .font(Aero.caption())
+                        .foregroundStyle(Aero.textTertiary)
+                        .lineLimit(1)
                 }
             }
         }
-        .padding(.top, 16)
-        .padding(.bottom, 8)
-    }
-
-    private var stacked: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            heading
-            detail
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var heading: some View {
-        Text(title)
-            .font(Aero.specFont(17, .semibold, relativeTo: .headline))
-            .foregroundStyle(Aero.text)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    @ViewBuilder private var detail: some View {
-        if let caption {
-            if let action {
-                Button(action: action) {
-                    HStack(spacing: 4) {
-                        Text(caption).font(Aero.caption())
-                            .fixedSize(horizontal: false, vertical: true)
-                        NexlyGlyph(name: "arrow-right", size: 17, color: Aero.textSecondary)
-                    }
-                    .foregroundStyle(Aero.text)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(KineticPressStyle())
-            } else {
-                Text(caption)
-                    .font(Aero.caption())
-                    .foregroundStyle(Aero.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        .padding(.horizontal, 4)
+        .padding(.top, 14)
+        .padding(.bottom, 7)
     }
 }
 
@@ -237,8 +188,6 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     var detail: String?
     var showDivider: Bool = true
     var action: (() -> Void)?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var minimumLabelWidth: CGFloat = 148
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing
 
@@ -255,24 +204,22 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     }
 
     private var row: some View {
-        GsMeasuredTrailingRow(minimumLabelWidth: minimumLabelWidth * max(1, GSAccessibilityFlags.shared.fontScale)) {
-            HStack(spacing: 11) {
+        HStack(spacing: 11) {
             leading()
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
+                    .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
                 if let detail {
                     Text(detail)
-                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
-                        .foregroundStyle(Aero.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                        .foregroundStyle(Aero.textTertiary)
+                        .lineLimit(2)
                 }
             }
-            Spacer(minLength: 0)
-            }
-            ZStack(alignment: .trailing) { trailing() }
+            Spacer(minLength: 8)
+            trailing()
         }
         .padding(.horizontal, 12)
         // 4.25 rather than Android's 5.5 because SwiftUI's Text carries the
@@ -280,8 +227,7 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
         // 17/13.5; both rows then measure 42.5 and the 43.5 pitch is the same
         // on both platforms, which is the number the reference fixes.
         .padding(.vertical, 4.25)
-        .frame(minHeight: 52)
-        .contentShape(Rectangle())
+        .frame(minHeight: 42.5)
         .overlay(alignment: .bottom) {
             if showDivider {
                 // The mock's hairline is a whisper: 1.2-1.8 L below the card.
@@ -329,30 +275,22 @@ struct GsWellTile: View {
     let glyph: String
     let tone: GsWellTone
     var size: CGFloat = 30
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ObservedObject private var settings = SettingsStore.shared
-
-    private var dark: Bool { scheme == .dark }
-    private var opaque: Bool { settings.highContrast || contrast == .increased || reduceTransparency }
 
     var body: some View {
-        let top = opaque ? Aero.raisedSurface : (dark ? tone.ink.opacity(0.30) : Color.white.opacity(0.70))
-        let bottom = opaque ? Aero.raisedSurface : tone.wash.opacity(dark ? 0.12 : 0.88)
-        let ink = opaque ? Aero.text : (dark ? tone.wash : tone.ink)
-        let rim = opaque ? Aero.text : Color.white
         ZStack {
-            Circle().fill(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom))
-            Circle().strokeBorder(LinearGradient(colors: [
-                rim.opacity(opaque ? 0.85 : (dark ? 0.36 : 0.95)),
-                rim.opacity(opaque ? 0.85 : (dark ? 0.12 : 0.45))
-            ], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-            NexlyGlyph(name: glyph, size: size * 0.58, color: ink)
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [.white.opacity(0.55), tone.wash],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                )
+            Circle()
+                .strokeBorder(.white.opacity(0.85), lineWidth: 1)
+            NexlyGlyph(name: glyph, size: size * 0.46, color: tone.ink)
         }
         .frame(width: size, height: size)
-        .shadow(color: opaque ? .clear : tone.ink.opacity(0.12), radius: opaque ? 0 : 2, x: 0, y: 1)
-        .accessibilityHidden(true)
+        .shadow(color: tone.ink.opacity(0.16), radius: 3, x: 0, y: 2)
     }
 }
 
@@ -366,19 +304,33 @@ struct GsInlinePill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(label)
-                    .font(Aero.specFont(12, .semibold, relativeTo: .caption))
-                    .foregroundStyle(Aero.text)
+                    .font(Aero.caption().weight(.semibold))
+                    .foregroundStyle(.white)
                 if let trailingGlyph {
-                    NexlyGlyph(name: trailingGlyph, size: 17, color: Aero.accentStrong)
+                    NexlyGlyph(name: trailingGlyph, size: 11, color: .white)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(minHeight: 44)
-            .gsCapsuleGlass(.compactControl)
-            .contentShape(Capsule())
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(
+                Capsule().fill(
+                    LinearGradient(
+                        colors: [ExplorePalette.peachDeep, ExplorePalette.peach],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                )
+            )
+            .overlay(
+                Capsule().strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.85), .white.opacity(0.30)],
+                        startPoint: .top, endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+            )
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 }
@@ -395,30 +347,33 @@ struct GsStripTile: Identifiable {
 /// Equal columns with vertical hairlines between them.
 struct GsTileStrip: View {
     let tiles: [GsStripTile]
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 132 : 72),
-                                     spacing: 6)], alignment: .center, spacing: 6) {
+        HStack(alignment: .top, spacing: 0) {
             ForEach(tiles) { tile in
-                VStack(spacing: 5) {
-                    GsWellTile(glyph: tile.glyph, tone: tile.tone, size: 36)
+                VStack(spacing: 6) {
+                    GsWellTile(glyph: tile.glyph, tone: tile.tone, size: 34)
                     Text(tile.title)
-                        .font(Aero.specFont(12, .semibold, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.semibold), size: 11.5, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                     Text(tile.caption)
-                        .font(Aero.specFont(11, .regular, relativeTo: .caption2))
-                        .foregroundStyle(Aero.textSecondary)
+                        .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
+                        .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
+                if tile.id != tiles.last?.id {
+                    Rectangle()
+                        .fill(Aero.divider.opacity(0.7))
+                        .frame(width: 1.0 / 3.0, height: 60)
+                        .padding(.top, 16)
+                }
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 2)
     }
 }
 
@@ -429,16 +384,20 @@ struct GsInfoCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            NexlyGlyph(name: glyph, size: 20, color: Aero.accentStrong)
+            NexlyGlyph(name: glyph, size: 15, color: ExplorePalette.apricotFg)
             Text(text)
-                .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
+                .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
                 .foregroundStyle(Aero.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
-        .gsGlass(.cardLight, corner: 20)
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Aero.glassSurface.opacity(0.55))
+        )
+        .gsArgentComponentBorder(RoundedRectangle(cornerRadius: 20), fallback: Color.white.opacity(0.55))
     }
 }
 
@@ -451,53 +410,24 @@ struct GsSettingsPage<Content: View>: View {
     var subtitle: String?
     var onBack: (() -> Void)?
     var backGlyph: String = "chevron-left"
-    var fillViewport: Bool = false
     @ViewBuilder var content: () -> Content
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ZStack {
             GsSettingsBackdrop().allowsHitTesting(false)
-            GeometryReader { viewport in
-                let short = viewport.size.height < 440 ||
-                    (viewport.size.height < 620 && dynamicTypeSize.isAccessibilitySize)
-                VStack(spacing: 0) {
-                    if !short { pageHeader }
-                    if fillViewport && !short {
-                        GeometryReader { bodyViewport in
-                            scrollContent(minHeight: max(0, bodyViewport.size.height - 30))
-                        }
-                    } else {
-                        scrollContent(includeHeader: short)
+            VStack(spacing: 0) {
+                GsSettingsHeader(title: title, subtitle: subtitle, onBack: onBack, backGlyph: backGlyph)
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        content()
+                        Spacer(minLength: 28)
                     }
+                    .padding(.horizontal, 22)
+                    .padding(.top, 2)
                 }
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var pageHeader: some View {
-        GsSettingsHeader(title: title, subtitle: subtitle, onBack: onBack, backGlyph: backGlyph)
-    }
-
-    private func scrollContent(minHeight: CGFloat? = nil, includeHeader: Bool = false) -> some View {
-        ScrollView(showsIndicators: false) {
-            if includeHeader { pageHeader }
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if let minHeight {
-                    content().frame(minHeight: minHeight, alignment: .topLeading)
-                } else {
-                    content()
-                }
-                Spacer(minLength: 28)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
     }
 }
 
@@ -541,57 +471,5 @@ struct SettingsDetailPage<Content: View>: View {
         GsSettingsPage(title: section.title, subtitle: section.subtitle, onBack: onBack) {
             content()
         }
-    }
-}
-
-
-/// Shared measured layout for the two parts of a settings row. Ordinary
-/// chevrons stay beside the label; wide values or actions move beneath it
-/// when necessary. Layout changes do not replace the underlying controls.
-struct GsMeasuredTrailingRow: Layout {
-    var minimumLabelWidth: CGFloat = 148
-    var gap: CGFloat = 8
-
-    private struct Plan {
-        let head: CGSize
-        let tail: CGSize
-        let width: CGFloat
-        let stacked: Bool
-        let spacing: CGFloat
-        var height: CGFloat { stacked ? head.height + spacing + tail.height : max(head.height, tail.height) }
-    }
-
-    private func plan(_ proposal: ProposedViewSize, _ subviews: Subviews) -> Plan {
-        let idealTail = subviews[1].sizeThatFits(.unspecified)
-        let idealHead = subviews[0].sizeThatFits(.unspecified)
-        let spacing = idealTail.width > 0 || idealTail.height > 0 ? gap : 0
-        let natural = idealHead.width + spacing + idealTail.width
-        let width = max(0, proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? natural)
-        let tailWidth = min(width, max(0, idealTail.width))
-        let tail = subviews[1].sizeThatFits(ProposedViewSize(width: tailWidth, height: nil))
-        let stacked = width - tail.width - spacing < min(minimumLabelWidth, width)
-        let available = stacked ? width : max(0, width - tail.width - spacing)
-        let head = subviews[0].sizeThatFits(ProposedViewSize(width: available, height: nil))
-        return Plan(head: head, tail: tail, width: width, stacked: stacked, spacing: spacing)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard subviews.count == 2 else { return .zero }
-        let p = plan(proposal, subviews)
-        return CGSize(width: p.width, height: p.height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 2 else { return }
-        let p = plan(ProposedViewSize(width: bounds.width, height: nil), subviews)
-        // SwiftUI mirrors the placement coordinates in right-to-left environments.
-        let headX = bounds.minX
-        let tailX = bounds.maxX - p.tail.width
-        let headY = p.stacked ? bounds.minY : bounds.midY - p.head.height / 2
-        let tailY = p.stacked ? bounds.minY + p.head.height + p.spacing : bounds.midY - p.tail.height / 2
-        subviews[0].place(at: CGPoint(x: headX, y: headY), anchor: .topLeading,
-            proposal: ProposedViewSize(width: p.head.width, height: p.head.height))
-        subviews[1].place(at: CGPoint(x: tailX, y: tailY), anchor: .topLeading,
-            proposal: ProposedViewSize(width: p.tail.width, height: p.tail.height))
     }
 }

@@ -12,18 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import com.grapsee.gsai.ui.components.GsButton
-import com.grapsee.gsai.ui.components.GsButtonVariant
-import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.gsGlass
-import com.grapsee.gsai.ui.icons.GsIcons
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -111,10 +99,9 @@ fun VoiceWidgetView(w: VoiceWidget, onSendPrompt: ((String) -> Unit)? = null) {
             Box(
                 Modifier
                     .size(66.dp)
-                    .then(if (launch != null) Modifier.kineticPress()
-                        .background(c.accent, androidx.compose.foundation.shape.CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Start voice") { launch.invoke() }
-                    else Modifier.gsGlass(GsGlassRole.InlineLabel, androidx.compose.foundation.shape.CircleShape)),
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (launch != null) c.accent else c.raisedSurface)
+                    .clickable(enabled = launch != null) { launch?.invoke() },
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.material3.Icon(
@@ -131,8 +118,7 @@ fun VoiceWidgetView(w: VoiceWidget, onSendPrompt: ((String) -> Unit)? = null) {
                 modifier = Modifier.padding(top = 8.dp)
             )
             Text(
-                if (launch == null) "Voice entry is unavailable here." else
-                    w.hint.ifBlank { "Open voice to speak your request." },
+                w.hint.ifBlank { "Speak naturally — the transcript lands in the composer." },
                 style = MaterialTheme.typography.labelSmall,
                 color = c.textTertiary,
                 modifier = Modifier.padding(top = 2.dp)
@@ -148,85 +134,45 @@ fun VoiceWidgetView(w: VoiceWidget, onSendPrompt: ((String) -> Unit)? = null) {
 
 // --- actions ----------------------------------------------------------------
 
-/** Generated links are external web destinations, never arbitrary app intents. */
-internal fun widgetWebUrl(raw: String): String? {
-    val value = raw.trim()
-    val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return null
-    if (uri.scheme?.lowercase(java.util.Locale.ROOT) !in setOf("https", "http") ||
-        uri.host.isNullOrBlank() || uri.userInfo != null) return null
-    return value
-}
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ActionsWidgetView(w: ActionsWidget, onSendPrompt: ((String) -> Unit)? = null) {
     val clipboard = LocalClipboardManager.current
     val uri = LocalUriHandler.current
-    var notice by remember(w) { mutableStateOf<String?>(null) }
+    val act: (ActionButton) -> Unit = { b ->
+        when (b.kind.lowercase()) {
+            "copy" -> clipboard.setText(AnnotatedString(b.value.ifBlank { b.label }))
+            "open" -> if (b.value.isNotBlank()) runCatching { uri.openUri(b.value) }
+            else -> onSendPrompt?.invoke(b.value.ifBlank { b.label })
+        }
+    }
     WidgetCardShell(w.title, "actions") {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            w.buttons.take(8).filter { it.label.isNotBlank() }.forEach { b ->
-                val kind = b.kind.lowercase(java.util.Locale.ROOT)
-                val value = b.value.ifBlank { b.label }
-                val link = if (kind == "open") widgetWebUrl(b.value) else null
-                val enabled = when (kind) {
-                    "copy" -> value.isNotBlank()
-                    "open" -> link != null
-                    "prompt" -> onSendPrompt != null && value.isNotBlank()
-                    else -> false
+            w.buttons.take(8).forEach { b ->
+                when (b.style.lowercase()) {
+                    "text" -> TextButton(onClick = { act(b) }) { Text(b.label) }
+                    "tonal" -> FilledTonalButton(onClick = { act(b) }) { Text(b.label) }
+                    else -> Button(onClick = { act(b) }) { Text(b.label) }
                 }
-                val variant = when (b.style.lowercase(java.util.Locale.ROOT)) {
-                    "text" -> GsButtonVariant.Tertiary
-                    "tonal" -> GsButtonVariant.Secondary
-                    else -> GsButtonVariant.Primary
-                }
-                GsButton(label = b.label, variant = variant, enabled = enabled, compact = true,
-                    leadingIcon = when (kind) {
-                        "copy" -> GsIcons.Copy
-                        else -> null
-                    },
-                    onClick = {
-                        notice = null
-                        when (kind) {
-                            "copy" -> {
-                                clipboard.setText(AnnotatedString(value))
-                                notice = "Copied"
-                            }
-                            "open" -> link?.let { target ->
-                                runCatching { uri.openUri(target) }
-                                    .onFailure { notice = "Unable to open this link." }
-                            }
-                            "prompt" -> onSendPrompt?.invoke(value)
-                        }
-                    })
             }
         }
-        notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = GsTheme.colors.textSecondary,
-            modifier = Modifier.padding(top = 6.dp)) }
     }
 }
 
 // --- panel / popover / badges ----------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PanelWidgetView(w: PanelWidget) {
     val c = GsTheme.colors
-    var expanded by remember(w) { mutableStateOf(w.expanded) }
-    var popover by remember(w) { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(w.expanded) }
+    var popover by remember { mutableStateOf(false) }
     WidgetCardShell(w.title, "panel") {
         Column(Modifier.padding(top = 4.dp)) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                    .then(if (w.body.isNotBlank()) Modifier.kineticPress()
-                        .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-                        .clickable(role = Role.Button, onClickLabel = if (expanded) "Hide details" else "Show details") { expanded = !expanded }
-                    else Modifier)
-                    .padding(vertical = 7.dp),
+                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -234,20 +180,17 @@ fun PanelWidgetView(w: PanelWidget) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.textPrimary,
                     fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                if (w.body.isNotBlank()) {
-                    androidx.compose.material3.Icon(
-                        if (expanded) GsIcons.ChevronDown else GsIcons.ChevronRight,
-                        contentDescription = null, tint = c.textPrimary, modifier = Modifier.size(20.dp))
-                }
+                Text(if (expanded) "▾" else "▸", color = c.textTertiary)
             }
 
             if (w.badges.isNotEmpty()) {
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 2.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     w.badges.take(8).forEach { b ->
                         val tone = when (b.tone.lowercase()) {
@@ -272,8 +215,8 @@ fun PanelWidgetView(w: PanelWidget) {
                 }
                 if (popover) {
                     Box(
-                        Modifier.fillMaxWidth().padding(top = 2.dp)
-                            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp)).padding(10.dp)
+                        Modifier.fillMaxWidth().padding(top = 2.dp).clip(RoundedCornerShape(10.dp))
+                            .background(c.elevatedSurface).padding(10.dp)
                     ) {
                         Text(w.popover, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
                     }
@@ -282,8 +225,8 @@ fun PanelWidgetView(w: PanelWidget) {
 
             if (expanded && w.body.isNotBlank()) {
                 Box(
-                    Modifier.fillMaxWidth().padding(top = 8.dp)
-                        .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp)).padding(10.dp)
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(10.dp))
+                        .background(c.surface).padding(10.dp)
                 ) {
                     Text(w.body, style = MaterialTheme.typography.bodySmall, color = c.textPrimary)
                 }

@@ -6,9 +6,6 @@ import SwiftUI
 /// so there are zero router references here.
 struct AuthFlowView: View {
     let onComplete: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = SettingsStore.shared
-    private var motionReduced: Bool { reduceMotion || settings.animationReduced }
 
     private enum AuthStep {
         case welcome, signIn, signUp, verifyEmail, twoFactor, resetPassword, resetSent
@@ -59,23 +56,21 @@ struct AuthFlowView: View {
             ZStack {
                 switch step {
                 case .welcome:
-                    scrollingStep { welcomeStep }.transition(stepTransition)
+                    welcomeStep.transition(stepTransition)
                 case .signIn:
                     signInStep.transition(stepTransition)
                 case .signUp:
                     signUpStep.transition(stepTransition)
                 case .verifyEmail:
-                    scrollingStep { verifyEmailStep }.transition(stepTransition)
+                    verifyEmailStep.transition(stepTransition)
                 case .twoFactor:
-                    scrollingStep { twoFactorStep }.transition(stepTransition)
+                    twoFactorStep.transition(stepTransition)
                 case .resetPassword:
                     resetPasswordStep.transition(stepTransition)
                 case .resetSent:
-                    scrollingStep { resetSentStep }.transition(stepTransition)
+                    resetSentStep.transition(stepTransition)
                 }
             }
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .gsDialog(isPresented: showBackupNote) {
             GsDialog(
@@ -95,16 +90,14 @@ struct AuthFlowView: View {
     // MARK: Step transition (asymmetric slide per spec)
 
     private var stepTransition: AnyTransition {
-        if motionReduced { return .identity }
-        return .asymmetric(
+        .asymmetric(
             insertion: .move(edge: .trailing).combined(with: .opacity),
             removal: .move(edge: .leading).combined(with: .opacity)
         )
     }
 
     private func go(_ next: AuthStep) {
-        showPassword = false
-        withAnimation(motionReduced ? nil : Aero.spring) { step = next }
+        withAnimation(Aero.spring) { step = next }
     }
 
     // MARK: Welcome
@@ -539,20 +532,6 @@ struct AuthFlowView: View {
 
     // MARK: Step scaffolds
 
-    // Short landscape, split windows and the number keyboard must not hide
-    // the verification action. Use the live safe-area viewport, not UIScreen.
-    private func scrollingStep<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        let page = content()
-        return GeometryReader { viewport in
-            ScrollView {
-                page
-                    .frame(minHeight: max(0, viewport.size.height))
-                    .frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-        }
-    }
-
     private func formStep<Content: View>(
         back: AuthStep?,
         title: String,
@@ -658,13 +637,12 @@ struct AuthFlowView: View {
     // MARK: Code entry (one invisible field over six visual cells)
 
     private func codeEntry(code: Binding<String>, focus: FocusState<Bool>.Binding) -> some View {
-        HStack(spacing: 5) {
-            ForEach(0..<codeLength, id: \.self) { index in
-                codeCell(index: index, code: code.wrappedValue)
+        ZStack {
+            HStack(spacing: 8) {
+                ForEach(0..<codeLength, id: \.self) { index in
+                    codeCell(index: index, code: code.wrappedValue)
+                }
             }
-        }
-        .frame(maxWidth: 330)
-        .overlay {
             TextField("", text: code)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
@@ -696,10 +674,7 @@ struct AuthFlowView: View {
         return Text(digit)
             .font(Aero.responsive(22, .semibold, relativeTo: .title2, design: .monospaced))
             .foregroundStyle(Aero.text)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .accessibilityHidden(true)
+            .frame(width: 44, height: 52)
             .background(RoundedRectangle(cornerRadius: 12).fill(Aero.container))
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
@@ -803,11 +778,10 @@ private struct OptionalFocus: ViewModifier {
             go(target)
         } label: {
             Image(systemName: "chevron.left")
-                .font(.system(size: 19, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Aero.text)
-                .frame(width: 44, height: 44)
-                .gsCapsuleGlass(.compactControl)
-                .contentShape(Circle())
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Aero.container))
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel("Back")

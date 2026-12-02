@@ -36,7 +36,6 @@ struct ChatsListView: View {
     @State private var renameDraft = ""
     /// Reference multi-select: a set of ids, entered from the row's menu.
     @State private var selection: Set<String> = []
-    @State private var confirmBulkDelete = false
     private var selecting: Bool { !selection.isEmpty }
 
     /// Card-row insets (Task 86-e): horizontal margins reproduce the
@@ -177,20 +176,15 @@ struct ChatsListView: View {
             Button {
                 router.path.append(.chatSearch)
             } label: {
-                GsIconView(GsIcons.search, size: 20, color: Aero.text)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                GsIconView(GsIcons.search, size: 18, color: Aero.text)
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("Search chats")
+            .padding(.trailing, 6)
             Button {
                 router.path.append(.chat(nil))
             } label: {
-                GsIconView(GsIcons.plus, size: 22, color: Aero.accentStrong)
-                    .frame(width: 44, height: 44)
-                    .gsCapsuleGlass(.compactControl)
-                    .contentShape(Circle())
+                GsIconView(GsIcons.circlePlus, size: 24, color: Aero.accent)
             }
             .buttonStyle(KineticPressStyle())
             .accessibilityLabel("New chat")
@@ -312,9 +306,9 @@ struct ChatsListView: View {
                 title: row.title,
                 subtitle: "\(row.preview) · \(row.time)",
                 leading: {
-                    GsIconView(GsIcons.messageCircle, size: 19, color: Aero.accentStrong)
-                        .frame(width: 40, height: 40)
-                        .gsCapsuleGlass(.cardLight)
+                    GsIconView(GsIcons.messageCircle, size: 14, color: Aero.text)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Aero.containerHigh))
                 },
                 trailing: {
                     if selecting {
@@ -326,12 +320,11 @@ struct ChatsListView: View {
                         // Same construction as Android — disc from the shape, tick
                         // from the family.
                         if selection.contains(row.id) {
-                            GsIconView(GsIcons.check, size: 18, color: Aero.onAccent)
-                                .frame(width: 28, height: 28)
+                            GsIconView(GsIcons.check, size: 14, color: Aero.onAccent)
+                                .frame(width: 20, height: 20)
                                 .background(Circle().fill(Aero.accent))
                         } else {
-                            Color.clear.frame(width: 28, height: 28)
-                                .gsCapsuleGlass(.compactControl)
+                            GsIconView(GsIcons.circle, size: 20, color: Aero.textMuted)
                         }
                     } else if row.pinned {
                         GsIconView(GsIcons.star, size: 13, color: Aero.accent)
@@ -339,7 +332,6 @@ struct ChatsListView: View {
                 }
             )
         }
-        .accessibilityAddTraits(selection.contains(row.id) ? .isSelected : [])
         .gsReflectiveContextMenu(button: true) {
             Button {
                 selection.insert(row.id)
@@ -398,55 +390,34 @@ struct ChatsListView: View {
 
     private var selectionBar: some View {
         AeroCard {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    selectionStatus.fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 6)
-                    selectionActions
+            HStack(spacing: 10) {
+                Button {
+                    selection.removeAll()
+                } label: {
+                    GsIconView(GsIcons.x, size: 14, color: Aero.textSecondary)
+                        .frame(width: 34, height: 34)
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    selectionStatus
-                    selectionActions.frame(maxWidth: .infinity, alignment: .trailing)
+                .buttonStyle(KineticPressStyle())
+                .accessibilityLabel("Exit selection")
+
+                Text("\(selection.count) selected")
+                    .font(Aero.label())
+                    .foregroundStyle(Aero.text)
+
+                Spacer(minLength: 0)
+
+                selectionAction(GsIcons.star, "Pin selected") { applyToSelection { id in
+                    store.setPinned(id: id, true)
+                } }
+                selectionAction(GsIcons.archive, "Archive selected") { applyToSelection { id in
+                    store.setArchived(id: id, true)
+                } }
+                selectionAction(GsIcons.trash2, "Delete selected", destructive: true) {
+                    applyToSelection { id in store.delete(id: id) }
                 }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-        }
-    }
-
-    private var selectionStatus: some View {
-        HStack(spacing: 6) {
-            selectionAction(GsIcons.x, "Exit selection") { selection.removeAll() }
-            Text("\(selection.count) selected")
-                .font(Aero.label())
-                .foregroundStyle(Aero.text)
-        }
-    }
-
-    private var selectionActions: some View {
-        HStack(spacing: 4) {
-            selectionAction(GsIcons.star, "Pin selected") { applyToSelection { id in
-                store.setPinned(id: id, true)
-                sync(id, pinned: true)
-            } }
-            selectionAction(GsIcons.archive, "Archive selected") { applyToSelection { id in
-                store.setArchived(id: id, true)
-                sync(id, archived: true)
-            } }
-            selectionAction(GsIcons.trash2, "Delete selected", destructive: true) {
-                confirmBulkDelete = true
-            }
-        }
-        .alert("Delete selected chats?", isPresented: $confirmBulkDelete) {
-            Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) {
-                applyToSelection { id in
-                    store.delete(id: id)
-                    syncDelete(id)
-                }
-            }
-        } message: {
-            Text("The selected conversations and their messages will be removed.")
         }
     }
 
@@ -457,10 +428,8 @@ struct ChatsListView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            GsIconView(icon, size: 20, color: destructive ? Aero.danger : Aero.text)
-                .frame(width: 44, height: 44)
-                .gsCapsuleGlass(.compactControl)
-                .contentShape(Circle())
+            GsIconView(icon, size: 15, color: destructive ? Aero.danger : Aero.textSecondary)
+                .frame(width: 34, height: 34)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)

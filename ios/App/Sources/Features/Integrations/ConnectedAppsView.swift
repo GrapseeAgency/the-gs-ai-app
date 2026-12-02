@@ -79,15 +79,19 @@ struct ConnectedAppsView: View {
                     GsSheetRow(
                         title: provider.name,
                         detail: provider.scope,
-                        // Status belongs to the provider, leaving a separate
-                        // reachable action even in narrow windows.
-                        detailTrailing: AnyView(GsTagPill(text: "Not Connected", tone: Aero.textSecondary)),
+                        // The mock puts each provider's status on its own line
+                        // under the scope; only Microsoft, whose row also
+                        // carries "+ Connect", keeps it in the trailing slot.
+                        detailTrailing: provider.name == "Microsoft"
+                            ? nil
+                            : AnyView(GsTagPill(text: "Not Connected", tone: Aero.textSecondary)),
                         action: nil
                     ) {
                         GsBrandWell(glyph: provider.glyph, size: 34, tint: provider.tint)
                     } trailing: {
                         HStack(spacing: 6) {
                             if provider.name == "Microsoft" {
+                                GsTagPill(text: "Not Connected", tone: Aero.textSecondary)
                                 connectPill(provider)
                             } else {
                                 GsDotsButton(label: "\(provider.name) status") {
@@ -107,7 +111,7 @@ struct ConnectedAppsView: View {
             // One height for all five tiles even when a caption wraps, with
             // each "+" on that height's floor — `fixedSize` is what stops the
             // flexible frames from claiming the scroll view's height.
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(64, relativeTo: .caption2)), spacing: 7, alignment: .top)], spacing: 7) {
+            HStack(alignment: .top, spacing: 7) {
                 ForEach(available) { provider in
                     GsSheetTile(
                         title: provider.name,
@@ -120,9 +124,9 @@ struct ConnectedAppsView: View {
                         pinCorner: true,
                         action: { sheet = .provider(provider) })
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             Spacer().frame(height: 14)
             Button {
@@ -200,10 +204,10 @@ struct ConnectedAppsView: View {
                 GsWellTile(glyph: "link", tone: .lilac, size: 44)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("More possibilities together")
-                        .font(Aero.specFont(11, .semibold, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.semibold), size: 11, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                     Text("No integration is wired in this build yet — connecting an app starts with a provider adapter.")
-                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -223,7 +227,7 @@ struct ConnectedAppsView: View {
             HStack(spacing: 3) {
                 NexlyGlyph(name: "plus", size: 9, color: Aero.text)
                 Text("Connect")
-                    .font(Aero.specFont(8.5, .medium, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.medium), size: 8.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
             }
             .padding(.horizontal, 9)
@@ -292,7 +296,7 @@ struct GsIntegrationSheetView: View {
 
     private func header(_ title: String) -> some View {
         Text(title)
-            .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+            .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
             .foregroundStyle(Aero.text)
     }
 }

@@ -1,6 +1,5 @@
 package com.grapsee.gsai.ui.theme
 
-import android.animation.ValueAnimator
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -9,7 +8,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,8 +20,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,17 +34,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.grapsee.gsai.data.SettingsStore
 
 /**
  * AERUO KINETIC — motion tokens. Everything moves with intent.
  * Springs over eases; press scales; stagger entrances; aurora only when AI is alive.
  * Radii/spacing delegate to GsRadius/GsSpacing (Tokens.kt). Reduce-motion gates
- * press scale, stagger and decorative clocks. Loading indicators keep a
- * static visible state when motion is reduced.
+ * press scale, stagger and skeletons; aurora stays (it is the AI life-sign).
  */
 object GsMotion {
     // Springs (mirror iOS .spring(response:0.35, dampingFraction:0.8))
@@ -63,8 +55,8 @@ object GsMotion {
     /** Reduce-motion / reduce-animations gate — synced from the Settings store at
      *  the theme root (TheGsAiTheme). When true: kineticPress holds the resting
      *  scale (no press deformation) and GsMotion-driven navigation tweens run at
-     *  [REDUCED_TWEEN_MS] instead of their design duration. Continuous
-     *  decoration uses the lifecycle-aware gate below. */
+     *  [REDUCED_TWEEN_MS] instead of their design duration. Decorative aurora
+     *  loops are AI-active life-signs and are deliberately NOT gated. */
     @Volatile
     var reduced: Boolean = false
 
@@ -94,28 +86,6 @@ object GsMotion {
     val spaceXL get() = GsSpacing.xl
 }
 
-/** One gate for native decorative clocks, including shader and loading
- * surfaces. A static loading state still communicates the operation when
- * reduced motion is enabled. Do not leave clocks alive under an inactive
- * activity or when the platform disables animations. */
-@Composable
-internal fun rememberGsDecorativeMotionActive(): Boolean {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val resumed = remember(lifecycle) {
-        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, _ ->
-            resumed.value = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        }
-        lifecycle.addObserver(observer)
-        resumed.value = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-    return resumed.value && !SettingsStore.reduceAnimations &&
-        !SettingsStore.reduceMotion && ValueAnimator.areAnimatorsEnabled()
-}
-
 /**
  * Kinetic press: spring scale-down on press. Use on every tappable surface.
  *
@@ -134,8 +104,7 @@ internal fun rememberGsDecorativeMotionActive(): Boolean {
 fun Modifier.kineticPress(
     pressedScale: Float = GsMotion.PRESS_SCALE
 ): Modifier = composed {
-    if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion ||
-        !ValueAnimator.areAnimatorsEnabled()) {
+    if (SettingsStore.reduceAnimations || SettingsStore.reduceMotion) {
         this
     } else {
         var pressed by remember { mutableStateOf(false) }
@@ -153,11 +122,8 @@ fun Modifier.kineticPress(
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
-                    try {
-                        waitForUpOrCancellation()
-                    } finally {
-                        pressed = false
-                    }
+                    waitForUpOrCancellation()
+                    pressed = false
                 }
             }
     }
@@ -175,12 +141,11 @@ fun Modifier.kineticPress(
     pressedScale: Float = GsMotion.PRESS_SCALE
 ): Modifier = composed {
     val pressed by interaction.collectIsPressedAsState()
-    val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion ||
-        !ValueAnimator.areAnimatorsEnabled()
+    val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion
     val target = if (reduced) 1f else if (pressed) pressedScale else 1f
     val scale by animateFloatAsState(
         targetValue = target,
-        animationSpec = if (reduced) snap() else GsMotion.standard(),
+        animationSpec = GsMotion.standard(),
         label = "kineticPress"
     )
     // perf-smooth-4 (cause 10, whole app): this used Modifier.scale(scale) — the
@@ -207,7 +172,7 @@ fun rememberAuroraBrush(
     shape: Shape = RoundedCornerShape(GsMotion.radiusCard),
     animated: Boolean = false
 ): Brush {
-    if (!animated || !rememberGsDecorativeMotionActive()) {
+    if (!animated) {
         return remember {
             Brush.linearGradient(
                 colors = Aeruo.Aurora,
@@ -238,27 +203,24 @@ fun rememberAuroraBrush(
  * re-renders. Use for the streaming/generating/listening life-signs.
  */
 fun Modifier.auroraBackground(shape: Shape): Modifier = composed {
-    val active = rememberGsDecorativeMotionActive()
+    val transition = rememberInfiniteTransition(label = "aurora")
+    val shift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2200, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "auroraShift"
+    )
     val colors = Aeruo.Aurora
-    if (!active) {
-        this.background(remember(colors) {
-            Brush.linearGradient(colors, start = Offset(-100f, 0f), end = Offset(500f, 600f))
-        }, shape)
-    } else {
-        val shift = rememberInfiniteTransition(label = "aurora").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "auroraShift"
-        )
-        this.clip(shape).drawBehind {
-            val start = Offset(shift.value * 400f - 100f, 0f)
-            drawRect(Brush.linearGradient(colors, start = start, end = Offset(start.x + 600f, 600f)))
+    this
+        .clip(shape)
+        .drawBehind {
+            val start = Offset(shift * 400f - 100f, 0f)
+            val brush = Brush.linearGradient(colors, start = start, end = Offset(start.x + 600f, 600f))
+            drawRect(brush)
         }
-    }
 }
 
 /** Staggered entrance delay for list items. */
@@ -268,26 +230,22 @@ fun staggerDelay(index: Int): Int = if (GsMotion.reduced) 0 else index * GsMotio
  *  a loading placeholder is decoration, not an AI life-sign, so it flattens
  *  like every other gated loop. */
 @Composable
-private fun rememberSkeletonAlpha(): State<Float> =
-    if (!rememberGsDecorativeMotionActive()) {
-        remember { mutableStateOf(0.65f) }
-    } else {
-        rememberInfiniteTransition(label = "skeleton").animateFloat(
-            initialValue = 0.45f,
-            targetValue = 0.9f,
-            animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-            label = "skeletonAlpha"
-        )
-    }
+fun skeletonAlpha(): Float {
+    if (SettingsStore.reduceMotion) return 0.65f
+    val transition = rememberInfiniteTransition(label = "skeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "skeletonAlpha"
+    )
+    return alpha
+}
 
-@Composable
-fun skeletonAlpha(): Float = rememberSkeletonAlpha().value
-
-/** The animation is read during drawing, not composition of the list row. */
+/** Shimmer background for skeleton blocks. */
 @Composable
 fun Modifier.skeletonSurface(shape: Shape, color: Color): Modifier = composed {
-    val alpha = rememberSkeletonAlpha()
-    this.clip(shape).drawBehind { drawRect(color.copy(alpha = alpha.value)) }
+    this.background(color.copy(alpha = skeletonAlpha()), shape)
 }
 
 /** Soft elevation shadow (editorial, subtle). */

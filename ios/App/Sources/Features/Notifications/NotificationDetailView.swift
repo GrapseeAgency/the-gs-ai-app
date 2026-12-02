@@ -72,17 +72,14 @@ struct NotificationDetailView: View {
                     GsWellTile(glyph: style.glyph, tone: style.tone, size: 38)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(notice.title)
-                            .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+                            .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                             .foregroundStyle(Aero.text)
                             .fixedSize(horizontal: false, vertical: true)
-                        let category = GsTagPill(text: style.label, tone: style.tone.ink)
-                        let moment = Text(GsNoticeStyle.relative(notice.createdAt, now: now))
-                            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
-                            .foregroundStyle(Aero.textTertiary)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) { category; moment }
-                                .fixedSize(horizontal: true, vertical: false)
-                            VStack(alignment: .leading, spacing: 4) { category; moment }
+                        HStack(spacing: 6) {
+                            GsTagPill(text: style.label, tone: style.tone.ink)
+                            Text(GsNoticeStyle.relative(notice.createdAt, now: now))
+                                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                .foregroundStyle(Aero.textTertiary)
                         }
                     }
                     Spacer(minLength: 0)
@@ -91,13 +88,13 @@ struct NotificationDetailView: View {
                 Divider().overlay(Aero.outline.opacity(0.5))
                 Spacer().frame(height: 12)
                 Text(notice.body)
-                    .font(Aero.specFont(13, .regular, relativeTo: .body))
+                    .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
                     .lineSpacing(5)
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer().frame(height: 10)
                 Text("Sent \(Self.absolute(notice.createdAt))")
-                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
             }
             .padding(16)
@@ -146,7 +143,7 @@ struct NotificationDetailView: View {
 
             Spacer().frame(height: 12)
             Text("Nexly writes a notice here only after it has actually told you something — a banner the device posted, or an event it recorded. It cannot contain a message you were never sent.")
-                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                 .lineSpacing(2)
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)
@@ -179,10 +176,10 @@ struct NotificationDetailView: View {
             VStack(spacing: 10) {
                 GsWellTile(glyph: "bell", tone: .blue, size: 40)
                 Text("It was deleted, or the inbox rotated it out.")
-                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 Button("Back to notifications") { dismiss() }
-                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
             }
             .frame(maxWidth: .infinity)
             .padding(18)

@@ -168,7 +168,7 @@ struct HelpSupportView: View {
                 TextField(
                     "Search for help, topics, or keywords…",
                     text: $query)
-                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
                     .submitLabel(.search)
             }
@@ -193,10 +193,10 @@ struct HelpSupportView: View {
                 GsWellTile(glyph: "robot", tone: .lilac, size: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Need quick help?")
-                        .font(Aero.specFont(11, .semibold, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.semibold), size: 11, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                     Text("Try our AI assistant for instant answers to common questions.")
-                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -212,7 +212,7 @@ struct HelpSupportView: View {
     // MARK: Categories
 
     private func categoryRow(_ categories: [GsHelpCategory]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(96, relativeTo: .caption)), spacing: 8, alignment: .top)], spacing: 8) {
+        HStack(spacing: 8) {
             ForEach(categories, id: \.self) { category in
                 GsSheetTile(
                     title: category.label,
@@ -230,7 +230,7 @@ struct HelpSupportView: View {
         GsGroupCard {
             if visible.isEmpty {
                 Text("No topic matches \u{201C}\(query)\u{201D}. Try a shorter word, or contact support below.")
-                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -260,15 +260,15 @@ struct HelpSupportView: View {
                 GsWellTile(glyph: "headset", tone: .lilac, size: 34)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Still need help?")
-                        .font(Aero.specFont(11, .semibold, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.semibold), size: 11, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                     Text("Our support team is available 24/7 to assist you.")
-                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                 }
                 Spacer(minLength: 0)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(96, relativeTo: .caption)), spacing: 8, alignment: .top)], spacing: 8) {
+            HStack(spacing: 8) {
                 GsSheetTile(
                     title: "Contact Support",
                     caption: "Get in touch with our team",
@@ -310,7 +310,7 @@ struct HelpSupportView: View {
         HStack(spacing: 6) {
             NexlyGlyph(name: "heart", size: 12, color: GsWellTone.rose.ink)
             Text("Your satisfaction matters to us")
-                .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -373,10 +373,10 @@ struct GsHelpLibrarySheet: View {
                                 GsWellTile(glyph: category.glyph, tone: category.tone, size: 32)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(category.label)
-                                        .font(Aero.specFont(12, .medium, relativeTo: .body))
+                                        .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .body))
                                         .foregroundStyle(Aero.text)
                                     Text(category.caption)
-                                        .font(Aero.specFont(10, .regular, relativeTo: .caption2))
+                                        .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
                                         .foregroundStyle(Aero.textTertiary)
                                 }
                                 Spacer()
@@ -415,7 +415,7 @@ struct GsHelpLibrarySheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             if inCategory.isEmpty {
                                 Text("No articles in this category yet. Ask Nexly, or email support from the Help page.")
-                                    .font(Aero.specFont(12, .regular, relativeTo: .caption))
+                                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                                     .foregroundStyle(Aero.textSecondary)
                                     .padding(.vertical, 8)
                             } else {
@@ -428,11 +428,11 @@ struct GsHelpLibrarySheet: View {
                                             GsWellTile(glyph: topic.glyph, tone: topic.tone, size: 30)
                                             VStack(alignment: .leading, spacing: 1) {
                                                 Text(topic.question)
-                                                    .font(Aero.specFont(11, .medium, relativeTo: .caption))
+                                                    .font(.custom(Aero.productName(.medium), size: 11, relativeTo: .caption))
                                                     .foregroundStyle(Aero.text)
                                                     .multilineTextAlignment(.leading)
                                                 Text(topic.answer)
-                                                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                                                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                                                     .foregroundStyle(Aero.textTertiary)
                                                     .lineLimit(2)
                                             }

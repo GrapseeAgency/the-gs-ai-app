@@ -19,12 +19,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -158,13 +152,12 @@ fun VoicePositionScreen(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        val padding = if (maxWidth < 320.dp || maxHeight < 480.dp) 8.dp else GsMotion.spaceL
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             modifier = Modifier
-                .widthIn(max = 680.dp).fillMaxSize()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(padding),
+                .padding(GsMotion.spaceL),
             verticalArrangement = Arrangement.spacedBy(GsMotion.spaceM)
         ) {
             Row(
@@ -181,13 +174,11 @@ fun VoicePositionScreen(
                 Text(
                     text = "Voice Position",
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
-                    textAlign = TextAlign.Center
+                    color = colors.textPrimary
                 )
                 TextButton(
                     onClick = onOpenSpeech,
-                    modifier = Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape),
+                    modifier = Modifier.gsGlass(GsGlassRole.FloatingControl, CircleShape),
                 ) {
                     Text("Talk", color = colors.textPrimary)
                 }
@@ -471,11 +462,11 @@ private fun CalibrationCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Calibrate this phone", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                Text("Calibrate this phone", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                 TextButton(
                     onClick = onReset,
                     enabled = state.hasAnyCalibration && state.calibrating == null,
-                    modifier = Modifier.gsGlass(GsGlassRole.CompactControl, CircleShape),
+                    modifier = Modifier.gsGlass(GsGlassRole.FloatingControl, CircleShape),
                 ) { Text("Reset") }
             }
             Text(
@@ -483,9 +474,7 @@ private fun CalibrationCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(GsMotion.spaceXS),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(GsMotion.spaceXS)) {
                 PositionSide.entries.forEach { side ->
                     val calibrated = state.calibration.point(side) != null
                     val enabled = state.running && state.input == PositionInput.STEREO &&

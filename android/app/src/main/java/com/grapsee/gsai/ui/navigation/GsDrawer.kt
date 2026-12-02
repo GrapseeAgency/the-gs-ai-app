@@ -8,15 +8,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -49,7 +46,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -89,9 +85,6 @@ import com.grapsee.gsai.ui.navigation.drawer.drawerIcon
 import com.grapsee.gsai.ui.navigation.drawer.relativeTimeIso
 import com.grapsee.gsai.ui.theme.GsHaptics
 import com.grapsee.gsai.ui.theme.GsTheme
-import com.grapsee.gsai.ui.theme.kineticPress
-import com.grapsee.gsai.ui.navigation.drawer.drawerLabelInk
-import com.grapsee.gsai.ui.navigation.drawer.drawerTimestampInk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -196,9 +189,7 @@ fun GsDrawerContent(
     Box(
         modifier = Modifier
             .fillMaxHeight()
-            .widthIn(max = 360.dp)
-            .fillMaxWidth()
-            .displayCutoutPadding()
+            .fillMaxWidth(DrawerMetrics.panelRatio)
             .semantics { paneTitle = "Navigation drawer" },
     ) {
         GlassFrostedPanel(
@@ -206,24 +197,15 @@ fun GsDrawerContent(
             role = GsGlassRole.Modal,
             modifier = Modifier.fillMaxSize(),
             metalEdge = true,
-            decorativeBackdrop = false,
         ) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-            val short = maxHeight < 400.dp || (maxHeight < 600.dp && LocalDensity.current.fontScale > 1.25f)
-            val footer: @Composable () -> Unit = {
-                Box(Modifier.padding(horizontal = DrawerMetrics.contentInset + 4.dp)) { RefDivider() }
-                DrawerFooter(identity = identity,
-                    onAccount = { accountSheetOpen = true },
-                    onSettings = { navigateFromSheet(GsRoutes.SETTINGS) },
-                    modifier = Modifier.navigationBarsPadding().padding(bottom = 4.dp))
-            }
             Column(Modifier.fillMaxSize()) {
+                DrawerHeader(onClose = onClose)
+
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
                 ) {
-                    item { DrawerHeader(onClose = onClose) }
                     item {
                         Spacer(Modifier.height(18.dp))
                         DrawerSearchPill(onOpenSearch = {
@@ -264,7 +246,7 @@ fun GsDrawerContent(
                             Text(
                                 text = "No conversations yet.",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = drawerTimestampInk(),
+                                color = DrawerMetrics.timestampInk,
                                 modifier = Modifier.padding(
                                     start = DrawerMetrics.contentInset,
                                     top = 6.dp,
@@ -273,7 +255,7 @@ fun GsDrawerContent(
                             )
                         }
                     } else {
-                        items(recents, key = { it.id }) { recent ->
+                        items(recents) { recent ->
                             DrawerRecentRow(
                                 recent = recent,
                                 selected = selectedRoute == GsRoutes.chat(recent.id),
@@ -292,10 +274,19 @@ fun GsDrawerContent(
                         }
                     }
                     item { Spacer(Modifier.height(10.dp)) }
-                    if (short) item { footer() }
                 }
-                if (!short) footer()
-            }
+
+                Box(Modifier.padding(horizontal = DrawerMetrics.contentInset + 4.dp)) {
+                    RefDivider()
+                }
+                DrawerFooter(
+                    identity = identity,
+                    onAccount = { accountSheetOpen = true },
+                    onSettings = { navigateFromSheet(GsRoutes.SETTINGS) },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(bottom = 4.dp),
+                )
             }
         }
     }
@@ -376,16 +367,15 @@ private fun DrawerHeader(onClose: () -> Unit) {
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = DrawerMetrics.subtitle
                 ),
-                color = drawerLabelInk(),
+                color = DrawerMetrics.labelInk,
                 maxLines = 1,
             )
         }
         Box(
             modifier = Modifier
-                .size(DrawerMetrics.closeHit)
+                .size(DrawerMetrics.closeHit + 10.dp)
                 .testTag("drawer-close")
-                .kineticPress()
-                .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                .gsGlass(GsGlassRole.FloatingControl, CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -399,7 +389,7 @@ private fun DrawerHeader(onClose: () -> Unit) {
                 GsIcons.X,
                 contentDescription = "Close menu",
                 tint = GsTheme.colors.textPrimary,
-                modifier = Modifier.size(DrawerMetrics.closeGlyph),
+                modifier = Modifier.size(DrawerMetrics.closeGlyph + 6.dp),
             )
         }
     }
@@ -415,6 +405,7 @@ private fun DrawerNavSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp)
                 .padding(bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -454,6 +445,8 @@ private fun SheetRow(
             title,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             color = GsTheme.colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Icon(

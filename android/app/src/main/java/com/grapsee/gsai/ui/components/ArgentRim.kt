@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
-import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -39,13 +38,7 @@ internal fun argentComponentSize(width: Float, height: Float, overlay: Boolean =
  * size/theme (static, deliberately no expensive per-frame CPU rasterization).
  */
 @Composable
-internal fun Modifier.argentComponentRim(
-    shape: Shape,
-    enabled: Boolean = true,
-    fallback: Color? = null,
-    overlay: Boolean = false,
-    compact: Boolean = false,
-): Modifier {
+internal fun Modifier.argentComponentRim(shape: Shape, enabled: Boolean = true, fallback: Color? = null, overlay: Boolean = false): Modifier {
     if (!enabled) return this
     if (SettingsStore.highContrast) return if (fallback != null) this.border(1.dp, fallback, shape) else this
     val dark = LocalGsIsDark.current
@@ -69,11 +62,11 @@ internal fun Modifier.argentComponentRim(
                 is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
                 is Outline.Generic -> outline.path
             }.asAndroidPath()
-            val renderer = ArgentRimPainter(size.width, size.height, dark, compact)
-            val stroke = (if (compact) 2.dp else 1.5.dp).toPx() // half clipped inside
+            val renderer = ArgentRimPainter(size.width, size.height, dark)
+            val stroke = 1.5.dp.toPx() // half clipped inside -> 0.75dp
             onDrawWithContent {
                 drawContent()
-                renderer.draw(drawContext.canvas.nativeCanvas, path, stroke)
+                renderer.draw(drawContext.canvas.nativeCanvas, path, stroke, 3.4f)
             }
         }
     }
@@ -86,109 +79,58 @@ internal fun Modifier.argentComponentRim(
 internal fun Modifier.argentComponentBorder(shape: Shape, fallback: Color): Modifier =
     argentComponentRim(shape, fallback = fallback)
 
-private const val ARGENT_FIXED_PHASE = 3.4f
-private const val RIM_TEXTURE_WIDTH = 96
-private const val RIM_TEXTURE_HEIGHT = 64
-
-/** Compact controls need a visible specular edge at actual icon scale.
- * Keep the original Argent field, changing only its native material uniforms. */
-internal data class ArgentRimProfile(val light: Float, val shadow: Float, val minAlpha: Float, val maxAlpha: Float)
-internal fun argentRimProfile(dark: Boolean, compact: Boolean): ArgentRimProfile = when {
-    compact && dark -> ArgentRimProfile(.96f, .52f, .12f, .62f)
-    compact -> ArgentRimProfile(.98f, .42f, .10f, .48f)
-    dark -> ArgentRimProfile(.86f, .58f, .07f, .38f)
-    else -> ArgentRimProfile(.60f, .35f, .045f, .24f)
-}
-
-/** The original reflection depends on aspect ratio, not absolute pixel size.
- * Reuse a bounded immutable texture across repeated rows and density changes.
- * Each painter still owns its own BitmapShader and transform. */
-internal fun argentTextureAspectKey(width: Float, height: Float): Int =
-    (min(width / height, 2.5f) * 128f).roundToInt().coerceAtLeast(1)
-
-private object ArgentRimTextures {
-    private data class Key(val aspect: Int, val profile: ArgentRimProfile)
-    private val cache = LruCache<Key, Bitmap>(32)
-
-    @Synchronized
-    fun get(width: Float, height: Float, profile: ArgentRimProfile): Bitmap {
-        val key = Key(argentTextureAspectKey(width, height), profile)
-        cache.get(key)?.let { return it }
-        val aspect = key.aspect / 128.0
-        val light = FloatArray(3) { profile.light }
-        val shadow = FloatArray(3) { profile.shadow }
-        val range = floatArrayOf(profile.minAlpha, profile.maxAlpha)
-        val pixels = IntArray(RIM_TEXTURE_WIDTH * RIM_TEXTURE_HEIGHT) { index ->
-            val x = (index % RIM_TEXTURE_WIDTH + .5) / RIM_TEXTURE_WIDTH
-            val y = (index / RIM_TEXTURE_WIDTH + .5) / RIM_TEXTURE_HEIGHT
-            val color = ArgentRimSample.color(x * aspect, y, aspect, 1.0,
-                ARGENT_FIXED_PHASE.toDouble(), light, shadow, 0.0)
-            android.graphics.Color.argb(ArgentRimSample.alpha(x, y, range), color[0], color[1], color[2])
-        }
-        return Bitmap.createBitmap(pixels, RIM_TEXTURE_WIDTH, RIM_TEXTURE_HEIGHT, Bitmap.Config.ARGB_8888)
-            .also { cache.put(key, it) }
-    }
-}
-
 @Suppress("NewApi")
-private class ArgentRimPainter(private val w: Float, private val h: Float, dark: Boolean, compact: Boolean) {
-    private var gpu: Shader? = null
-    private var gpuAttempted = false
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeJoin = Paint.Join.ROUND
+private class ArgentRimPainter(private val w:Float,private val h:Float,private val dark:Boolean) {
+    private var gpu: Shader? = if(Build.VERSION.SDK_INT>=33)
+        runCatching { RuntimeShader(ARGENT_RIM_SHADER) }.getOrNull() else null
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        style=Paint.Style.STROKE
+        strokeJoin=Paint.Join.ROUND
     }
-    private val profile = argentRimProfile(dark, compact)
-    private val light = FloatArray(3) { profile.light }
-    private val shadow = FloatArray(3) { profile.shadow }
-    private val opacityRange = floatArrayOf(profile.minAlpha, profile.maxAlpha)
+    private val light=if(dark) floatArrayOf(.86f,.86f,.86f) else floatArrayOf(.60f,.60f,.60f)
+    private val shadow=if(dark) floatArrayOf(.58f,.58f,.58f) else floatArrayOf(.35f,.35f,.35f)
+    private val dispersion=0f
+    private val opacityRange=if(dark) floatArrayOf(.07f,.38f) else floatArrayOf(.045f,.24f)
     private val fallback by lazy {
-        BitmapShader(ArgentRimTextures.get(w, h, profile), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-            setLocalMatrix(Matrix().apply { setScale(w / RIM_TEXTURE_WIDTH, h / RIM_TEXTURE_HEIGHT) })
+        val tw=96;val th=64
+        val pixels=IntArray(tw*th){i->
+            val col=ArgentRimSample.color((i%tw+.5)/tw*w,(i/tw+.5)/th*h,w.toDouble(),h.toDouble(),3.4,light,shadow,dispersion.toDouble())
+            android.graphics.Color.argb(ArgentRimSample.alpha((i%tw+.5)/tw,(i/tw+.5)/th,opacityRange),col[0],col[1],col[2])
+        }
+        val bmp=Bitmap.createBitmap(pixels,tw,th,Bitmap.Config.ARGB_8888)
+        BitmapShader(bmp,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(Matrix().apply {setScale(w/tw,h/th)})
         }
     }
-
-    fun draw(canvas: android.graphics.Canvas, path: android.graphics.Path, stroke: Float) {
-        val save = canvas.save()
-        try {
-            canvas.clipPath(path)
-            paint.strokeWidth = stroke
-            if (Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated) {
-                // Software captures and older devices never compile AGSL.
-                if (!gpuAttempted) {
-                    gpuAttempted = true
-                    gpu = runCatching { RuntimeShader(ARGENT_RIM_SHADER) }.getOrNull()
-                }
-                val shader = gpu as? RuntimeShader
-                if (shader != null) {
-                    try {
-                        shader.setFloatUniform("u_res", w, h)
-                        shader.setFloatUniform("u_time", ARGENT_FIXED_PHASE)
-                        shader.setFloatUniform("u_light", light)
-                        shader.setFloatUniform("u_dark", shadow)
-                        shader.setFloatUniform("u_rep", 1.2f)
-                        shader.setFloatUniform("u_alpha", opacityRange)
-                        shader.setFloatUniform("u_angle", 40f * PI.toFloat() / 180f)
-                        shader.setFloatUniform("u_soft", .48f)
-                        shader.setFloatUniform("u_disp", 0f)
-                        shader.setFloatUniform("u_dist", .05f)
-                        shader.setFloatUniform("u_scale", 1.6f)
-                        paint.shader = shader
-                        paint.alpha = 255
-                        canvas.drawPath(path, paint)
-                        return
-                    } catch (_: RuntimeException) {
-                        gpu = null
-                    }
-                }
-            }
-            paint.shader = fallback
-            paint.alpha = 255
-            canvas.drawPath(path, paint)
-        } finally {
-            paint.shader = null
-            canvas.restoreToCount(save)
+    fun draw(canvas:android.graphics.Canvas,path:android.graphics.Path,stroke:Float,time:Float) {
+        val save=canvas.save()
+        canvas.clipPath(path)
+        paint.strokeWidth=stroke
+        val shader=if(Build.VERSION.SDK_INT>=33 && canvas.isHardwareAccelerated) gpu as? RuntimeShader else null
+        if(shader!=null) {
+            try {
+                shader.setFloatUniform("u_res",w,h)
+                shader.setFloatUniform("u_time",time)
+                shader.setFloatUniform("u_light",light)
+                shader.setFloatUniform("u_dark",shadow)
+                shader.setFloatUniform("u_rep",1.2f)
+                shader.setFloatUniform("u_alpha",opacityRange)
+                shader.setFloatUniform("u_angle",40f*PI.toFloat()/180f)
+                shader.setFloatUniform("u_soft",.48f)
+                shader.setFloatUniform("u_disp",dispersion)
+                shader.setFloatUniform("u_dist",.05f)
+                shader.setFloatUniform("u_scale",1.6f)
+                paint.shader=shader
+                paint.alpha=255
+                canvas.drawPath(path,paint)
+                canvas.restoreToCount(save)
+                return
+            } catch(_:RuntimeException) {gpu=null}
         }
+        paint.shader=fallback
+        paint.alpha=255
+        canvas.drawPath(path,paint)
+        canvas.restoreToCount(save)
     }
 }
 

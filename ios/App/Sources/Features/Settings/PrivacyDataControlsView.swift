@@ -148,36 +148,35 @@ struct PrivacyDataControlsView: View {
     // MARK: Pieces
 
     private var hero: some View {
-        HStack(spacing: 12) {
+        ZStack(alignment: .leading) {
+            Image("GSHomeLotusNew")
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .opacity(lotusAlpha)
+            LinearGradient(
+                colors: [Aero.glassSurface,
+                         Aero.glassSurface.opacity(0.55),
+                         .clear],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            HStack(spacing: 12) {
                 GsWellTile(glyph: "shield", tone: .peach, size: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your privacy matters")
-                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                     Text("Nexly is designed with your privacy in mind. You're always in control of your data, conversations, and personal information.")
-                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
-        .background {
-            GeometryReader { geometry in
-                ZStack {
-                    Image("GSHomeLotusNew")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geometry.size.width, height: geometry.size.height)
-                        .clipped()
-                        .opacity(lotusAlpha)
-                    LinearGradient(colors: [Aero.glassSurface, Aero.glassSurface.opacity(0.55), .clear],
-                        startPoint: .leading, endPoint: .trailing)
-                }
-            }
-            .accessibilityHidden(true)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
         }
+        .frame(height: 96)
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .overlay(
             RoundedRectangle(cornerRadius: 22)
@@ -190,10 +189,10 @@ struct PrivacyDataControlsView: View {
             GsWellTile(glyph: "lock", tone: .lilac, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text("We respect your privacy")
-                    .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
                 Text("Your data is private to this app, never sold, and only used to improve your experience.")
-                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }

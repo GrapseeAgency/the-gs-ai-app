@@ -140,7 +140,7 @@ struct AccountSecurityView: View {
                 }
                 if let biometricError {
                     Text(biometricError)
-                        .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                         .foregroundStyle(Aero.danger)
                         .padding(.horizontal, 14)
                         .padding(.bottom, 8)
@@ -159,7 +159,7 @@ struct AccountSecurityView: View {
                     HStack(spacing: 6) {
                         Circle().fill(GsWellTone.mint.ink).frame(width: 5, height: 5)
                         Text("This device")
-                            .font(Aero.specFont(8, .regular, relativeTo: .caption2))
+                            .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                         GsSheetChevron()
                     }
@@ -198,7 +198,7 @@ struct AccountSecurityView: View {
                 HStack(spacing: 10) {
                     GsWellTile(glyph: "shield-check", tone: .lilac, size: 34)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Security status")
+                        Text("Your account is protected")
                             .font(GsSheetType.rowTitle())
                             .foregroundStyle(Aero.text)
                         Text(securityLine)
@@ -212,8 +212,14 @@ struct AccountSecurityView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .gsGlass(.cardLight, corner: 20)
-                .contentShape(RoundedRectangle(cornerRadius: 20))
+                .background(
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(Aero.glassSurface.opacity(0.55))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20)
+                        .strokeBorder(.white.opacity(0.55), lineWidth: 1)
+                )
             }
             .buttonStyle(KineticPressStyle())
         }
@@ -231,7 +237,7 @@ struct AccountSecurityView: View {
         }
         .gsDialog(isPresented: showSecurityFacts) {
             GsFactDialog(
-                title: "Security status",
+                title: "Your account is protected",
                 facts: [
                     ("App lock", settings.biometricUnlock ? "Biometric Login on" : "Off"),
                     ("Last check", formattedLastCheck),
@@ -259,15 +265,15 @@ struct AccountSecurityView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 4) {
                         Text(account.displayName.isEmpty ? "Grapsee account" : account.displayName)
-                            .font(Aero.specFont(13, .semibold, relativeTo: .subheadline))
+                            .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline))
                             .foregroundStyle(Aero.text)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                         NexlyGlyph(name: "rosette-discount-check", size: 12, color: GsWellTone.blue.ink)
                     }
                     Text(account.email.isEmpty ? "No Grapsee address on this device" : account.email)
-                        .font(Aero.specFont(9, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                     Spacer().frame(height: 3)
                     planPill
                 }
@@ -285,14 +291,14 @@ struct AccountSecurityView: View {
 
     private var planPill: some View {
         HStack(spacing: 3) {
-            NexlyGlyph(name: "crown", size: 14, color: Aero.text)
+            NexlyGlyph(name: "crown", size: 9, color: GsWellTone.lilac.ink)
             Text(plan.planName)
-                .font(Aero.specFont(12, .medium, relativeTo: .caption))
-                .foregroundStyle(Aero.text)
+                .font(.custom(Aero.productName(.medium), size: 8, relativeTo: .caption2))
+                .foregroundStyle(GsWellTone.lilac.ink)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .gsCapsuleGlass(.inlineLabel)
+        .background(Capsule().fill(GsWellTone.lilac.wash.opacity(0.75)))
     }
 
     private var securityLine: String {
@@ -378,51 +384,41 @@ struct GsFactDialog: View {
                 HStack(spacing: 10) {
                     GsWellTile(glyph: glyph, tone: tone, size: 40)
                     Text(title)
-                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                 }
                 Spacer().frame(height: 12)
 
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                        let label = Text(fact.0)
-                            .font(Aero.specFont(11, .regular, relativeTo: .caption))
-                            .foregroundStyle(Aero.textSecondary)
-                        let value = Text(fact.1)
-                            .font(Aero.specFont(11, .regular, relativeTo: .caption))
-                            .foregroundStyle(Aero.text)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .top, spacing: 10) {
-                                label.frame(minWidth: 112, alignment: .leading)
-                                value
-                            }
-                            .fixedSize(horizontal: true, vertical: false)
-                            VStack(alignment: .leading, spacing: 4) {
-                                label
-                                value.fixedSize(horizontal: false, vertical: true)
-                            }
+                        HStack(alignment: .top, spacing: 10) {
+                            Text(fact.0)
+                                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                                .foregroundStyle(Aero.textSecondary)
+                                .frame(width: 112, alignment: .leading)
+                            Text(fact.1)
+                                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                                .foregroundStyle(Aero.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .combine)
                     }
                 }
 
                 Spacer().frame(height: 16)
                 Button(action: onDismiss) {
                     Text("Done")
-                        .font(Aero.specFont(12.5, .medium, relativeTo: .footnote))
+                        .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .frame(minHeight: 44)
-                        .gsCapsuleGlass(.compactControl)
-                        .contentShape(Capsule())
+                        .gsCapsuleGlass(.floatingControl)
                 }
-                .buttonStyle(KineticPressStyle())
+                .buttonStyle(.plain)
 
                 if let footnote {
                     Text(footnote)
-                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)

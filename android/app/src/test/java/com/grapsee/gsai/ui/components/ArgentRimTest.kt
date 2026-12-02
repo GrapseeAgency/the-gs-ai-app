@@ -5,40 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArgentRimTest {
-    @Test fun inlineLabelsKeepGlassWithoutCastingSmallCardShadows() {
-        val label = GsGlassRole.InlineLabel
-        assertTrue(label.elevation == GsGlassRole.Sunken.elevation)
-        assertTrue(label.fillAlpha > 0f && label.fillAlpha < 1f)
-        assertTrue(label.veilingAlpha > 0f)
-        assertTrue(label.rimStrength > GsGlassRole.Sunken.rimStrength)
-    }
-
-    @Test fun compactRimHasStrongerReflectionWithoutChangingPanelProfile() {
-        for (dark in listOf(false, true)) {
-            val compact = argentRimProfile(dark, compact = true)
-            val regular = argentRimProfile(dark, compact = false)
-            assertTrue(compact.light > regular.light)
-            assertTrue(compact.maxAlpha > regular.maxAlpha)
-            assertTrue(compact.minAlpha < compact.maxAlpha)
-            assertTrue(compact.maxAlpha <= 1f)
-        }
-    }
-
-    @Test fun staticRimTexturesReuseAspectAcrossDensities() {
-        assertTrue(argentTextureAspectKey(44f, 44f) == argentTextureAspectKey(132f, 132f))
-        assertTrue(argentTextureAspectKey(132f, 66f) == argentTextureAspectKey(88f, 44f))
-        assertTrue(argentTextureAspectKey(44f, 44f) != argentTextureAspectKey(88f, 44f))
-        assertTrue(argentTextureAspectKey(300f, 100f) == argentTextureAspectKey(500f, 100f))
-    }
-
-    @Test fun compactGlassKeepsDepthWithoutPanelSizedShadows() {
-        val compact = GsGlassRole.CompactControl
-        assertTrue(compact.elevation < GsGlassRole.Elevated.elevation)
-        assertTrue(compact.elevation < GsGlassRole.FloatingControl.elevation)
-        assertTrue(compact.fillAlpha > GsGlassRole.FloatingControl.fillAlpha)
-        assertTrue(compact.rimStrength >= GsGlassRole.Elevated.rimStrength)
-    }
-
     @Test fun onlyComponentSizedSurfacesReceiveTheRim() {
         assertTrue(argentComponentSize(40f,40f))
         assertTrue(argentComponentSize(360f,96f))

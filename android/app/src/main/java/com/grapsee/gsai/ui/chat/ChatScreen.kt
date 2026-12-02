@@ -41,9 +41,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import com.grapsee.gsai.ui.components.GsIconButton
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,7 +48,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -191,9 +187,8 @@ import com.grapsee.gsai.ui.theme.GsEase
 import com.grapsee.gsai.ui.theme.messageAppear
 import com.grapsee.gsai.ui.icons.GsIcons
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.core.AnimationSpec
@@ -1347,24 +1342,15 @@ fun ChatScreen(
     // (12dp radius) hit targets, and a 1dp outlineVariant divider that exists
     // only while the transcript is scrolled. Same inset + content-width
     // contract as GsScreenScaffold (status/nav bar padding, gsContentWidth).
-    Box(Modifier.fillMaxWidth().gsContentWidth()) {
-        // Keep the static drawing commands in their own layer. Streaming
-        // text, scroll and the composer cannot invalidate the lotus painter.
-        Box(Modifier.matchParentSize()
-            .graphicsLayer { clip = true }
-            .nexlyPearlBackdrop())
-        BoxWithConstraints(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .safeDrawingPadding()
-                .widthIn(max = 800.dp)
-                .fillMaxSize()
-        ) {
-        val compactHeight = maxHeight < 400.dp || (maxHeight < 520.dp && LocalDensity.current.fontScale > 1.4f)
-        val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        val editingOwnsViewport = maxHeight < 220.dp || (maxHeight < 300.dp && (searchOpen || imeVisible))
-        Column(Modifier.fillMaxSize()) {
-        if (!editingOwnsViewport) NexlyChatHeader(
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .gsContentWidth()
+            .nexlyPearlBackdrop()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        NexlyChatHeader(
             sparkleLabel = if (newChatAction != null) "New chat" else "Search in chat",
             onSparkle = {
                 if (newChatAction != null) newChatAction()
@@ -1501,11 +1487,12 @@ fun ChatScreen(
                     }
                 )
             }
-        if (!editingOwnsViewport) Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(10.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .imePadding()
                 .padding(horizontal = GsMotion.spaceM),
             verticalArrangement = Arrangement.spacedBy(GsMotion.spaceS)
         ) {
@@ -1513,7 +1500,7 @@ fun ChatScreen(
             // Chats hub (navigation-bar inset now comes from the scaffold).
             // Already the compact treatment (one quiet line, 16dp icon), so it
             // stays exactly as the shared component renders it.
-            if (!compactHeight) GsOfflineBanner(visible = offline)
+            GsOfflineBanner(visible = offline)
 
             AnimatedVisibility(visible = searchOpen, enter = fadeIn(), exit = fadeOut()) {
                 // Opening find-in-chat must land the caret IN the field — the
@@ -1523,64 +1510,53 @@ fun ChatScreen(
                 LaunchedEffect(searchOpen) {
                     if (searchOpen) runCatching { searchFocus.requestFocus() }
                 }
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    val compact = maxWidth < 400.dp || LocalDensity.current.fontScale > 1.25f
-                    val field: @Composable (Modifier) -> Unit = { fieldModifier ->
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            modifier = fieldModifier.focusRequester(searchFocus),
-                            singleLine = true,
-                            placeholder = { Text("Search in chat") },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); stepSearch(1) })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(searchFocus),
+                        singleLine = true,
+                        placeholder = { Text("Search in chat") },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { stepSearch(1) })
+                    )
+                    Text(
+                        text = if (matchIndices.isEmpty()) "No results"
+                        else "${searchActiveIndex.mod(matchIndices.size) + 1}/${matchIndices.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp)
+                    )
+                    IconButton(onClick = { stepSearch(-1) }, enabled = matchIndices.isNotEmpty()) {
+                        Icon(
+                            GsIcons.ChevronUp,
+                            contentDescription = "Previous match",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    val controls: @Composable () -> Unit = {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = if (matchIndices.isEmpty()) "No results"
-                                    else "${searchActiveIndex.mod(matchIndices.size) + 1}/${matchIndices.size}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            GsIconButton(GsIcons.ChevronUp, "Previous match", { stepSearch(-1) },
-                                enabled = matchIndices.isNotEmpty())
-                            GsIconButton(GsIcons.ChevronDown, "Next match", { stepSearch(1) },
-                                enabled = matchIndices.isNotEmpty())
-                            // Close is mounted beside the query, not inside the scrolling match controls.
-                        }
+                    IconButton(onClick = { stepSearch(1) }, enabled = matchIndices.isNotEmpty()) {
+                        Icon(
+                            GsIcons.ChevronDown,
+                            contentDescription = "Next match",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    val closeSearch: @Composable () -> Unit = {
-                        GsIconButton(GsIcons.X, "Close search", {
-                            keyboard?.hide()
-                            searchOpen = false
-                            searchQuery = ""
-                            searchActiveIndex = 0
-                        })
-                    }
-                    if (compact) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                field(Modifier.weight(1f))
-                                closeSearch()
-                            }
-                            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { controls() }
-                        }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            field(Modifier.weight(1f))
-                            controls()
-                            closeSearch()
-                        }
+                    IconButton(onClick = {
+                        searchOpen = false
+                        searchQuery = ""
+                        searchActiveIndex = 0
+                    }) {
+                        Icon(
+                            GsIcons.X,
+                            contentDescription = "Close search",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
 
-            if (compactHeight) GsOfflineBanner(visible = offline && !editingOwnsViewport)
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 if (messages.isEmpty()) {
                     // No second hero. A chat with nothing in it belongs on the
@@ -1754,22 +1730,11 @@ fun ChatScreen(
                         scope.launch { stickToBottom() }
                     })
                 }
-                // Transient feedback must never measure as a second footer
-                // and push the actual keyboard composer outside the pane.
-                GsSnackbarHost(hostState = snackbarHostState,
-                    modifier = Modifier.align(Alignment.TopCenter))
             }
 
             // Composer remains editable while the response streams; generation
             // status and the animated avatar belong only to the transcript.
-            // In a short find-in-chat window, the search field owns the keyboard.
-            // Retain the draft and attachments in their stores; closing search restores
-            // the composer. Stop remains reachable during a live response.
-            if (compactHeight && searchOpen) {
-                if (isStreaming) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                    StopGeneratingButton { chatStream.cancelAndFinalize() }
-                }
-            } else ComposerRow(
+            ComposerRow(
                 draftText = { draft },
                 onDraftChange = { draft = it },
                 onSend = { text -> dispatch(text, echoUser = true) },
@@ -1815,11 +1780,9 @@ fun ChatScreen(
                     }
                 },
                 onVoice = onNavigateVoice,
-                compactHeight = compactHeight,
             )
 
-        }
-        }
+            GsSnackbarHost(hostState = snackbarHostState)
         }
     }
 
@@ -1905,7 +1868,7 @@ internal fun NexlyChatHeader(
     /** The reference shows a back arrow at the far left inside a conversation. */
     onBack: (() -> Unit)? = null
 ) {
-    BoxWithConstraints(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
         // NO BACKGROUND AT ALL. Three passes tried to make this band
@@ -1917,13 +1880,10 @@ internal fun NexlyChatHeader(
         // needs to separate itself from. The page shows through; the icons and
         // the title sit on it directly.
     ) {
-        val narrow = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.4f
-        val ultraNarrow = maxWidth < 220.dp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (narrow) 6.dp else GsMotion.spaceM, vertical = 5.dp)
-                .then(if (ultraNarrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+                .padding(horizontal = GsMotion.spaceM, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // The reference leads with a back arrow in a glass circle, then the
@@ -1935,7 +1895,7 @@ internal fun NexlyChatHeader(
                     label = "Back",
                     onClick = onBack
                 )
-                Spacer(Modifier.width(if (narrow) 2.dp else 8.dp))
+                Spacer(Modifier.width(8.dp))
             }
             // THE REFERENCE BRAND MARK, exactly: a lilac sparkle inside a
             // glass disc. It is not a bare glyph and it is not a white plate —
@@ -1948,7 +1908,7 @@ internal fun NexlyChatHeader(
             // a peach sparkle in a peach disc is the product losing its one
             // fixed mark. Same two values the mark has always had.
             val brandInk = if (headerDark) Color(0xFFB9A9FF) else Color(0xFF8E7BFF)
-            if (!narrow) Box(
+            Box(
                 modifier = Modifier
                     .size(44.dp)
                     .gsGlass(GsGlassRole.Elevated, CircleShape)
@@ -1963,11 +1923,11 @@ internal fun NexlyChatHeader(
                     modifier = Modifier.size(21.dp),
                 )
             }
-            if (!narrow) Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(10.dp))
             // Both brand lines are present in the supplied response references.
-            Column(modifier = if (ultraNarrow) Modifier.widthIn(min = 64.dp) else Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Nexly", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), color = NexlyInk.header, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!narrow) Text("Your AI companion", fontSize = 10.5.sp, lineHeight = 13.sp, color = NexlyInk.headerMeta, maxLines = 1)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Nexly", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), color = NexlyInk.header, maxLines = 1)
+                Text("Your AI companion", fontSize = 10.5.sp, lineHeight = 13.sp, color = NexlyInk.headerMeta, maxLines = 1)
             }
             ChatTopIconButton(
                 icon = GsIcons.Sparkles,
@@ -2005,9 +1965,10 @@ private fun ChatTopIconButton(
         modifier = Modifier
             .size(44.dp)
             .kineticPress()
-            // CompactControl is tuned for standalone discs, not the shadow
-            // and blur of a whole floating panel.
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            // Elevated, not FloatingControl: these sit on the page, not over a
+            // sheet, and at 44dp FloatingControl's fill is within a couple of
+            // luminance points of the bloom — the disc was there and invisible.
+            .gsGlass(GsGlassRole.Elevated, CircleShape, metalEdge = true)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -2100,9 +2061,10 @@ internal fun UserMessage(
             var userMenu by remember { mutableStateOf(false) }
             // The reference bubble is a wide pill, not a narrow half-column:
             // it spans roughly four-fifths of the sheet before wrapping.
-            // The parent column supplies the actual window constraints,
-            // including split-screen and display cutouts.
-            val maxBubble = 480.dp
+            val maxBubble = minOf(
+                320.dp,
+                (LocalConfiguration.current.screenWidthDp * 0.80f).dp
+            )
             // LEGIBILITY IS NOT NEGOTIABLE. The bubble used to be 0.72–0.86
             // alpha lavender carrying a fixed mid-grey ink (0xFF4A4750) and, in
             // dark mode, a 0.54-alpha dark surface carrying that same grey —
@@ -2308,47 +2270,14 @@ internal fun ComposerRow(
     selectedMode: String = "auto",
     onModeSelected: (String) -> Unit = {},
     // The reference composer's trailing mic: opens the real voice screen.
-    onVoice: (() -> Unit)? = null,
-    compactHeight: Boolean = false,
+    onVoice: (() -> Unit)? = null
 ) {
-    var manageAttachments by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(drafts.isEmpty()) {
-        if (drafts.isEmpty()) manageAttachments = false
-    }
-    Column(Modifier.fillMaxWidth().then(if (compactHeight)
-        Modifier.verticalScroll(rememberScrollState(), reverseScrolling = true) else Modifier)) {
-        if (compactHeight && drafts.isNotEmpty()) {
-            val blocked = drafts.any { it.phase != AttachmentPhase.Ready }
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                    .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(14.dp))
-                    .clickable(role = Role.Button, onClickLabel = "Manage attachments") { manageAttachments = true }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(GsIcons.Paperclip, contentDescription = null, modifier = Modifier.size(18.dp),
-                    tint = GsTheme.colors.textSecondary)
-                Text("${drafts.size} attachment${if (drafts.size == 1) "" else "s"}" +
-                    if (blocked) " · Check status" else "",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textPrimary)
-                Icon(GsIcons.ChevronRight, contentDescription = null,
-                    tint = GsTheme.colors.textSecondary, modifier = Modifier.size(18.dp))
-            }
-        } else {
-            AttachmentChipRow(drafts = drafts, onRemove = onRemoveAttachment, onRetry = onRetryAttachment)
-        }
-        if (manageAttachments && drafts.isNotEmpty()) {
-            GsFloatingOverlay(onDismiss = { manageAttachments = false }, maxHeightFraction = 0.92f) {
-                Text("Attachments", style = MaterialTheme.typography.titleMedium,
-                    color = GsTheme.colors.textPrimary, modifier = Modifier.padding(8.dp))
-                AttachmentChipRow(drafts = drafts, onRemove = onRemoveAttachment, onRetry = onRetryAttachment)
-                Text("Done", modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .clickable(role = Role.Button) { manageAttachments = false }
-                    .padding(12.dp), color = GsTheme.colors.accentStrong)
-            }
-        }
+    Column {
+        AttachmentChipRow(
+            drafts = drafts,
+            onRemove = onRemoveAttachment,
+            onRetry = onRetryAttachment
+        )
         // A queued message is a REAL pending message: parking it must never
         // look like the text vanished. One quiet line while the turn runs,
         // with an X that hands the draft straight back to the composer.
@@ -2364,8 +2293,8 @@ internal fun ComposerRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(24.dp))
-                .padding(horizontal = 12.dp, vertical = if (compactHeight) 5.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 4.dp else 8.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Independent full-width input: grows above the anchored toolbar.
             // Keep it editable during streaming so the next turn can be drafted.
@@ -2385,7 +2314,7 @@ internal fun ComposerRow(
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences
                 ),
-                maxLines = if (compactHeight) 2 else 6,
+                maxLines = 6,
                 decorationBox = { inner ->
                     Box(Modifier.fillMaxWidth()) {
                         if (draftText().isEmpty()) {
@@ -2403,114 +2332,68 @@ internal fun ComposerRow(
                     }
                 }
             )
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val split = maxWidth < 260.dp || (canQueue && maxWidth < 328.dp) ||
-                    LocalDensity.current.fontScale > 1.25f
-                val attachControl: @Composable () -> Unit = {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .kineticPress()
-                            .gsGlass(GsGlassRole.CompactControl, CircleShape)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = "Nexly tools and attachments",
-                                onClick = onAttach
-                            )
-                            .semantics { contentDescription = "Nexly tools and attachments" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            GsIcons.Plus,
-                            contentDescription = null,
-                            tint = if (LocalGsIsDark.current) Color(0xFFBAA8FF) else Color(0xFF6854D8),
-                            modifier = Modifier.size(20.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Nexly tools and attachments",
+                            onClick = onAttach
                         )
-                    }
+                        .semantics { contentDescription = "Nexly tools and attachments" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        GsIcons.Plus,
+                        contentDescription = null,
+                        tint = Color(0xFF8E7BFF),
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
-                val modeControls: @Composable () -> Unit = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        // A task shortcut edits the draft; it never sends automatically
-                        // or implies a separate backend agent that the API does not offer.
-                        ComposerChoiceMenu(
-                            label = "Agent",
-                            description = "Agent tasks",
-                            choices = listOf(
-                                "Web Search" to "Search the web for ",
-                                "Code" to "Help me code ",
-                                "Write" to "Help me write ",
-                                "Analyze" to "Analyze "
-                            ),
-                            onChoice = { prefix ->
-                                val existing = draftText()
-                                if (!existing.startsWith(prefix)) onDraftChange(prefix + existing)
-                            }
-                        )
-                        ComposerChoiceMenu(
-                            label = when (selectedMode) {
-                                "flash" -> "Flash"
-                                "thinking" -> "Thinking"
-                                else -> "Auto"
-                            },
-                            description = "Response mode",
-                            choices = listOf("Auto" to "auto", "Flash" to "flash", "Thinking" to "thinking"),
-                            selected = selectedMode,
-                            onChoice = onModeSelected
-                        )
+                Spacer(Modifier.weight(1f))
+                // A task shortcut edits the draft; it never sends automatically
+                // or implies a separate backend agent that the API does not offer.
+                ComposerChoiceMenu(
+                    label = "Agent",
+                    description = "Agent tasks",
+                    choices = listOf(
+                        "Web Search" to "Search the web for ",
+                        "Code" to "Help me code ",
+                        "Write" to "Help me write ",
+                        "Analyze" to "Analyze "
+                    ),
+                    onChoice = { prefix ->
+                        val existing = draftText()
+                        if (!existing.startsWith(prefix)) onDraftChange(prefix + existing)
                     }
-                }
-                val trailingControls: @Composable () -> Unit = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        if (canQueue) GsQueueSendButton(onQueue = onQueue)
-                        if (isStreaming) {
-                            StopGeneratingButton(onStop = onStop)
-                        } else {
-                            GsComposerAction(
-                                hasContent = canSend,
-                                onSend = { onSend(draftText().trim()) },
-                                onVoice = onVoice
-                            )
-                        }
-                    }
-                }
-                if (compactHeight || maxWidth < 180.dp) {
-                    // Keep send/stop visible even with a short keyboard viewport.
-                    // Very narrow windows scroll the entire toolbar rather than clipping a hit target.
-                    if (maxWidth < (if (canQueue) 160.dp else 112.dp)) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            attachControl()
-                            trailingControls()
-                            modeControls()
-                        }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            attachControl()
-                            Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { modeControls() }
-                            trailingControls()
-                        }
-                    }
-                } else if (split) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            attachControl()
-                            Box(Modifier.weight(1f).horizontalScroll(rememberScrollState()), contentAlignment = Alignment.CenterEnd) { modeControls() }
-                        }
-                        Box(Modifier.align(Alignment.End)) { trailingControls() }
-                    }
+                )
+                ComposerChoiceMenu(
+                    label = when (selectedMode) {
+                        "flash" -> "Flash"
+                        "thinking" -> "Thinking"
+                        else -> "Auto"
+                    },
+                    description = "Response mode",
+                    choices = listOf("Auto" to "auto", "Flash" to "flash", "Thinking" to "thinking"),
+                    selected = selectedMode,
+                    onChoice = onModeSelected
+                )
+                if (canQueue) GsQueueSendButton(onQueue = onQueue)
+                if (isStreaming) {
+                    StopGeneratingButton(onStop = onStop)
                 } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        attachControl()
-                        Spacer(Modifier.weight(1f))
-                        modeControls()
-                        trailingControls()
-                    }
+                    GsComposerAction(
+                        hasContent = canSend,
+                        onSend = { onSend(draftText().trim()) },
+                        onVoice = onVoice
+                    )
                 }
             }
         }
@@ -2531,19 +2414,19 @@ private fun ComposerChoiceMenu(
     Box {
         Row(
             modifier = Modifier
-                .heightIn(min = 44.dp)
-                .kineticPress()
-                .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
+                .height(36.dp)
+                .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .clickable(role = Role.Button, onClick = { expanded = true })
                 .semantics { contentDescription = "$description, $label" }
                 .padding(horizontal = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(label, fontSize = 12.sp, fontFamily = GsFonts.Product,
+            Text(label, fontSize = 11.sp, fontFamily = GsFonts.Product,
                 color = colors.textPrimary, maxLines = 1)
             Icon(GsIcons.ChevronDown, contentDescription = null,
-                tint = colors.textPrimary, modifier = Modifier.size(14.dp))
+                tint = colors.textSecondary, modifier = Modifier.size(12.dp))
         }
         GsDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             choices.forEach { (title, value) ->
@@ -2666,7 +2549,7 @@ internal fun ReferenceThinkingCard(
             "xhigh" -> "Extra-high effort"
             else -> null
         }
-        Row(Modifier.widthIn(max = 460.dp).fillMaxWidth()
+        Row(Modifier.fillMaxWidth().widthIn(max = 460.dp)
             .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(16.dp)).padding(12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // One native, original-library animated avatar IN the status card.
@@ -2710,8 +2593,8 @@ internal fun ReferenceThinkingCard(
     }
     Column(
         modifier = Modifier
-            .widthIn(max = 460.dp)
             .fillMaxWidth()
+            .widthIn(max = 460.dp)
             .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(16.dp))
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -2809,14 +2692,16 @@ private fun GsQueueSendButton(onQueue: () -> Unit) {
     )
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .padding(end = 4.dp, bottom = 2.dp)
+            .size(36.dp)
             .graphicsLayer {
                 val scale = 1f - 0.04f * press
                 scaleX = scale
                 scaleY = scale
                 translationY = press * 1.dp.toPx()
             }
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            .clip(CircleShape)
+            .background(colors.textPrimary)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -2829,22 +2714,23 @@ private fun GsQueueSendButton(onQueue: () -> Unit) {
         Icon(
             GsIcons.ArrowUp,
             contentDescription = null,
-            tint = colors.textPrimary,
+            tint = colors.appBackground,
             modifier = Modifier.size(20.dp)
         )
         // The "later" badge — the one pixel of difference from a live send.
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(18.dp)
-                .gsGlass(GsGlassRole.CompactControl, CircleShape),
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(colors.appBackground),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 GsIcons.Clock,
                 contentDescription = null,
-                tint = colors.accentStrong,
-                modifier = Modifier.size(12.dp)
+                tint = colors.textPrimary,
+                modifier = Modifier.size(10.dp)
             )
         }
     }
@@ -2883,19 +2769,12 @@ private fun QueuedDraftRow(text: String, onCancel: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .kineticPress()
-                    .gsGlass(GsGlassRole.CompactControl, CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "Cancel queued message", onClick = onCancel),
-                contentAlignment = Alignment.Center,
-            ) {
+            IconButton(onClick = onCancel, modifier = Modifier.size(28.dp)) {
                 Icon(
                     GsIcons.X,
                     contentDescription = "Cancel queued message",
-                    tint = GsTheme.colors.textPrimary,
-                    modifier = Modifier.size(19.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
@@ -2907,10 +2786,9 @@ private fun QueuedDraftRow(text: String, onCancel: () -> Unit) {
 private fun StopGeneratingButton(onStop: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = false)
-            .border(1.dp, GsTheme.colors.error.copy(alpha = 0.75f), CircleShape)
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(GsTheme.colors.error)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -2922,9 +2800,9 @@ private fun StopGeneratingButton(onStop: () -> Unit) {
     ) {
         Box(
             Modifier
-                .size(15.dp)
-                .clip(RoundedCornerShape(3.dp))
-                .background(GsTheme.colors.error)
+                .size(12.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(GsTheme.colors.onError)
         )
     }
 }
@@ -2934,15 +2812,14 @@ private fun StopGeneratingButton(onStop: () -> Unit) {
 private fun JumpToLatestPill(onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            .size(40.dp)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
             .semantics { contentDescription = "Jump to latest" }
             .clickable(role = Role.Button, onClickLabel = "Jump to latest", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(GsIcons.ChevronDown, contentDescription = null,
-            tint = GsTheme.colors.textPrimary, modifier = Modifier.size(20.dp))
+            tint = GsTheme.colors.textPrimary, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -3008,6 +2885,7 @@ internal fun AssistantMessage(
     onFeedback: (String?) -> Unit = {}
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     // PHASE 8.1: the live stream wins while this bubble is the streaming one;
     // the committed turn data (memory, or Room after a reload) wins after.
     // perf-smooth-1 (cause 4/5): token flushes (~30 Hz) must NOT recompose
@@ -3145,6 +3023,7 @@ internal fun AssistantMessage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .widthIn(max = 640.dp)
                     // BlocksContent owns each prose/plan card and its inset.
                     // Do not wrap the real answer in a second padded glass card.
                     .border(
@@ -3153,8 +3032,22 @@ internal fun AssistantMessage(
                         else androidx.compose.ui.graphics.Color.Transparent,
                         shape = RoundedCornerShape(20.dp),
                     )
-                    // Interactive response content owns its pointer input.
-
+                    // Long-press only. There used to be `onClick = {}` here,
+                    // which made every non-interactive pixel of an answer a
+                    // button that did nothing — the exact "taps are swallowed"
+                    // experience. A short tap now falls through to whatever is
+                    // under it (a chart probe, a link, a widget control); only
+                    // a deliberate long press opens the turn menu.
+                    .pointerInput(message.id) {
+                        detectTapGestures(
+                            onLongPress = {
+                                if (GsHaptics.enabled()) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                                menuExpanded = true
+                            }
+                        )
+                    }
             ) {
                 // perf-4-a (technique C): the live stream read is isolated in
                 // [LiveStreamText] so ~30 Hz text flushes recompose the text
@@ -3233,17 +3126,33 @@ internal fun AssistantMessage(
                     // controls that started somewhere else again. Three elements,
                     // three alignments, no relationship. They share a baseline now.
                     Spacer(Modifier.height(7.dp))
-                    TurnFooter(
-                        stamp = stamp,
-                        verdict = message.feedback,
-                        isSpeaking = isSpeaking,
-                        onCopy = { onCopy(message.content) },
-                        onRegenerate = onRegenerate,
-                        onReadAloud = onReadAloud,
-                        onShare = onShare,
-                        onFeedback = onFeedback,
-                        onMore = { menuExpanded = true },
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        TurnActionIcon("copy", "Copy") { onCopy(message.content) }
+                        TurnActionIcon("refresh", "Regenerate", onClick = onRegenerate)
+                        TurnActionIcon(
+                            if (isSpeaking) "volume-off" else "volume",
+                            if (isSpeaking) "Stop reading" else "Read aloud",
+                            active = isSpeaking,
+                            onClick = onReadAloud,
+                        )
+                        TurnActionIcon("share-3", "Share", onClick = onShare)
+                        Spacer(Modifier.weight(1f))
+                        if (stamp.isNotEmpty()) {
+                            Text(
+                                text = stamp,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                color = GsTheme.colors.textTertiary,
+                            )
+                        }
+                        TurnVerdict(
+                            verdict = message.feedback,
+                            onVerdict = onFeedback,
+                        )
+                    }
                 } else {
                     // A PLAN turn keeps its own footer (the timetable card ends
                     // the answer), so the four action discs stay away — but the
@@ -3256,11 +3165,6 @@ internal fun AssistantMessage(
                         onVerdict = onFeedback,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                }
-                if (message.failed || hasPlan) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                        TurnActionIcon("dots-vertical", "More response actions", onClick = { menuExpanded = true })
-                    }
                 }
             }
             }
@@ -3586,82 +3490,28 @@ private fun FailedTurnNotice(hasPartial: Boolean, onRegenerate: () -> Unit) {
 private fun BubbleAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     // TASK 5: every interactive element gets a visible press state — the
     // icon-only buttons previously had only the default ripple, no scale.
-    Box(
+    IconButton(
+        onClick = onClick,
         modifier = Modifier
-            .size(32.dp)
+            .size(28.dp)
             .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             contentDescription = label,
-            tint = GsTheme.colors.textPrimary,
-            modifier = Modifier.size(18.dp)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp)
         )
     }
 }
 
-/** A settled turn keeps all six real controls reachable. On narrow phones or
- * at enlarged text sizes, move the timestamp and feedback to their own row
- * instead of shrinking or overlapping adjacent touch targets. */
-@Composable
-internal fun TurnFooter(
-    stamp: String,
-    verdict: String?,
-    isSpeaking: Boolean,
-    onCopy: () -> Unit,
-    onRegenerate: () -> Unit,
-    onReadAloud: () -> Unit,
-    onShare: () -> Unit,
-    onFeedback: (String?) -> Unit,
-    onMore: (() -> Unit)? = null,
-) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = maxWidth >= (if (onMore != null) 520.dp else 448.dp) && LocalDensity.current.fontScale <= 1.15f
-        val actions: @Composable () -> Unit = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                TurnActionIcon("copy", "Copy", onClick = onCopy)
-                TurnActionIcon("refresh", "Regenerate", onClick = onRegenerate)
-                TurnActionIcon(
-                    if (isSpeaking) "volume-off" else "volume",
-                    if (isSpeaking) "Stop reading" else "Read aloud",
-                    active = isSpeaking,
-                    onClick = onReadAloud,
-                )
-                TurnActionIcon("share-3", "Share", onClick = onShare)
-                if (onMore != null) TurnActionIcon("dots-vertical", "More response actions", onClick = onMore)
-            }
-        }
-        val metadata: @Composable () -> Unit = {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                if (stamp.isNotEmpty()) {
-                    Text(stamp, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = GsTheme.colors.textTertiary, maxLines = 1)
-                }
-                TurnVerdict(verdict = verdict, onVerdict = onFeedback)
-            }
-        }
-        if (wide) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                actions()
-                Spacer(Modifier.weight(1f))
-                metadata()
-            }
-        } else {
-            Column(Modifier.fillMaxWidth()) {
-                Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { actions() }
-                Box(Modifier.align(Alignment.End)) { metadata() }
-            }
-        }
-    }
-}
-
-/** A compact visible disc, with a separate non-overlapping 44dp hit target. */
+/**
+ * One action on a settled assistant turn: a 30dp glass disc holding a single
+ * thin-stroke glyph. The four of them (copy, regenerate, read aloud, share)
+ * replace the labelled pills — an answer should end in a whisper of tools, not
+ * a toolbar of words. The verb survives as the accessibility label, the
+ * onClickLabel and the long-press menu; the eye gets an icon.
+ */
 @Composable
 internal fun TurnActionIcon(
     glyph: String,
@@ -3672,20 +3522,18 @@ internal fun TurnActionIcon(
     val colors = GsTheme.colors
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .kineticPress()
+            .size(30.dp)
+            .clip(CircleShape)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(32.dp).gsGlass(GsGlassRole.CompactControl, CircleShape),
-            contentAlignment = Alignment.Center) {
-            NexlyGlyph(
-                name = glyph,
-                size = 18.dp,
-                color = if (active) colors.accentStrong else colors.textPrimary,
-            )
-        }
+        NexlyGlyph(
+            name = glyph,
+            size = 15.dp,
+            color = if (active) colors.accentStrong else colors.textSecondary,
+        )
     }
 }
 
@@ -3722,12 +3570,9 @@ internal fun TurnVerdict(
                 else -> "Helpful?"
             },
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-            color = colors.textSecondary,
-            modifier = Modifier.weight(1f, fill = false),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            color = colors.textTertiary,
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(7.dp))
         VerdictThumb(
             glyph = "thumb-up",
             label = if (verdict == "up") "Remove helpful vote" else "This answer was helpful",
@@ -3753,7 +3598,7 @@ private fun VerdictThumb(
 ) {
     val colors = GsTheme.colors
     val tint by animateColorAsState(
-        targetValue = if (active) colors.accentStrong else colors.textPrimary,
+        targetValue = if (active) colors.accentStrong else colors.textTertiary,
         animationSpec = GsEase.state(),
         label = "verdictTint",
     )
@@ -3764,31 +3609,18 @@ private fun VerdictThumb(
     )
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .kineticPress()
+            .size(28.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics {
-                contentDescription = label
-                selected = active
-            },
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .gsGlass(GsGlassRole.CompactControl, CircleShape, metalEdge = !active)
-                .then(if (active) Modifier
-                    .background(colors.accentSoft.copy(alpha = 0.60f), CircleShape)
-                    .border(1.dp, colors.accentStrong.copy(alpha = 0.65f), CircleShape)
-                    else Modifier),
-            contentAlignment = Alignment.Center,
-        ) {
-            NexlyGlyph(name = glyph, size = 18.dp, color = tint)
-        }
+        NexlyGlyph(name = glyph, size = 14.dp, color = tint)
     }
 }
 
@@ -3962,6 +3794,7 @@ private fun TranslationSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = GsMotion.spaceM)
                 .padding(bottom = GsMotion.spaceL),
             verticalArrangement = Arrangement.spacedBy(GsMotion.spaceS)

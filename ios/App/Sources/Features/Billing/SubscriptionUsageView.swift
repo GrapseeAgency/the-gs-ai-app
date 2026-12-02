@@ -25,7 +25,6 @@ struct SubscriptionUsageView: View {
     @ObservedObject private var settings = SettingsStore.shared
     @EnvironmentObject private var router: Router
     @Environment(\.dismiss) private var dismiss
-    @ScaledMetric(relativeTo: .body) private var planLabelWidth: CGFloat = 148
 
     @State private var usage = GSUsageMeter.unknown
     @State private var usageDetail: UsageRowKind?
@@ -140,20 +139,19 @@ struct SubscriptionUsageView: View {
 
             GsSheetGroupHeader("Upgrade Options", caption: "Your plan")
             GsHeroCard(quiet: true) {
-                GsMeasuredTrailingRow(minimumLabelWidth: planLabelWidth) {
-                    HStack(spacing: 11) {
+                HStack(spacing: 11) {
                     GsWellTile(glyph: "sparkles", tone: .lilac, size: 44)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Nexly Pro — everything included")
-                            .font(Aero.specFont(11, .semibold, relativeTo: .caption))
+                            .font(.custom(Aero.productName(.semibold), size: 11, relativeTo: .caption))
                             .foregroundStyle(Aero.text)
                         Text("One plan, $12.99/month: more usage, advanced models, exclusive features and priority support.")
-                            .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
+                            .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
+                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 0)
-                    }
+                    Spacer(minLength: 6)
                     planButton(label: "View Plan", sourceFrame: $viewPlanFrame)
                 }
             }
@@ -203,13 +201,12 @@ struct SubscriptionUsageView: View {
 
     private var hero: some View {
         GsHeroCard {
-            GsMeasuredTrailingRow(minimumLabelWidth: planLabelWidth) {
-                HStack(spacing: 12) {
+            HStack(spacing: 12) {
                 GsWellTile(glyph: "crown", tone: .peach, size: 44)
                 VStack(alignment: .leading, spacing: 1) {
-                    VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 7) {
                         Text(plan.planName)
-                            .font(Aero.specFont(12, .semibold, relativeTo: .caption))
+                            .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
                             .foregroundStyle(Aero.text)
                         if plan.isActive {
                             GsTagPill(text: "Active", tone: GsWellTone.mint.ink)
@@ -218,12 +215,12 @@ struct SubscriptionUsageView: View {
                         }
                     }
                     Text("Unlock more limits, advanced models, and premium features.")
-                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
+                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
-                }
+                Spacer(minLength: 6)
                 planButton(label: "Manage Plan", sourceFrame: $managePlanFrame)
             }
         }
@@ -247,23 +244,20 @@ struct SubscriptionUsageView: View {
                     Text(title)
                         .font(GsSheetType.rowTitle())
                         .foregroundStyle(Aero.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                     Text(detail)
                         .font(GsSheetType.rowDetail())
                         .foregroundStyle(Aero.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(used < 0 ? "—" : "\(used) / \(grouped(limit))")
-                        .font(GsSheetType.rowValue())
-                        .foregroundStyle(Aero.textSecondary)
-                        .padding(.top, 3)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 8)
+                Text(used < 0 ? "—" : "\(used) / \(grouped(limit))")
+                    .font(GsSheetType.rowValue())
+                    .foregroundStyle(Aero.textSecondary)
                 Button {
                     usageDetail = kind
                 } label: {
-                    GsSheetChevron().frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                    GsSheetChevron()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(title) details")

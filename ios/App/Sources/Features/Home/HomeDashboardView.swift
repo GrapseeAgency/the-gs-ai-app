@@ -59,30 +59,25 @@ struct HomeDashboardView: View {
     /// The skills the setup wizard actually pinned — they choose the suggestion.
     @ObservedObject private var profile = OnboardingProfileStore.shared
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Anchor for the dock's Home button. See `dock(scrollToTop:)`.
     private static let topAnchorID = "home-top"
 
     var body: some View {
-        GeometryReader { viewport in
-        let contentWidth = min(viewport.size.width, 800)
-        let compactHeight = viewport.size.height < 480 ||
-            (viewport.size.height < 620 && dynamicTypeSize.isAccessibilitySize)
         ScrollViewReader { proxy in
-            VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
                 ScrollView(showsIndicators: false) {
                     // The sheet's rhythm, measured: 52 above the greeting, 46 to
                     // the pills, 40 to the bento, 10 to Today's Used, 18 to its row.
                     VStack(alignment: .leading, spacing: 0) {
                         header
                         HomeResumeCard(onOpenConversation: onOpenConversation)
-                        Spacer().frame(height: compactHeight ? 12 : 52)
+                        Spacer().frame(height: 52)
                         greeting
-                        Spacer().frame(height: compactHeight ? 12 : 46)
+                        Spacer().frame(height: 46)
                         pills
-                        Spacer().frame(height: compactHeight ? 16 : 40)
-                        bento(availableWidth: max(0, contentWidth - HomeMetrics.margin * 2))
+                        Spacer().frame(height: 40)
+                        bento
                         Spacer().frame(height: 10)
                         VStack(alignment: .leading, spacing: 18) {
                             todayUsedHeader
@@ -95,39 +90,23 @@ struct HomeDashboardView: View {
                                 onNewChat: onNewChat)
                             suggestionsCard
                         }
-                        Spacer(minLength: HomeMetrics.dockClearance)
+                        // Clear the floating dock so the last card is reachable —
+                        // derived from the dock's own height, not a 140 that
+                        // happened to be enough the day it was written.
+                        Spacer(minLength: HomeMetrics.dockHeight + HomeMetrics.dockClearance)
                     }
                     .padding(.horizontal, HomeMetrics.margin)
                     .padding(.top, 8)
-                    .frame(maxWidth: 800)
-                    .frame(maxWidth: .infinity)
                     .id(Self.topAnchorID)
                 }
-                // The dock participates in layout, reserving its measured
-                // height in every split window and orientation.
-                Group {
-                    if contentWidth < 268 {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            dock(compact: true, scrollToTop: {
-                                withAnimation(Aero.motion(.easeOut(duration: 0.25))) {
-                                    proxy.scrollTo(Self.topAnchorID, anchor: .top)
-                                }
-                            })
-                            .frame(width: 244)
-                        }
-                    } else {
-                        dock(compact: contentWidth < 360 || dynamicTypeSize.isAccessibilitySize, scrollToTop: {
-                            withAnimation(Aero.motion(.easeOut(duration: 0.25))) {
-                                proxy.scrollTo(Self.topAnchorID, anchor: .top)
-                            }
-                        })
+                dock(scrollToTop: {
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        proxy.scrollTo(Self.topAnchorID, anchor: .top)
                     }
-                }
-                .padding(.horizontal, contentWidth < 268 ? 0 : 12)
-                .frame(maxWidth: 560)
-                .padding(.bottom, compactHeight ? 4 : 10)
+                })
+                .padding(.horizontal, HomeMetrics.margin)
+                .padding(.bottom, 10)
             }
-        }
         }
         .background(
             ZStack {
@@ -177,7 +156,7 @@ struct HomeDashboardView: View {
                     .font(Aero.responsive(10, .medium, relativeTo: .subheadline))
                     .foregroundStyle(Aero.textMuted)
             }
-            Spacer(minLength: 0)
+            Spacer()
             GlassCircleButton(icon: GsIcons.sparkles, label: "Assistant", action: onOpenVoice)
             GlassCircleButton(icon: GsIcons.menu, label: "Open menu", action: onOpenDrawer)
         }
@@ -329,46 +308,47 @@ struct HomeDashboardView: View {
     // MARK: Quick-action pills
 
     private var pills: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 5) {
-                HomePill(icon: GsIcons.plus, title: "New Chat", action: onNewChat)
-                HomePill(icon: GsIcons.compass, title: "Explore", action: onOpenAgent)
-                HomePill(icon: GsIcons.sparkles, title: "Create", action: { onStartPrompt(HomeDispatch.createPrompt) })
-                HomePill(icon: GsIcons.ellipsis, title: "More", action: onOpenDrawer)
-            }.fixedSize(horizontal: true, vertical: false)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 150 : 112))], spacing: 8) {
-                HomePill(icon: GsIcons.plus, title: "New Chat", action: onNewChat)
-                HomePill(icon: GsIcons.compass, title: "Explore", action: onOpenAgent)
-                HomePill(icon: GsIcons.sparkles, title: "Create", action: { onStartPrompt(HomeDispatch.createPrompt) })
-                HomePill(icon: GsIcons.ellipsis, title: "More", action: onOpenDrawer)
+        // All four pills, one row, never scrolled. Measured against a font
+        // wider than SF Pro (a conservative bound): the wide tier is 322pt so
+        // it clears a 375pt iPhone's 335pt row, and the compact tier is 271pt
+        // for the 320pt classes. The old single tier measured 345pt and clipped
+        // "More" on any standard iPhone — the defect the review flagged.
+        GeometryReader { geo in
+            let compact = geo.size.width < 330
+            HStack(spacing: compact ? 3 : 4) {
+                HomePill(icon: GsIcons.plus, title: "New Chat", compact: compact, action: onNewChat)
+                HomePill(icon: GsIcons.compass, title: "Explore", compact: compact, action: onOpenAgent)
+                HomePill(icon: GsIcons.sparkles, title: "Create", compact: compact,
+                         action: { onStartPrompt(HomeDispatch.createPrompt) })
+                HomePill(icon: GsIcons.ellipsis, title: "More", compact: compact, action: onOpenDrawer)
             }
         }
+        // Height derived from the pill's own text curve, not pinned: a literal
+        // 46 keeps the row fixed while scaled type grows past it.
+        .frame(height: Aero.scaledLength(46, relativeTo: .caption))
     }
 
-    private func bento(availableWidth: CGFloat) -> some View {
-        Group {
-            if availableWidth < 340 || dynamicTypeSize.isAccessibilitySize {
+    // MARK: Bento — Video / Mind Guide / Today's reflection
+
+    private var bento: some View {
+        // Measured from the sheet's card rims: 54.5 / 45.5 across, 10dp gutter,
+        // 214dp row, right column 37.7 / 62.3. The values below are the ones
+        // currently shipped on BOTH platforms; they are within a point of the
+        // measurement except the column split, which is corrected in Wave 3.
+        GeometryReader { geo in
+            let leftWidth = (geo.size.width - 10) * 0.545
+            HStack(alignment: .top, spacing: 10) {
+                VideoCard(action: { onStartPrompt(HomeDispatch.createPrompt) })
+                    .frame(width: leftWidth)
                 VStack(spacing: 10) {
-                    VideoCard(action: { onStartPrompt(HomeDispatch.createPrompt) })
-                        .frame(height: Aero.scaledLength(214, relativeTo: .body))
                     MindGuideCard(action: { onStartPrompt(HomeDispatch.mindGuidePrompt) })
-                        .frame(height: Aero.scaledLength(100, relativeTo: .body))
+                        .frame(height: (geo.size.height - 10) * 0.375)
                     ReflectionCard(action: { onStartPrompt(HomeDispatch.reflectionPrompt) })
-                        .frame(height: Aero.scaledLength(140, relativeTo: .body))
                 }
-            } else {
-                HStack(alignment: .top, spacing: 10) {
-                    VideoCard(action: { onStartPrompt(HomeDispatch.createPrompt) })
-                        .frame(width: max(1, (availableWidth - 10) * 0.545))
-                    VStack(spacing: 10) {
-                        MindGuideCard(action: { onStartPrompt(HomeDispatch.mindGuidePrompt) })
-                            .frame(height: Aero.scaledLength(76, relativeTo: .body))
-                        ReflectionCard(action: { onStartPrompt(HomeDispatch.reflectionPrompt) })
-                    }
-                }
-                .frame(height: Aero.scaledLength(214, relativeTo: .body))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
+        .frame(height: Aero.scaledLength(214, relativeTo: .body))
     }
 
     // MARK: Today's Used + suggestions
@@ -533,8 +513,8 @@ struct HomeDashboardView: View {
 
     // MARK: Floating dock
 
-    private func dock(compact: Bool, scrollToTop: @escaping () -> Void) -> some View {
-        HStack(spacing: compact ? 4 : 14) {
+    private func dock(scrollToTop: @escaping () -> Void) -> some View {
+        HStack(spacing: 14) {
             // Tapping the tab you are already on means "go back to the top".
             // It used to be `action: {}`, which leaves a labelled, focusable,
             // VoiceOver-announced control that does nothing when used.
@@ -552,12 +532,10 @@ struct HomeDashboardView: View {
                                size: Aero.scaledLength(18, relativeTo: .body),
                                color: Color(red: 0.29, green: 0.14, blue: 0.08))
                     // 12: the sheet's band is 8.50 pt against our 10.33 at 15.
-                    if !compact {
                     Text("Generate")
                         .font(Aero.responsive(12, .semibold, relativeTo: .callout))
                         .lineLimit(1)
                         .minimumScaleFactor(0.9)
-                    }
                 }
                 .foregroundStyle(Color(red: 0.29, green: 0.14, blue: 0.08))
                 .frame(maxWidth: .infinity)
@@ -574,10 +552,9 @@ struct HomeDashboardView: View {
                 )
             }
             .buttonStyle(KineticPressStyle())
-            .accessibilityLabel("Generate")
             DockIcon(gear: true, label: "Settings", action: onOpenSettings)
         }
-        .padding(compact ? 6 : 14)
+        .padding(14)
         .gsCapsuleGlass(.floatingControl, metalEdge: false)
     }
 }
@@ -591,10 +568,15 @@ private struct GlassCircleButton: View {
     var body: some View {
         Button(action: action) {
             GsIconView(icon,
-                       size: 17,
+                       size: Aero.scaledLength(17, relativeTo: .body),
                        color: Aero.text)
-                .frame(width: 46, height: 46)
-                .gsCapsuleGlass(.floatingControl)
+                .frame(width: Aero.scaledLength(46, relativeTo: .body),
+                       height: Aero.scaledLength(46, relativeTo: .body))
+                // Half the button, whatever size it scaled to. The literal 23 it
+                // used to carry is 46/2 at the default font scale only: at 1.4x
+                // the frame grows to 64pt and the "circle" became a rounded
+                // square, which is a defect the corner can cause alone.
+                .gsGlass(.floatingControl, corner: Aero.scaledLength(46, relativeTo: .body) / 2)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
@@ -614,13 +596,12 @@ private struct HomePill: View {
                            color: Aero.text)
                 Text(title)
                     .font(Aero.responsive(compact ? 11.5 : 13, .medium, relativeTo: .caption))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
             }
             .foregroundStyle(Aero.text)
             .padding(.horizontal, compact ? 6 : 8)
             .padding(.vertical, 10)
-            .frame(minHeight: 44)
-            .gsCapsuleGlass(.compactControl)
+            .gsCapsuleGlass(.floatingControl)
         }
         .buttonStyle(KineticPressStyle())
     }
@@ -861,7 +842,7 @@ private struct DockIcon: View {
     /// "unable to type-check this expression in reasonable time" named at
     /// run 40116679302 — each mark is its own `some View` since.
     private var ink: Color { selected ? Aero.text : Aero.text.opacity(0.78) }
-    private var markSide: CGFloat { min(24, Aero.scaledLength(20, relativeTo: .body)) }
+    private var markSide: CGFloat { Aero.scaledLength(20, relativeTo: .body) }
 
     private var bookMark: some View {
         OpenBookGlyph()
@@ -890,9 +871,10 @@ private struct DockIcon: View {
                     gearMark
                 }
             }
-            .frame(width: 46, height: 46)
-            .gsCapsuleGlass(selected ? .compactControl : .cardLight)
-            .contentShape(Circle())
+            .frame(width: Aero.scaledLength(46, relativeTo: .body),
+                   height: Aero.scaledLength(46, relativeTo: .body))
+            .background(Circle().fill(Color.white.opacity(selected ? 0.62 : 0.44)))
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)

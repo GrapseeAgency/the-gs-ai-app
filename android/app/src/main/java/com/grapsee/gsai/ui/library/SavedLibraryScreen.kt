@@ -3,11 +3,6 @@ package com.grapsee.gsai.ui.library
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.heightIn
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +38,6 @@ import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.data.local.SavedItemEntity
 import com.grapsee.gsai.di.ServiceLocator
 import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsWellTone
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefGroupHeader
@@ -227,15 +221,15 @@ private fun heroCard(count: Int, summary: String) {
                 )
                 Box(
                     Modifier
-                        .size(38.dp)
-                        .gsGlass(GsGlassRole.CompactControl, CircleShape),
+                        .size(36.dp)
+                        .background(Color.White.copy(alpha = 0.34f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         GsIcons.Bookmark,
                         contentDescription = null,
-                        tint = colors.accentStrong,
-                        modifier = Modifier.size(20.dp),
+                        tint = Color(0xFF5A50D6),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
@@ -279,8 +273,7 @@ private fun FacetRow(
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(vertical = 4.dp),
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             FacetChip(
@@ -312,12 +305,10 @@ private fun FacetChip(
     val colors = GsTheme.colors
     Row(
         modifier = Modifier
-            .heightIn(min = 44.dp)
-            .kineticPress()
-            .then(if (selected) Modifier.background(colors.accent, RoundedCornerShape(999.dp))
-                else Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp)))
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) colors.accentSoft else colors.glassSurface)
+            .clickable(role = Role.Tab, onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -325,14 +316,14 @@ private fun FacetChip(
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             fontFamily = GsFonts.Product,
-            color = if (selected) colors.onAccent else colors.textPrimary,
+            color = if (selected) colors.accent else colors.textSecondary,
         )
         Spacer(Modifier.width(4.dp))
         Text(
             count.toString(),
             fontSize = 10.sp,
             fontFamily = GsFonts.Product,
-            color = if (selected) colors.onAccent else colors.textSecondary,
+            color = if (selected) colors.accent else colors.textTertiary,
         )
     }
 }

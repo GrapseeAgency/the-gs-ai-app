@@ -43,7 +43,6 @@ import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.chat.content.NexlyGlyph
 import com.grapsee.gsai.ui.components.GsFactDialog
 import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.components.GsWellTone
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefGroupHeader
@@ -144,7 +143,8 @@ fun AccountSecurityScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = GsFonts.Product,
                             color = GsTheme.colors.textPrimary,
-                            modifier = Modifier.weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
@@ -160,6 +160,8 @@ fun AccountSecurityScreen(
                         fontSize = 10.5.sp,
                         fontFamily = GsFonts.Product,
                         color = GsTheme.colors.textTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(4.dp))
                     PlanPill()
@@ -341,7 +343,7 @@ fun AccountSecurityScreen(
         ) {
             RefInfoCard(
                 icon = GsIcons.ShieldCheck,
-                title = "Security status",
+                title = "Your account is protected",
                 text = if (lastCheckMillis > 0L) {
                     "Last security check: ${formatStamp(lastCheckMillis)}"
                 } else {
@@ -350,15 +352,16 @@ fun AccountSecurityScreen(
                 trailing = {
                     Box(
                         Modifier
-                            .size(36.dp)
-                            .gsGlass(GsGlassRole.CompactControl, CircleShape),
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.35f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             GsIcons.ChevronRight,
                             contentDescription = null,
-                            tint = GsTheme.colors.textPrimary,
-                            modifier = Modifier.size(20.dp),
+                            tint = GsTheme.colors.textTertiary,
+                            modifier = Modifier.size(14.dp),
                         )
                     }
                 },
@@ -388,7 +391,7 @@ fun AccountSecurityScreen(
     }
     if (showSecurityFacts) {
         FactDialog(
-            title = "Security status",
+            title = "Your account is protected",
             facts = listOf(
                 "App lock" to if (SettingsStore.biometricUnlock) "Biometric Login on" else "Off",
                 "Last security check" to if (lastCheckMillis > 0L) formatStamp(lastCheckMillis) else "None yet",
@@ -419,6 +422,7 @@ private fun PlanPill() {
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = tone.ink,
+            maxLines = 1,
         )
     }
 }

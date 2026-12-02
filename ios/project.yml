@@ -215,7 +215,6 @@ targets:
           - InterTight-Bold.ttf
           - TablerIcons.ttf
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        "UISupportedInterfaceOrientations~ipad": [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSSpeechRecognitionUsageDescription: GS turns your voice into text for your prompts when you use Talk mode.
         NSMicrophoneUsageDescription: GS uses the microphone for dictation and local Voice Position analysis on this device.
         # PHASE 5 (attachments): camera capture handoff for in-the-moment photo

@@ -37,12 +37,12 @@ struct HelpArticleView: View {
                 GsWellTile(glyph: topic.glyph, tone: topic.tone, size: 38)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(topic.question)
-                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
+                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                         .fixedSize(horizontal: false, vertical: true)
                     GsTagPill(text: topic.category.label, tone: topic.tone.ink)
                     Text(topic.summary)
-                        .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -54,7 +54,7 @@ struct HelpArticleView: View {
             // ---- The short answer --------------------------------------
             GsSheetGroupHeader("The short answer")
             Text(topic.answer)
-                .font(Aero.specFont(12.5, .regular, relativeTo: .footnote))
+                .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
                 .lineSpacing(5)
                 .foregroundStyle(Aero.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -72,12 +72,12 @@ struct HelpArticleView: View {
                                 Circle().fill(topic.tone.wash)
                                 Circle().strokeBorder(topic.tone.ink.opacity(0.28), lineWidth: 0.8)
                                 Text("\(index + 1)")
-                                    .font(Aero.specFont(10.5, .semibold, relativeTo: .caption2))
+                                    .font(.custom(Aero.productName(.semibold), size: 10.5, relativeTo: .caption2))
                                     .foregroundStyle(topic.tone.ink)
                             }
                             .frame(width: 20, height: 20)
                             Text(step)
-                                .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                                .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
                                 .lineSpacing(4)
                                 .foregroundStyle(Aero.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -118,7 +118,7 @@ struct HelpArticleView: View {
 
             // ---- Still need a person --------------------------------------
             GsSheetGroupHeader("Still need help?", caption: "A human answers this address")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(132, relativeTo: .caption)), spacing: 8)], spacing: 8) {
+            HStack(spacing: 8) {
                 GsSheetTile(
                     title: "Email support",
                     caption: "About this article",
@@ -141,7 +141,7 @@ struct HelpArticleView: View {
             HStack(spacing: 5) {
                 NexlyGlyph(name: "heart", size: 10, color: Aero.textTertiary)
                 Text("Written for this build, not a generic FAQ.")
-                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
             }
             .frame(maxWidth: .infinity)
@@ -157,10 +157,10 @@ struct HelpArticleView: View {
             VStack(spacing: 10) {
                 GsWellTile(glyph: "book-open", tone: .peach, size: 40)
                 Text("Help topics change between versions.")
-                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 Button("Open Help & Support") { dismiss() }
-                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
             }
             .frame(maxWidth: .infinity)
             .padding(18)

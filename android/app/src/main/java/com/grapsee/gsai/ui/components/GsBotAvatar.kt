@@ -10,13 +10,15 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import com.grapsee.gsai.ui.theme.rememberGsDecorativeMotionActive
+import android.provider.Settings
 import android.util.LruCache
 import android.util.Log
 import android.view.View
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -90,8 +92,6 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
     private var originMs = 0L
     private var lastFrame = -1
     private var request = 0
-    private var loading = false
-    private var loadFailed = false
     internal var animationKey = ""
         private set
     internal var presentedFrames = 0
@@ -108,34 +108,18 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
 
     fun display(style: AssistantAvatarStyle, working: Boolean, reducedMotion: Boolean) {
         val key = style.id + "-" + if (working) "working" else "default"
-        if (animationKey != key) {
-            animationKey = key
-            request++
-            loading = false
-            loadFailed = false
-            lastFrame = -1
-            atlas = null
-            // Preserve the original-library artwork even while loading. An
-            // unreadable asset must not crash the entire conversation.
-            poster = runCatching { OriginalAvatarAssets.poster(context, key) }
-                .onFailure { Log.e("GsBotAvatar", "Original poster load failed: " + key, it) }
-                .getOrNull()
-            originMs = SystemClock.uptimeMillis()
-            invalidate()
-        }
-        if (motionDisabled != reducedMotion) {
-            motionDisabled = reducedMotion
-            originMs = SystemClock.uptimeMillis()
-            lastFrame = -1
-            invalidate()
-        }
-        if (!motionDisabled && atlas == null && !loading && !loadFailed) {
-            loading = true
-            val ticket = ++request
+        if (animationKey == key && motionDisabled == reducedMotion) return
+        animationKey = key
+        motionDisabled = reducedMotion
+        val ticket = ++request
+        lastFrame = -1
+        atlas = null
+        // A valid original frame is visible even while the animation texture loads.
+        poster = OriginalAvatarAssets.poster(context, key)
+        invalidate()
+        if (!reducedMotion) {
             OriginalAvatarAssets.load(context, key) { bitmap ->
                 if (ticket == request && animationKey == key) {
-                    loading = false
-                    loadFailed = bitmap == null
                     atlas = bitmap
                     originMs = SystemClock.uptimeMillis()
                     invalidate()
@@ -153,13 +137,7 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
         target.set(left, top, left + side, top + side)
         val texture = atlas
         if (texture == null || motionDisabled) {
-            val still = poster
-            if (still != null) {
-                canvas.drawBitmap(still, null, target, paint)
-            } else if (texture != null) {
-                source.set(0, 0, OriginalAvatarAssets.FRAME_SIZE, OriginalAvatarAssets.FRAME_SIZE)
-                canvas.drawBitmap(texture, source, target, paint)
-            }
+            poster?.let { canvas.drawBitmap(it, null, target, paint) }
             return
         }
         val elapsed = (SystemClock.uptimeMillis() - originMs).coerceAtLeast(0L)
@@ -192,8 +170,6 @@ internal class OriginalBotAvatarView(context: Context) : View(context) {
 
     fun release() {
         request++
-        loading = false
-        loadFailed = false
         atlas = null
         poster = null
         animationKey = ""
@@ -206,12 +182,13 @@ fun GsBotAvatar(
     size: Dp = 34.dp,
     isWorking: Boolean = false,
     modifier: Modifier = Modifier,
-    animate: Boolean = true,
 ) {
-    // The native avatar uses the same live preference/lifecycle gate as the
-    // metallic material. Pause keeps its already-decoded atlas available.
-    val active = rememberGsDecorativeMotionActive()
-    val reducedMotion = !animate || !active
+    val context = LocalContext.current
+    val reducedMotion = remember(context) {
+        Settings.Global.getFloat(
+            context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+        ) == 0f
+    }
     AndroidView(
         factory = { OriginalBotAvatarView(it) },
         update = { it.display(style, isWorking, reducedMotion) },

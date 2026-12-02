@@ -31,10 +31,7 @@ struct GsDialogFrame<Content: View>: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = SettingsStore.shared
     @State private var shown = false
-
-    private var motionDisabled: Bool { reduceMotion || settings.animationReduced }
 
     var body: some View {
         GeometryReader { geometry in
@@ -60,7 +57,7 @@ struct GsDialogFrame<Content: View>: View {
                 .accessibilityIdentifier("gs.reflective-dialog")
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { onDismiss() }
-                .scaleEffect(shown || motionDisabled ? 1 : 0.92, anchor: .bottom)
+                .scaleEffect(shown || reduceMotion ? 1 : 0.92, anchor: .bottom)
                 .opacity(shown ? 1 : 0)
                 .padding(.horizontal, inset)
                 .padding(.bottom, bottom)
@@ -68,7 +65,7 @@ struct GsDialogFrame<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onAppear {
-            withAnimation(motionDisabled ? nil : .spring(response: 0.28, dampingFraction: 0.82)) { shown = true }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82)) { shown = true }
         }
     }
 }
@@ -108,12 +105,12 @@ struct GsDialog: View {
                         .padding(.bottom, 14)
                 }
                 Text(title)
-                    .font(Aero.specFont(16, .semibold, relativeTo: .headline))
+                    .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                     .multilineTextAlignment(.center)
                 Spacer().frame(height: 7)
                 Text(message)
-                    .font(Aero.specFont(12.5, .regular, relativeTo: .footnote))
+                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
                     .lineSpacing(3)
                     .foregroundStyle(Aero.textSecondary)
                     .multilineTextAlignment(.center)
@@ -124,13 +121,10 @@ struct GsDialog: View {
                     onDismiss()
                 } label: {
                     Text(confirmLabel)
-                        .font(Aero.specFont(13.5, .semibold, relativeTo: .callout))
-                        .foregroundStyle(destructive ? Aero.onError : Aero.onAccent)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .font(.custom(Aero.productName(.semibold), size: 13.5, relativeTo: .callout))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48)
                         .background(
                             Capsule().fill(
                                 LinearGradient(
@@ -149,7 +143,7 @@ struct GsDialog: View {
                 if let dismissLabel {
                     Button(action: onDismiss) {
                         Text(dismissLabel)
-                            .font(Aero.specFont(12.5, .regular, relativeTo: .footnote))
+                            .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
                             .foregroundStyle(Aero.textSecondary)
                             .padding(.horizontal, 18)
                             .padding(.vertical, 11)
@@ -158,7 +152,7 @@ struct GsDialog: View {
                 }
                 if let footnote {
                     Text(footnote)
-                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 2)
@@ -194,22 +188,22 @@ struct GsChoiceDialog: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title)
-                            .font(Aero.specFont(14, .semibold, relativeTo: .subheadline))
+                            .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .subheadline))
                             .foregroundStyle(Aero.text)
                         if let subtitle {
                             Text(subtitle)
-                                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                                 .foregroundStyle(Aero.textTertiary)
                         }
                     }
                     Spacer()
                     Button(action: onDismiss) {
-                        NexlyGlyph(name: "x", size: 19, color: Aero.text)
-                            .frame(width: 44, height: 44)
-                            .gsCapsuleGlass(.compactControl)
-                            .contentShape(Circle())
+                        NexlyGlyph(name: "x", size: 13, color: Aero.textTertiary)
+                            .frame(width: 30, height: 30)
+                            .gsGlass(.floatingControl, corner: 15)
+                            .padding(7)
                     }
-                    .buttonStyle(KineticPressStyle())
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Close")
                 }
                 .padding(.bottom, 10)
@@ -224,22 +218,24 @@ struct GsChoiceDialog: View {
                                     if let glyph = option.glyph {
                                         GsWellTile(glyph: glyph, tone: option.tone, size: 30)
                                     } else {
-                                        Image(systemName: option.selected ? "checkmark" : "circle")
-                                            .font(.system(size: 18, weight: .medium))
-                                            .foregroundStyle(option.selected ? Aero.accentStrong : Aero.textSecondary)
-                                            .frame(width: 30, height: 30)
-                                            .gsCapsuleGlass(.cardLight)
-                                            .accessibilityHidden(true)
+                                        ZStack {
+                                            RoundedRectangle(cornerRadius: 10)
+                                                .fill(Aero.accent.opacity(0.10))
+                                            NexlyGlyph(name: "check", size: 13, color: Aero.accentStrong)
+                                        }
+                                        .frame(width: 30, height: 30)
                                     }
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(option.label)
-                                            .font(Aero.specFont(12, option.selected ? .semibold : .medium, relativeTo: .footnote))
+                                            .font(.custom(
+                                                Aero.productName(option.selected ? .semibold : .medium),
+                                                size: 12, relativeTo: .footnote))
                                             .foregroundStyle(Aero.text)
                                         if let detail = option.detail {
                                             Text(detail)
-                                                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                                                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                                                 .foregroundStyle(Aero.textTertiary)
-                                                .fixedSize(horizontal: false, vertical: true)
+                                                .lineLimit(2)
                                         }
                                     }
                                     Spacer(minLength: 6)
@@ -249,14 +245,12 @@ struct GsChoiceDialog: View {
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 9)
-                                .frame(minHeight: 52)
                                 .background(
                                     RoundedRectangle(cornerRadius: 14)
                                         .fill(option.selected ? Aero.accent.opacity(0.10) : .clear)
                                 )
-                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(KineticPressStyle())
+                            .buttonStyle(.plain)
                             .accessibilityAddTraits(option.selected ? .isSelected : [])
                         }
                     }
@@ -317,25 +311,24 @@ struct GsPromptDialog: View {
         GsDialogFrame(onDismiss: onDismiss) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(Aero.specFont(14, .semibold, relativeTo: .subheadline))
+                    .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                 if let message {
                     Text(message)
-                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .padding(.top, 3)
                 }
                 Spacer().frame(height: 12)
 
                 TextField(placeholder.isEmpty ? fieldLabel : placeholder, text: $draft)
-                    .font(Aero.specFont(13, .regular, relativeTo: .body))
+                    .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
                     .foregroundStyle(Aero.text)
                     .focused($focused)
                     .submitLabel(.done)
                     .onSubmit(submit)
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .frame(minHeight: 46)
+                    .frame(height: 46)
                     .background(
                         RoundedRectangle(cornerRadius: 16)
                             .fill(Aero.inputSurface)
@@ -345,51 +338,38 @@ struct GsPromptDialog: View {
 
                 Spacer().frame(height: 14)
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        cancelButton.fixedSize(horizontal: true, vertical: false)
-                        confirmButton.fixedSize(horizontal: true, vertical: false)
+                HStack(spacing: 8) {
+                    Button(action: onDismiss) {
+                        Text("Cancel")
+                            .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
+                            .foregroundStyle(Aero.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
                     }
-                    VStack(spacing: 8) {
-                        confirmButton
-                        cancelButton
+                    .buttonStyle(.plain)
+
+                    Button(action: submit) {
+                        Text(confirmLabel)
+                            .font(.custom(Aero.productName(.semibold), size: 12.5, relativeTo: .footnote))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                            .background(
+                                Capsule().fill(
+                                    LinearGradient(
+                                        colors: [Aero.accentStrong, Aero.accent],
+                                        startPoint: .top, endPoint: .bottom))
+                            )
+                            .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.28),
+                                preserveBorder: draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
+                    .buttonStyle(KineticPressStyle())
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
                 }
-                .frame(maxWidth: .infinity)
             }
             .padding(18)
         }
         .onAppear { focused = true }
-    }
-
-    private var cancelButton: some View {
-        Button(action: onDismiss) {
-            Text("Cancel")
-                .font(Aero.specFont(13, .regular, relativeTo: .body))
-                .foregroundStyle(Aero.text)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .gsCapsuleGlass(.compactControl)
-        }
-        .buttonStyle(KineticPressStyle())
-    }
-
-    private var confirmButton: some View {
-        let valid = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return Button(action: submit) {
-            Text(confirmLabel)
-                .font(Aero.specFont(13, .semibold, relativeTo: .body))
-                .foregroundStyle(Aero.onAccent)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Capsule().fill(Aero.accent))
-        }
-        .buttonStyle(KineticPressStyle())
-        .disabled(!valid)
-        .opacity(valid ? 1 : 0.5)
     }
 }

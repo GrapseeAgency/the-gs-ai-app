@@ -5,10 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
-import com.grapsee.gsai.ui.theme.kineticPress
 import com.grapsee.gsai.data.SettingsStore
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
@@ -22,8 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -38,14 +32,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -96,40 +88,6 @@ enum class GsWellTone(val wash: Color, val ink: Color) {
     Mint(Color(0xFFDDF3E6), Color(0xFF177A50)),
 }
 
-/** Passive icon wells share a tonal, translucent finish. In dark mode the
- * old opaque pastel fill made each small icon look like a white sticker. */
-@Composable
-internal fun gsTonalWellInk(tone: GsWellTone): Color = when {
-    SettingsStore.highContrast -> GsTheme.colors.textPrimary
-    LocalGsIsDark.current -> tone.wash
-    else -> tone.ink
-}
-
-@Composable
-internal fun Modifier.gsTonalWell(tone: GsWellTone, shape: Shape): Modifier {
-    val dark = LocalGsIsDark.current
-    val highContrast = SettingsStore.highContrast
-    val colors = GsTheme.colors
-    val top = when {
-        highContrast -> colors.raisedSurface
-        dark -> tone.ink.copy(alpha = 0.30f)
-        else -> Color.White.copy(alpha = 0.70f)
-    }
-    val bottom = when {
-        highContrast -> colors.raisedSurface
-        dark -> tone.wash.copy(alpha = 0.12f)
-        else -> tone.wash.copy(alpha = 0.88f)
-    }
-    val rim = if (highContrast) colors.textPrimary else Color.White
-    return then(if (highContrast) Modifier else Modifier.shadow(2.dp, shape,
-        ambientColor = tone.ink.copy(alpha = 0.08f), spotColor = tone.ink.copy(alpha = 0.12f)))
-        .background(Brush.verticalGradient(listOf(top, bottom)), shape)
-        .border(1.dp, Brush.verticalGradient(listOf(
-            rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.36f else 0.95f),
-            rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.12f else 0.45f),
-        )), shape)
-}
-
 /** Section title with the mock's right-aligned whisper caption, and an
  *  optional real link ("View all") after it. The null path emits exactly the
  *  layout every existing screen already uses.
@@ -149,51 +107,60 @@ fun RefGroupHeader(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = GsTheme.colors
-    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp)) {
-        val compact = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.2f
-        val headingContent: @Composable () -> Unit = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (leadingIcon != null) {
-                    Icon(leadingIcon, contentDescription = null, tint = colors.accentStrong,
-                        modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 0.dp, end = 0.dp, top = 18.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                leadingIcon,
+                contentDescription = null,
+                tint = colors.accentStrong,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = title,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = GsFonts.Product,
+            color = colors.textPrimary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.weight(1f))
+        if (caption != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = if (onCaptionClick != null) {
+                    Modifier.clickable(role = Role.Button, onClickLabel = caption, onClick = onCaptionClick)
+                } else {
+                    Modifier
+                },
+            ) {
+                Text(
+                    text = caption,
+                    fontSize = 10.5.sp,
+                    fontFamily = GsFonts.Product,
+                    color = colors.textTertiary,
+                    maxLines = 1,
+                )
+                if (onCaptionClick != null) {
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        com.grapsee.gsai.ui.icons.GsIcons.ArrowRight,
+                        contentDescription = null,
+                        tint = colors.textTertiary,
+                        modifier = Modifier.size(12.dp),
+                    )
                 }
-                Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    fontFamily = GsFonts.Product, color = colors.textPrimary,
-                    modifier = Modifier.semantics { heading() })
             }
         }
-        val detail: @Composable () -> Unit = {
-            if (caption != null) {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    modifier = if (onCaptionClick != null) Modifier.heightIn(min = 48.dp)
-                        .kineticPress().gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClickLabel = caption, onClick = onCaptionClick)
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                    else Modifier) {
-                    Text(caption, fontSize = 12.sp, fontFamily = GsFonts.Product,
-                        color = colors.textSecondary, modifier = Modifier.weight(1f, fill = false))
-                    if (onCaptionClick != null) {
-                        Spacer(Modifier.width(4.dp))
-                        Icon(com.grapsee.gsai.ui.icons.GsIcons.ArrowRight, contentDescription = null,
-                            tint = colors.textSecondary, modifier = Modifier.size(17.dp))
-                    }
-                }
-            }
-        }
-        if (compact) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                headingContent()
-                detail()
-                trailing?.invoke()
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) { headingContent() }
-                if (caption != null) Box(Modifier.weight(1f, fill = false)) { detail() }
-                trailing?.invoke()
-            }
+        if (trailing != null) {
+            Spacer(Modifier.width(10.dp))
+            trailing()
         }
     }
 }
@@ -213,14 +180,29 @@ fun RefWellTile(
     Box(
         modifier = modifier
             .size(size)
-            .gsTonalWell(tone, CircleShape),
+            .shadow(
+                elevation = 5.dp,
+                shape = CircleShape,
+                ambientColor = tone.ink.copy(alpha = 0.12f),
+                spotColor = tone.ink.copy(alpha = 0.20f),
+            )
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.55f),
+                        tone.wash,
+                    )
+                ),
+                CircleShape,
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             contentDescription = null,
-            tint = gsTonalWellInk(tone),
-            modifier = Modifier.size(size * 0.58f),
+            tint = tone.ink,
+            modifier = Modifier.size(size * 0.46f),
         )
     }
 }
@@ -258,10 +240,10 @@ fun RefNavRow(
     val colors = GsTheme.colors
     val base = Modifier
         .fillMaxWidth()
-        .heightIn(min = 52.dp)
+        .heightIn(min = 42.5.dp)
         .then(
             if (onClick != null) {
-                Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
+                Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
             } else {
                 Modifier
             }
@@ -272,40 +254,43 @@ fun RefNavRow(
         // 3.9 while the type was 15/12.5 — the number moves with the type, and
         // both were measured off the render, not guessed.
         .padding(horizontal = 12.dp, vertical = 9.7.dp)
-    RefMeasuredTrailingRow(
+    Row(
         modifier = modifier.then(base),
-        leading = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (leading != null) {
-                    leading()
-                    Spacer(Modifier.width(11.dp))
-                } else {
-                    Spacer(Modifier.width(2.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = GsFonts.Product,
-                        color = if (danger) colors.error else colors.textPrimary,
-                    )
-                    if (subtitle != null) {
-                        Spacer(Modifier.height(1.dp))
-                        Text(
-                            subtitle,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                            fontFamily = GsFonts.Product,
-                            color = colors.textSecondary,
-                        )
-                    }
-                }
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(11.dp))
+        } else {
+            Spacer(Modifier.width(2.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                fontSize = 11.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = GsFonts.Product,
+                color = if (danger) colors.error else colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    subtitle,
+                    fontSize = 10.5.sp,
+                    lineHeight = 10.sp,
+                    fontFamily = GsFonts.Product,
+                    color = colors.textTertiary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-        },
-        trailing = trailing,
-    )
+        }
+        Spacer(Modifier.width(8.dp))
+        trailing()
+    }
 }
 
 /** A right-aligned value on a static row (e.g. "Not set", "Balanced"). */
@@ -316,6 +301,7 @@ fun RefRowValue(text: String) {
         fontSize = 10.5.sp,
         fontFamily = GsFonts.Product,
         color = GsTheme.colors.textTertiary,
+        maxLines = 1,
     )
 }
 
@@ -325,8 +311,8 @@ fun DefaultChevron() {
     Icon(
         com.grapsee.gsai.ui.icons.GsIcons.ChevronRight,
         contentDescription = null,
-        tint = colors.textSecondary,
-        modifier = Modifier.size(19.dp),
+        tint = colors.textTertiary,
+        modifier = Modifier.size(16.dp),
     )
 }
 
@@ -345,7 +331,7 @@ fun RefRowDivider(startIndent: Dp = 50.dp) {
             .fillMaxWidth()
             .padding(start = startIndent, end = 12.dp)
             .height(1.dp)
-            .background(GsTheme.colors.divider.copy(alpha = if (SettingsStore.highContrast) 1f else 0.45f)),
+            .background(GsTheme.colors.divider.copy(alpha = 0.25f)),
     )
 }
 
@@ -362,18 +348,39 @@ fun RefInlinePill(
 ) {
     val colors = GsTheme.colors
     Row(
-        modifier = modifier.heightIn(min = 44.dp)
-            .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
+        modifier = modifier
+            .shadow(
+                elevation = 8.dp,
+                shape = RoundedCornerShape(16.dp),
+                ambientColor = Color(0x2EEDBEA4),
+                spotColor = Color(0x59EB9E72),
+            )
+            .background(
+                Brush.horizontalGradient(listOf(colors.accentSoft, colors.accentStrong)),
+                RoundedCornerShape(16.dp),
+            )
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.85f),
+                    1f to Color.White.copy(alpha = 0.30f),
+                ),
+                RoundedCornerShape(16.dp),
+            )
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            fontFamily = GsFonts.Product, color = colors.textPrimary)
+        Text(
+            label,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = GsFonts.Product,
+            color = Color.White,
+        )
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = colors.accentStrong, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(6.dp))
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
         }
     }
 }
@@ -393,30 +400,45 @@ data class RefStripTile(
 @Composable
 fun RefTileStrip(tiles: List<RefStripTile>, modifier: Modifier = Modifier) {
     val colors = GsTheme.colors
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val columns = ((maxWidth + 8.dp) / (76.dp * scale + 8.dp)).toInt().coerceIn(1, 4)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            tiles.chunked(columns).forEach { group ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    group.forEach { tile ->
-                        Column(
-                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            RefWellTile(icon = tile.icon, tone = tile.tone, size = 36.dp)
-                            Text(tile.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                fontFamily = GsFonts.Product, color = colors.textPrimary,
-                                textAlign = TextAlign.Center)
-                            Text(tile.caption, fontSize = 11.sp, lineHeight = 15.sp,
-                                fontFamily = GsFonts.Product, color = colors.textSecondary,
-                                textAlign = TextAlign.Center)
-                        }
-                    }
-                    repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
-                }
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        tiles.forEachIndexed { index, tile ->
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 2.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Top,
+            ) {
+                RefWellTile(icon = tile.icon, tone = tile.tone, size = 34.dp)
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    tile.title,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = GsFonts.Product,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    tile.caption,
+                    fontSize = 10.5.sp,
+                    lineHeight = 12.sp,
+                    fontFamily = GsFonts.Product,
+                    color = colors.textTertiary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (index < tiles.lastIndex) {
+                Box(
+                    Modifier
+                        .width(1.dp)
+                        .height(64.dp)
+                        .padding(vertical = 14.dp)
+                        .background(colors.divider),
+                )
             }
         }
     }
@@ -435,12 +457,14 @@ fun RefInfoCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.glassSurface.copy(alpha = if (LocalGsIsDark.current) 0.50f else 0.55f))
+            .argentComponentBorder(RoundedCornerShape(20.dp), colors.glassBorder)
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = colors.accentStrong, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = colors.accentStrong, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(10.dp))
         }
         // Weighted only when a trailing slot competes for the row; otherwise
@@ -498,10 +522,7 @@ fun RefSettingsPage(
     val colors = GsTheme.colors
     val isDark = LocalGsIsDark.current
     Box(Modifier.fillMaxSize()) {
-        if (SettingsStore.highContrast || SettingsStore.backgroundStyle == "Solid" ||
-            (cleanBackdrop && isDark)) {
-            Box(Modifier.matchParentSize().background(colors.appBackground))
-        } else if (cleanBackdrop) {
+        if (cleanBackdrop && !isDark) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -511,7 +532,7 @@ fun RefSettingsPage(
                         )
                     )
             )
-        } else if (!isDark && SettingsStore.backgroundStyle == "Blurred") {
+        } else if (!isDark && SettingsStore.backgroundStyle != "Solid") {
             androidx.compose.foundation.Image(
                 painter = androidx.compose.ui.res.painterResource(com.grapsee.gsai.R.drawable.gs_home_backdrop),
                 contentDescription = null,
@@ -548,31 +569,23 @@ fun RefSettingsPage(
                         )
                     }
             )
-        } else {
-            // Match the global canvas in dark mode, and honor the user's
-            // Solid/Gradient appearance selection instead of a photo overlay.
-            ReferenceBackdrop(Modifier.matchParentSize(), showBlossom = false)
         }
-        BoxWithConstraints(
-            Modifier.align(Alignment.TopCenter).safeDrawingPadding()
-                .widthIn(max = 720.dp).fillMaxSize(),
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
         ) {
-            val fontScale = LocalDensity.current.fontScale
-            val short = maxHeight < 440.dp || (maxHeight < 620.dp && fontScale > 1.25f)
-            val inset = if (maxWidth < 300.dp) 12.dp else 22.dp
-            val stackTrailing = headerTrailing != null && maxWidth < 320.dp * fontScale.coerceAtLeast(1f)
-            val header: @Composable () -> Unit = {
-            Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = inset, end = inset, top = 6.dp, bottom = 10.dp),
+                    .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     Modifier
-                        .size(44.dp)
-                        .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                        .size(36.dp)
+                        .gsGlass(GsGlassRole.FloatingControl, CircleShape)
                         .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -580,7 +593,7 @@ fun RefSettingsPage(
                         com.grapsee.gsai.ui.icons.GsIcons.ChevronLeft,
                         contentDescription = null,
                         tint = colors.textPrimary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
                 Spacer(Modifier.width(14.dp))
@@ -591,6 +604,8 @@ fun RefSettingsPage(
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = GsFonts.Product,
                         color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() },
                     )
                     if (!subtitle.isNullOrBlank()) {
@@ -599,23 +614,16 @@ fun RefSettingsPage(
                             fontSize = 11.sp,
                             lineHeight = 13.5.sp,
                             fontFamily = GsFonts.Product,
-                            color = colors.textSecondary,
+                            color = colors.textTertiary,
+                            maxLines = 2,
                         )
                     }
                 }
-                if (headerTrailing != null && !stackTrailing) {
+                if (headerTrailing != null) {
                     Spacer(Modifier.width(8.dp))
                     headerTrailing()
                 }
             }
-            if (stackTrailing) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp),
-                    contentAlignment = Alignment.CenterEnd) { headerTrailing?.invoke() }
-            }
-            }
-            }
-            Column(Modifier.fillMaxSize()) {
-            if (!short) header()
             // Android's default font padding adds ~1.5sp above and below
             // every text line, which made a two-line sheet row 62dp against
             // the mock's measured 56. The six sheets' own kit measures its
@@ -629,56 +637,11 @@ fun RefSettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    if (short) header()
-                    Column(Modifier.fillMaxWidth().padding(horizontal = inset).padding(bottom = 26.dp), content = content)
-                }
-            }
-            }
-        }
-    }
-}
-
-
-/** Two-slot native row. Measure the trailing control first and keep it inline
- * whenever the remaining label region is usable. Stack only when necessary.
- * The same composed controls survive rotation and window resizing. */
-@Composable
-internal fun RefMeasuredTrailingRow(
-    modifier: Modifier = Modifier,
-    leading: @Composable () -> Unit,
-    trailing: @Composable () -> Unit,
-) {
-    Layout(
-        modifier = modifier,
-        content = {
-            Box { leading() }
-            Box { trailing() }
-        }
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val tail = measurables[1].measure(loose)
-        val gap = if (tail.width == 0 && tail.height == 0) 0 else 8.dp.roundToPx()
-        val minimumLabelWidth = (148.dp * fontScale.coerceAtLeast(1f)).roundToPx()
-        val stacked = constraints.hasBoundedWidth &&
-            constraints.maxWidth - tail.width - gap < minimumLabelWidth
-        val headLimit = if (constraints.hasBoundedWidth && !stacked)
-            (constraints.maxWidth - tail.width - gap).coerceAtLeast(0)
-        else constraints.maxWidth
-        val head = measurables[0].measure(loose.copy(maxWidth = headLimit))
-        val width = (if (stacked) maxOf(head.width, tail.width)
-            else head.width + gap + tail.width).coerceIn(constraints.minWidth, constraints.maxWidth)
-        val height = (if (stacked) head.height + gap + tail.height
-            else maxOf(head.height, tail.height)).coerceIn(constraints.minHeight, constraints.maxHeight)
-        layout(width, height) {
-            if (stacked) {
-                head.placeRelative(0, 0)
-                tail.placeRelative((width - tail.width).coerceAtLeast(0), head.height + gap)
-            } else {
-                head.placeRelative(0, ((height - head.height) / 2).coerceAtLeast(0))
-                tail.placeRelative((width - tail.width).coerceAtLeast(0),
-                    ((height - tail.height) / 2).coerceAtLeast(0))
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 22.dp)
+                        .padding(bottom = 26.dp),
+                    content = content,
+                )
             }
         }
     }

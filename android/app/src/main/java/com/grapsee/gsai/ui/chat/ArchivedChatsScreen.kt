@@ -3,7 +3,6 @@ package com.grapsee.gsai.ui.chat
 import com.grapsee.gsai.ui.components.gsGlass
 
 import com.grapsee.gsai.ui.components.GsGlassRole
-import com.grapsee.gsai.ui.components.GsIconButton
 
 import androidx.compose.foundation.shape.CircleShape
 
@@ -45,7 +44,6 @@ import com.grapsee.gsai.ui.components.RefDivider
 import com.grapsee.gsai.ui.components.RefEmptyState
 import com.grapsee.gsai.ui.components.RefIconTile
 import com.grapsee.gsai.ui.components.RefPage
-import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
 import com.grapsee.gsai.ui.components.gsConversationTitle
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsTheme
@@ -151,7 +149,7 @@ private fun ArchivedRow(
     onRestore: () -> Unit,
     onMore: () -> Unit,
 ) {
-    RefMeasuredTrailingRow(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
@@ -163,16 +161,16 @@ private fun ArchivedRow(
                 onClick = onOpen
             )
             .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-        leading = {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         RefIconTile(GsIcons.Archive, tint = GsTheme.colors.textSecondary)
         Column(Modifier.weight(1f)) {
             Text(
                 gsConversationTitle(entity.title),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = GsTheme.colors.textPrimary,
-                maxLines = 3,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -181,16 +179,25 @@ private fun ArchivedRow(
                 color = GsTheme.colors.textSecondary
             )
         }
+        IconButton(onClick = onRestore, modifier = Modifier.size(36.dp)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)) {
+            Icon(
+                GsIcons.ArchiveRestore,
+                contentDescription = "Unarchive",
+                tint = GsTheme.colors.accentStrong,
+                modifier = Modifier.size(18.dp)
+            )
         }
-        },
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GsIconButton(GsIcons.ArchiveRestore, "Unarchive", onRestore,
-                    iconTint = GsTheme.colors.accentStrong)
-                GsIconButton(GsIcons.EllipsisVertical, "More actions", onMore)
-            }
+        IconButton(onClick = onMore, modifier = Modifier.size(36.dp)
+            .gsGlass(GsGlassRole.FloatingControl, CircleShape)) {
+            Icon(
+                GsIcons.EllipsisVertical,
+                contentDescription = "More actions",
+                tint = GsTheme.colors.textTertiary,
+                modifier = Modifier.size(18.dp)
+            )
         }
-    )
+    }
 }
 
 /** Shared relative-time formatter for chat rows (kept tiny, no external deps). */

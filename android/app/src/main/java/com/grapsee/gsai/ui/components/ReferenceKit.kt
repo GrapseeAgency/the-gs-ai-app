@@ -8,9 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -29,12 +25,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -92,7 +82,7 @@ import com.grapsee.gsai.ui.theme.kineticPress
  * everywhere, and that a screen is not allowed to re-decide:
  *
  *   1. A page is a 20dp title + 12sp supporting line on the bloom, with one
- *      glass back control. No app bar or box around the title.
+ *      bare back chevron. No app bar, no elevation, no box around the title.
  *   2. Content sits in 22dp cream-glass cards with a 1dp warm hairline. A
  *      card is a group of related rows, never a single row.
  *   3. A row is 62dp: a 40dp pale icon tile, a 14sp title over an 11.5sp
@@ -127,53 +117,56 @@ fun RefPage(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = GsTheme.colors
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        val compact = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.25f
-        val scrollHeader = maxHeight < 440.dp || (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.5f)
-        val back: @Composable () -> Unit = {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             when {
                 leading != null -> leading()
                 onBack != null -> RefIconButton(GsIcons.ChevronLeft, "Back", onBack)
+                else -> Spacer(Modifier.width(8.dp))
             }
-        }
-        val headingContent: @Composable () -> Unit = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = if (leading != null || onBack != null) 4.dp else 6.dp)
+            ) {
                 Text(
                     text = title,
                     style = if (largeTitle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
                     color = ink ?: colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Text(text = subtitle, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary,
+                        maxLines = 2
+                    )
                 }
             }
+            actions()
         }
-        val header: @Composable () -> Unit = {
-            Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    back()
-                    Box(Modifier.weight(1f)) { headingContent() }
-                    if (!compact) actions()
-                }
-                if (compact) {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp), content = actions)
-                }
-            }
-        }
-        Column(Modifier.widthIn(max = 720.dp).fillMaxSize()
-            .then(if (scrollHeader) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
-            header()
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .then(if (scrollHeader) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState()))
-                    .padding(horizontal = if (compact) 10.dp else 16.dp)
-                    .padding(bottom = 28.dp),
-                content = content
-            )
-        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            content = content
+        )
     }
 }
 
@@ -186,9 +179,8 @@ fun RefIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .kineticPress()
-            .gsGlass(GsGlassRole.CompactControl, CircleShape)
+            .size(40.dp)
+            .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -345,14 +337,16 @@ fun RefRow(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = colors.textPrimary,
-                softWrap = true
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
-                    softWrap = true
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -389,27 +383,24 @@ fun RefChip(
 ) {
     val colors = GsTheme.colors
     val lit = selected && softSelected
-    val shape = RoundedCornerShape(999.dp)
     Row(
         modifier = modifier
-            .heightIn(min = 44.dp)
-            .kineticPress()
-            .then(
-                if (selected && !softSelected) Modifier.background(colors.accent, shape)
-                else Modifier.gsGlass(GsGlassRole.CompactControl, shape, metalEdge = !lit)
-                    .then(if (lit) Modifier.background(colors.accentSoft, shape)
-                        .border(1.dp, colors.accentStrong.copy(alpha = 0.55f), shape)
-                        else Modifier)
+            .clip(RoundedCornerShape(999.dp))
+            .background(
+                when {
+                    lit -> colors.accentSoft
+                    selected -> colors.accent
+                    else -> colors.glassSurface.copy(alpha = 0.62f)
+                }
             )
-            .clip(shape)
+            .then(if (lit || selected) Modifier.border(1.dp, if (lit) colors.accent.copy(alpha = 0.35f) else colors.accent, RoundedCornerShape(999.dp)) else Modifier.argentComponentBorder(RoundedCornerShape(999.dp), colors.glassBorder))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                role = Role.Button,
+                role = Role.Checkbox,
                 onClickLabel = text,
                 onClick = onClick
             )
-            .semantics { this.selected = selected }
             .padding(horizontal = if (compact) 9.dp else 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -426,7 +417,7 @@ fun RefChip(
             text = text,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
             color = when {
-                lit -> colors.accentStrong
+                lit -> colors.accent
                 selected -> colors.onAccent
                 else -> colors.textPrimary
             },
@@ -436,8 +427,8 @@ fun RefChip(
             Icon(
                 GsIcons.ChevronDown,
                 contentDescription = null,
-                tint = if (selected) colors.accentStrong else colors.textPrimary,
-                modifier = Modifier.size(14.dp)
+                tint = if (selected) colors.accent else colors.textTertiary,
+                modifier = Modifier.size(12.dp)
             )
         }
     }
@@ -462,9 +453,16 @@ fun RefChoiceRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 62.dp)
-            .kineticPress()
-            .then(if (selected) Modifier.gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(12.dp)) else Modifier)
-            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .background(
+                if (selected) colors.accentSoft.copy(alpha = 0.6f) else Color.Transparent
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Checkbox,
+                onClickLabel = title,
+                onClick = onClick
+            )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -481,14 +479,15 @@ fun RefChoiceRow(
                     subtitle,
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
+                    maxLines = 2
                 )
             }
         }
         Box(
             modifier = Modifier
-                .size(26.dp)
-                .then(if (selected) Modifier.background(colors.accent, CircleShape)
-                    else Modifier.gsGlass(GsGlassRole.InlineLabel, CircleShape))
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(if (selected) colors.accent else Color.Transparent)
                 .border(1.5.dp, if (selected) colors.accent else colors.borderStrong, CircleShape),
             contentAlignment = Alignment.Center
         ) {
@@ -497,7 +496,7 @@ fun RefChoiceRow(
                     GsIcons.Check,
                     contentDescription = null,
                     tint = colors.onAccent,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(13.dp)
                 )
             }
         }
@@ -548,18 +547,14 @@ fun RefEmptyState(
 
 @Composable
 fun RefValueRow(title: String, value: String, icon: ImageVector? = null) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val trailingWidth = maxWidth * 0.45f
-        if (maxWidth < 320.dp * scale || value.length > 28) {
-            RefRow(title = title, subtitle = value, icon = icon)
-        } else {
-            RefRow(title = title, icon = icon) {
-                Text(text = value, style = MaterialTheme.typography.labelMedium,
-                    color = GsTheme.colors.textSecondary,
-                    modifier = Modifier.widthIn(max = trailingWidth))
-            }
-        }
+    RefRow(title = title, icon = icon) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            color = GsTheme.colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -617,7 +612,6 @@ fun RefToggleRow(
 // ---------------------------------------------------------------------------
 
 /** Reference segmented control: a glass track with one lifted white pill. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RefSegmented(
     options: List<String>,
@@ -626,28 +620,52 @@ fun RefSegmented(
     modifier: Modifier = Modifier,
 ) {
     val colors = GsTheme.colors
-    val shape = RoundedCornerShape(14.dp)
-    FlowRow(
-        modifier = modifier.fillMaxWidth()
-            .gsGlass(GsGlassRole.Sunken, shape).padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(999.dp))
+            .background(colors.accentSoft)
+            .argentComponentBorder(RoundedCornerShape(999.dp), colors.glassBorder)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        options.distinct().forEach { option ->
+        options.forEach { option ->
             val active = option == selected
+            val bg by animateColorAsState(
+                targetValue = if (active) colors.elevatedSurface else Color.Transparent,
+                label = "seg-bg"
+            )
+            val fg by animateColorAsState(
+                targetValue = if (active) colors.accentStrong else colors.textSecondary,
+                label = "seg-fg"
+            )
             Box(
-                modifier = Modifier.widthIn(min = 76.dp)
-                    .heightIn(min = 44.dp)
-                    .kineticPress()
-                    .then(if (active) Modifier.gsGlass(GsGlassRole.CompactControl, shape)
-                        .border(1.dp, colors.accentStrong, shape) else Modifier)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) })
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(bg)
+                    .then(
+                        if (active) Modifier.border(1.dp, colors.accent.copy(alpha = 0.26f), RoundedCornerShape(999.dp))
+                        else Modifier
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Tab,
+                        onClickLabel = option,
+                        onClick = { onSelect(option) }
+                    )
+                    .padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Text(option, style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium),
-                    color = colors.textPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(
+                    text = option,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                    ),
+                    color = fg,
+                    maxLines = 1
+                )
             }
         }
     }
@@ -667,12 +685,11 @@ fun RefPrimaryButton(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .height(52.dp)
             .then(
                 if (enabled) Modifier.shadow(14.dp, shape, ambientColor = colors.accent.copy(alpha = 0.35f), spotColor = colors.accent.copy(alpha = 0.30f))
                 else Modifier
             )
-            .kineticPress()
             .clip(shape)
             .background(
                 if (enabled) Brush.horizontalGradient(listOf(colors.accentStrong, colors.accent))
@@ -685,20 +702,18 @@ fun RefPrimaryButton(
                 role = Role.Button,
                 onClickLabel = label,
                 onClick = onClick
-            )
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = if (enabled) colors.onAccent else colors.textSecondary, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) colors.onAccent else colors.textSecondary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            color = if (enabled) colors.onAccent else colors.textTertiary
         )
     }
 }
@@ -709,7 +724,7 @@ fun RefQuietButton(label: String, onClick: () -> Unit, modifier: Modifier = Modi
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .height(50.dp)
             .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -720,8 +735,7 @@ fun RefQuietButton(label: String, onClick: () -> Unit, modifier: Modifier = Modi
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
     }
 }
 
@@ -823,7 +837,6 @@ fun RefChoiceTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    expandedCopy: Boolean = false,
 ) {
     val colors = GsTheme.colors
     val shape = RoundedCornerShape(18.dp)
@@ -875,14 +888,14 @@ fun RefChoiceTile(
             title,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             color = colors.textPrimary,
-            maxLines = if (expandedCopy) Int.MAX_VALUE else 1,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             subtitle,
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary,
-            maxLines = if (expandedCopy) Int.MAX_VALUE else 3,
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -929,7 +942,6 @@ fun RefAvatar(
 }
 
 /** Accent swatch row used by Appearance and Theme customisation. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RefAccentRow(
     selectedId: String,
@@ -937,24 +949,34 @@ fun RefAccentRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = GsTheme.colors
-    FlowRow(modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         GsAccents.all.forEach { family: GsAccentFamily ->
             val selected = family.id == selectedId
             Box(
-                Modifier.size(48.dp).kineticPress()
-                    .gsGlass(GsGlassRole.CompactControl, CircleShape)
-                    .then(if (selected) Modifier.border(2.dp, colors.textPrimary, CircleShape) else Modifier)
-                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(family.id) })
-                    .semantics { contentDescription = family.label },
-                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(family.base)
+                    .border(
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) colors.textPrimary else Color.White.copy(alpha = 0.7f),
+                        shape = CircleShape
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.RadioButton,
+                        onClickLabel = family.label,
+                        onClick = { onSelect(family.id) }
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.size(30.dp).background(family.base, CircleShape)
-                    .border(1.dp, colors.borderStrong, CircleShape), contentAlignment = Alignment.Center) {
-                    if (selected) Icon(GsIcons.Check, contentDescription = null,
-                        tint = if (family.base.luminance() > 0.45f) Color.Black else Color.White,
-                        modifier = Modifier.size(19.dp))
+                if (selected) {
+                    Icon(GsIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                 }
             }
         }
@@ -1086,8 +1108,6 @@ fun RefTextField(
     focusRequester: FocusRequester? = null,
     /** A handle on the EDITABLE node; the outer column takes [modifier]. */
     fieldTestTag: String? = null,
-    /** Clear action is explicitly opt-in; never replace password visibility. */
-    clearable: Boolean = false,
 ) {
     val colors = GsTheme.colors
     var revealed by remember { mutableStateOf(false) }
@@ -1109,10 +1129,7 @@ fun RefTextField(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .onFocusChanged {
-                    focused = it.isFocused
-                    if (!focused) revealed = false
-                }
+                .onFocusChanged { focused = it.isFocused }
                 .argentComponentRim(shape, enabled = useMetal, fallback = border)
                 .then(
                     if (focusRequester != null) Modifier.focusRequester(focusRequester)
@@ -1148,31 +1165,23 @@ fun RefTextField(
             },
             trailingIcon = if (isPassword) {
                 {
-                    GsIconButton(
-                        icon = if (revealed) GsIcons.EyeOff else GsIcons.Eye,
-                        contentDescription = if (revealed) "Hide password" else "Show password",
-                        onClick = { revealed = !revealed },
-                        enabled = enabled,
-                        modifier = Modifier.padding(end = 4.dp),
-                    )
-                }
-            } else if (clearable && value.isNotEmpty()) {
-                {
-                    GsIconButton(GsIcons.X, "Clear text", { onValueChange("") },
-                        enabled = enabled, modifier = Modifier.padding(end = 4.dp))
+                    IconButton(onClick = { revealed = !revealed }) {
+                        Icon(
+                            imageVector = if (revealed) GsIcons.EyeOff else GsIcons.Eye,
+                            contentDescription = if (revealed) "Hide password" else "Show password",
+                            tint = colors.textTertiary,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             } else null,
-            isError = error != null,
-            visualTransformation = if (isPassword && (!revealed || !enabled)) {
+            visualTransformation = if (isPassword && !revealed) {
                 PasswordVisualTransformation()
             } else {
                 VisualTransformation.None
             },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
-            keyboardActions = KeyboardActions(
-                onDone = { onDone?.invoke() },
-                onSearch = { onDone?.invoke() },
-            ),
+            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
@@ -1196,31 +1205,6 @@ fun RefTextField(
                 color = if (error != null) colors.error else colors.textTertiary,
                 modifier = Modifier.padding(start = 4.dp, top = 5.dp)
             )
-        }
-    }
-}
-
-
-/** Reflow tiles using the actual local content width and effective text scale. */
-@Composable
-fun <T> RefAdaptiveTiles(
-    items: List<T>,
-    minimum: Dp,
-    gap: Dp = 8.dp,
-    modifier: Modifier = Modifier,
-    content: @Composable (T, Modifier) -> Unit,
-) {
-    if (items.isEmpty()) return
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val cell = minimum * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val columns = ((maxWidth + gap) / (cell + gap)).toInt().coerceIn(1, items.size)
-        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            items.chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { item -> content(item, Modifier.weight(1f)) }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
         }
     }
 }

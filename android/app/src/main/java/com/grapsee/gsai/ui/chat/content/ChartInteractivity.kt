@@ -7,8 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,7 +79,6 @@ internal fun rememberChartProbe(): ChartProbe = remember { ChartProbe() }
  * inspect") — it disappears once a datum is selected, which is the moment the
  * reader has learned the chart is live.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChartInspectBar(
     probe: ChartProbe,
@@ -103,10 +100,9 @@ internal fun ChartInspectBar(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
                 val label = datum?.label.orEmpty()
@@ -115,6 +111,9 @@ internal fun ChartInspectBar(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(96.dp)
                     )
                 }
                 if (!datum?.series.isNullOrBlank() && datum?.series != label) {
@@ -122,6 +121,9 @@ internal fun ChartInspectBar(
                         text = datum?.series.orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(76.dp)
                     )
                 }
                 Text(
@@ -131,6 +133,7 @@ internal fun ChartInspectBar(
                     },
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.textPrimary,
+                    maxLines = 1
                 )
             }
         }
@@ -143,6 +146,8 @@ internal fun ChartInspectBar(
                 text = hint,
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textTertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

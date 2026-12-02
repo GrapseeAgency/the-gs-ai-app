@@ -88,19 +88,21 @@ struct SavedLibraryView: View {
                         .scaledToFill()
                         .frame(width: 64, height: 64)
                         .clipped()
-                    NexlyGlyph(name: "bookmark", size: 20, color: Aero.accentStrong)
-                        .frame(width: 38, height: 38)
-                        .gsCapsuleGlass(.compactControl)
+                    Circle()
+                        .fill(.white.opacity(0.34))
+                        .frame(width: 36, height: 36)
+                    NexlyGlyph(name: "bookmark", size: 18,
+                               color: Color(red: 0.353, green: 0.314, blue: 0.839))
                 }
                 .frame(width: 64, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(items.count == 1 ? "1 thing kept" : "\(items.count) things kept")
-                        .font(Aero.specFont(16, .semibold, relativeTo: .subheadline))
+                        .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .subheadline))
                         .foregroundStyle(Aero.text)
                     Text(SavedLibraryModel.summaryLine(items))
-                        .font(Aero.specFont(12, .regular, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                 }
@@ -133,21 +135,27 @@ struct SavedLibraryView: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(Aero.specFont(12, selected ? .semibold : .medium, relativeTo: .caption))
-                    .foregroundStyle(selected ? Aero.onAccent : Aero.text)
+                    .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 12,
+                                  relativeTo: .caption))
+                    .foregroundStyle(selected ? ExplorePalette.peachDeep : Aero.textSecondary)
                 Text("\(count)")
-                    .font(Aero.specFont(11, .regular, relativeTo: .caption2))
-                    .foregroundStyle(selected ? Aero.onAccent : Aero.textSecondary)
+                    .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                    .foregroundStyle(selected ? ExplorePalette.peachDeep : Aero.textTertiary)
             }
             .padding(.horizontal, 11)
-            .frame(minHeight: 44)
-            .background {
-                if selected { Capsule().fill(Aero.accent) }
-                else { Color.clear.gsCapsuleGlass(.compactControl) }
-            }
-            .contentShape(Capsule())
+            .padding(.vertical, 6)
+            .background(
+                Capsule().fill(selected
+                               ? ExplorePalette.peach.opacity(0.18)
+                               : Aero.glassSurface.opacity(0.55))
+            )
+            .overlay(
+                Capsule().strokeBorder(
+                    selected ? ExplorePalette.peach.opacity(0.45) : .white.opacity(0.45),
+                    lineWidth: 1)
+            )
         }
-        .buttonStyle(KineticPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel("\(label), \(count)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -167,7 +175,7 @@ struct SavedLibraryView: View {
             Text(dayLabel == "Today" || dayLabel == "Yesterday"
                  ? ""
                  : SavedLibraryModel.shortDate(item.createdAt))
-                .font(Aero.specFont(11, .regular, relativeTo: .caption2))
+                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
         }
     }
@@ -179,13 +187,13 @@ struct SavedLibraryView: View {
                 GsWellTile(glyph: "bookmark", tone: .peach, size: 46)
                 Spacer().frame(height: 10)
                 Text("Nothing saved yet")
-                    .font(Aero.specFont(16, .semibold, relativeTo: .subheadline))
+                    .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                 Spacer().frame(height: 4)
                 Text("Long-press any answer in a chat and choose Save. Images from the "
                      + "studios and drafts you keep land here too — with the whole text, "
                      + "not a preview.")
-                    .font(Aero.specFont(12, .regular, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                     .lineSpacing(2)
                     .foregroundStyle(Aero.textTertiary)
                     .multilineTextAlignment(.center)

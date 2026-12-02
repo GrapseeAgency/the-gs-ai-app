@@ -2,8 +2,6 @@ package com.grapsee.gsai.ui.auth
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -13,9 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,9 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,9 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -124,10 +113,6 @@ internal val capabilityOptions = listOf(
 )
 
 private fun setupTransition(forward: Boolean): ContentTransform {
-    if (SettingsStore.reduceMotion || SettingsStore.reduceAnimations ||
-        !android.animation.ValueAnimator.areAnimatorsEnabled()) {
-        return EnterTransition.None togetherWith ExitTransition.None
-    }
     val slideSpec = tween<IntOffset>(durationMillis = 220)
     return (
         slideInHorizontally(animationSpec = slideSpec) { full ->
@@ -181,12 +166,11 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         if (stepIndex < SetupStep.entries.lastIndex) stepIndex++ else commitAndFinish()
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-        val short = maxHeight < 440.dp || (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.5f)
-        CompositionLocalProvider(LocalSetupScrollWholePage provides short) {
     Column(
-        modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()
-            .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         // Bare top bar: back, the step's position, and one honest escape.
         Row(
@@ -202,7 +186,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     onClick = { stepIndex-- }
                 )
             } else {
-                Spacer(Modifier.width(44.dp))
+                Spacer(Modifier.width(40.dp))
             }
             Text(
                 text = "STEP ${stepIndex + 1} OF ${SetupStep.entries.size}",
@@ -219,14 +203,13 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 style = MaterialTheme.typography.labelMedium,
                 color = GsTheme.colors.textSecondary,
                 modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .kineticPress()
+                    .clip(RoundedCornerShape(999.dp))
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null,
                         role = Role.Button,
                         onClickLabel = "Skip setup",
-                        onClick = ::commitAndFinish
+                        onClick = onFinished
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
@@ -256,7 +239,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
         AnimatedContent(
             targetState = stepIndex,
-            modifier = if (short) Modifier.fillMaxWidth() else Modifier.weight(1f),
+            modifier = Modifier.weight(1f),
             transitionSpec = { setupTransition(forward = targetState > initialState) },
             label = "setupStep"
         ) { index ->
@@ -309,40 +292,35 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     textAlign = TextAlign.Center
                 )
             }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val label = if (currentStep == SetupStep.Ready) "Enter GS AI" else "Continue"
-                val stacked = maxWidth < 280.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-                if (stacked) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RefPrimaryButton(label = label, onClick = { next() },
-                            enabled = canContinue, modifier = Modifier.fillMaxWidth())
-                        if (stepIndex > 0) RefQuietButton(label = "Back",
-                            onClick = { stepIndex-- }, modifier = Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (stepIndex > 0) RefQuietButton(label = "Back", onClick = { stepIndex-- },
-                            modifier = Modifier.width(104.dp))
-                        RefPrimaryButton(label = label, onClick = { next() },
-                            enabled = canContinue, modifier = Modifier.weight(1f))
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (stepIndex > 0) {
+                    RefQuietButton(
+                        label = "Back",
+                        onClick = { stepIndex-- },
+                        modifier = Modifier.width(104.dp)
+                    )
                 }
+                RefPrimaryButton(
+                    label = if (currentStep == SetupStep.Ready) "Enter GS AI" else "Continue",
+                    onClick = { next() },
+                    enabled = canContinue,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
-        }
-    }
 }
-
-private val LocalSetupScrollWholePage = staticCompositionLocalOf { false }
 
 @Composable
 private fun StepBody(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .then(if (LocalSetupScrollWholePage.current) Modifier else Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
         Spacer(Modifier.height(6.dp))
@@ -648,19 +626,23 @@ private fun ReadyStep(
 
 @Composable
 private fun SummaryLine(label: String, value: String) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        if (maxWidth < 250.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(label, style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textTertiary)
-                Text(value, style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textPrimary)
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(label, style = MaterialTheme.typography.labelMedium,
-                    color = GsTheme.colors.textTertiary, modifier = Modifier.width(78.dp))
-                Text(value, style = MaterialTheme.typography.labelMedium,
-                    color = GsTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-            }
-        }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = GsTheme.colors.textTertiary,
+            modifier = Modifier.width(78.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            color = GsTheme.colors.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
