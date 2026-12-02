@@ -12,6 +12,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -290,12 +297,35 @@ internal fun QuizWidgetView(w: QuizWidget) {
 @Composable
 internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
     val fields = w.fields.take(12).filter { it.label.isNotBlank() }
+        .map { it.copy(type = it.type.lowercase(), options = it.options.filter { option -> option.isNotBlank() }.distinct()) }
     val c = GsTheme.colors
-    val values = remember { mutableStateMapOf<Int, String>() }
-    val checks = remember { mutableStateMapOf<Int, Set<String>>() }
-    val sliders = remember { mutableStateMapOf<Int, Float>() }
-    var error by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf<String?>(null) }
+    val values = remember(fields) { mutableStateMapOf<Int, String>() }
+    val checks = remember(fields) { mutableStateMapOf<Int, Set<String>>() }
+    val sliders = remember(fields) { mutableStateMapOf<Int, Float>() }
+    var error by remember(fields) { mutableStateOf("") }
+    var submitted by remember(fields) { mutableStateOf<String?>(null) }
+
+    fun bounds(f: FormField): ClosedFloatingPointRange<Float> {
+        val lo = minOf(f.min, f.max)
+        val hi = maxOf(f.min, f.max)
+        return if (lo.isFinite() && hi.isFinite()) lo..hi else 0f..100f
+    }
+    fun numericDefault(f: FormField): Float {
+        val range = bounds(f)
+        return (f.value.takeIf { it.isFinite() } ?: range.start).coerceIn(range)
+    }
+    fun valueFor(i: Int, f: FormField): String = when (f.type) {
+        "checkbox" -> (checks[i] ?: emptySet()).sorted().joinToString(", ")
+        "slider" -> formatChartValue(sliders[i] ?: numericDefault(f)) + f.unit
+        "number" -> (values[i] ?: numericDefault(f).toString()) + f.unit
+        "toggle" -> if (values[i] == "on") "Yes" else "No"
+        "segmented" -> values[i] ?: f.options.firstOrNull().orEmpty()
+        "file", "otp" -> ""
+        else -> values[i].orEmpty().trim()
+    }
+    val currentSummary = (if (w.title.isNotBlank()) "${w.title}\n" else "") +
+        fields.mapIndexed { i, f -> "${f.label}: ${valueFor(i, f).ifBlank { "—" }}" }.joinToString("\n")
+    val blocked = fields.any { it.required && it.type in setOf("file", "otp") }
 
     WidgetCardShell(w.title.ifEmpty { "Form" }, "form") {
         Column(Modifier.padding(top = 8.dp)) {
@@ -322,9 +352,10 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                                     Modifier
                                         .fillMaxWidth()
                                         .padding(top = 4.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(c.surface)
-                                        .clickable { expanded = true }
+                                        .heightIn(min = 48.dp)
+                                        .kineticPress()
+                                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(10.dp))
+                                        .clickable(enabled = f.options.isNotEmpty(), role = Role.Button, onClickLabel = "Choose ${f.label}") { expanded = true }
                                         .padding(horizontal = 12.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
@@ -334,7 +365,7 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (values[i] == null) c.textTertiary else c.textPrimary
                                     )
-                                    Text("▾", color = c.textTertiary)
+                                    NexlyGlyph(name = "chevron-down", size = 18.dp, color = c.textPrimary)
                                 }
                                 GsDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                     f.options.take(12).forEach { opt ->
@@ -356,10 +387,12 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                         )
                         f.options.take(8).forEach { opt ->
                             Row(
-                                Modifier.fillMaxWidth().clickable { values[i] = opt }.padding(vertical = 2.dp),
+                                Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                                    .selectable(selected = values[i] == opt, role = Role.RadioButton, onClick = { values[i] = opt })
+                                    .padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(selected = values[i] == opt, onClick = { values[i] = opt })
+                                RadioButton(selected = values[i] == opt, onClick = null)
                                 Text(opt, style = MaterialTheme.typography.bodySmall, color = c.textPrimary)
                             }
                         }
@@ -374,9 +407,10 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                         val current = checks[i] ?: emptySet()
                         f.options.take(8).forEach { opt ->
                             Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    checks[i] = if (opt in current) current - opt else current + opt
-                                }.padding(vertical = 2.dp),
+                                Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                                    .toggleable(value = opt in current, role = Role.Checkbox, onValueChange = { selected ->
+                                        checks[i] = if (selected) current + opt else current - opt
+                                    }).padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(checked = opt in current, onCheckedChange = null)
@@ -392,18 +426,18 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                .background(c.surface).padding(3.dp),
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             val current = values[i] ?: f.options.firstOrNull()
                             f.options.take(5).forEach { opt ->
                                 val selected = current == opt
                                 Box(
-                                    Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                                        .background(if (selected) c.accent else Color.Transparent)
-                                        .clickable { values[i] = opt }
-                                        .padding(vertical = 8.dp),
+                                    Modifier.heightIn(min = 44.dp).kineticPress()
+                                        .then(if (selected) Modifier.background(c.accent, RoundedCornerShape(8.dp))
+                                            else Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(8.dp)))
+                                        .selectable(selected = selected, role = Role.Tab, onClick = { values[i] = opt })
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -418,9 +452,10 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                         }
                     }
                     "slider" -> {
-                        val v = sliders[i] ?: f.value
-                        val lo = minOf(f.min, f.max)
-                        val hi = maxOf(f.min, f.max).let { if (it == lo) lo + 1f else it }
+                        val range = bounds(f)
+                        val lo = range.start
+                        val hi = range.endInclusive
+                        val v = (sliders[i] ?: numericDefault(f)).coerceIn(range)
                         Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(f.label, style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
@@ -430,11 +465,9 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                                     color = c.textPrimary
                                 )
                             }
-                            Slider(
-                                value = v.coerceIn(lo, hi),
-                                onValueChange = { sliders[i] = it },
-                                valueRange = lo..hi
-                            )
+                            if (hi > lo) {
+                                Slider(value = v, onValueChange = { sliders[i] = it }, valueRange = lo..hi)
+                            }
                         }
                     }
                     "toggle" -> Row(
@@ -474,32 +507,16 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                         ),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
                     )
-                    "number" -> Row(
-                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            if (f.required) "${f.label} *" else f.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = c.textSecondary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = {
-                            val cur = values[i]?.toFloatOrNull() ?: f.value
-                            values[i] = ((cur - 1f).coerceIn(f.min, f.max)).toInt().toString()
-                        }) { Text("−") }
-                        Text(
-                            "${values[i]?.toFloatOrNull() ?: f.value}${f.unit}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = c.textPrimary
-                        )
-                        TextButton(onClick = {
-                            val cur = values[i]?.toFloatOrNull() ?: f.value
-                            values[i] = ((cur + 1f).coerceIn(f.min, f.max)).toInt().toString()
-                        }) { Text("+") }
-                    }
+                    "number" -> OutlinedTextField(
+                        value = values[i] ?: numericDefault(f).toString(),
+                        onValueChange = { values[i] = it },
+                        label = { Text(if (f.required) "${f.label} *" else f.label) },
+                        suffix = { if (f.unit.isNotBlank()) Text(f.unit) },
+                        isError = values[i]?.let { raw -> raw.toFloatOrNull()?.let { it.isFinite() && it in bounds(f) } != true } ?: false,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                    )
                     "rating" -> Row(
                         Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -515,14 +532,15 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             for (s in 1..maxStars) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .clickable { values[i] = s.toString() }
-                                        .padding(2.dp)
+                                        .size(44.dp)
+                                        .gsGlass(GsGlassRole.InlineLabel, RoundedCornerShape(8.dp))
+                                        .selectable(selected = s == current, role = Role.RadioButton, onClick = { values[i] = s.toString() })
+                                        .padding(10.dp)
                                 ) {
                                     NexlyGlyph(
                                         name = if (s <= current) "star-filled" else "star",
@@ -538,43 +556,11 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                             color = c.textTertiary
                         )
                     }
-                    "otp" -> Column(Modifier.padding(vertical = 6.dp)) {
-                        Text(
-                            if (f.required) "${f.label} *" else f.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = c.textSecondary
-                        )
-                        val code = values[i] ?: ""
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            repeat(6) { d ->
-                                Box(
-                                    Modifier
-                                        .size(width = 34.dp, height = 44.dp)
-                                        .border(
-                                            1.5.dp,
-                                            if (d < code.length) seriesColor(0) else c.divider,
-                                            RoundedCornerShape(8.dp)
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        code.getOrNull(d)?.toString() ?: "",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = c.textPrimary
-                                    )
-                                }
-                            }
-                        }
-                        OutlinedTextField(
-                            value = code,
-                            onValueChange = { v -> values[i] = v.filter { it.isDigit() }.take(6) },
-                            label = { Text("6-digit code") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
-                        )
-                    }
+                    "otp" -> Text(
+                        "${f.label}: verification codes are not supported in chat forms. Enter codes only in the service that requested them.",
+                        style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
                     "color" -> Column(Modifier.padding(vertical = 6.dp)) {
                         Text(
                             if (f.required) "${f.label} *" else f.label,
@@ -603,43 +589,12 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    "file" -> Column(Modifier.padding(vertical = 6.dp)) {
-                        Text(
-                            if (f.required) "${f.label} *" else f.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = c.textSecondary
-                        )
-                        val filePresets = listOf("Document.pdf", "Dataset.csv", "Image.png", "Report.xlsx")
-                        val currentFile = values[i] ?: ""
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            filePresets.forEach { preset ->
-                                val active = currentFile == preset
-                                Row(
-                                    Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(if (active) c.accent else c.surface)
-                                        .border(1.dp, if (active) c.accent else c.divider, RoundedCornerShape(999.dp))
-                                        .clickable { values[i] = if (active) "" else preset }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    NexlyGlyph(
-                                        name = if (active) "circle-check" else "file",
-                                        size = 12.dp,
-                                        color = if (active) c.onAccent else c.accent
-                                    )
-                                    Text(
-                                        preset,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (active) c.onAccent else c.textPrimary
-                                    )
-                                }
-                            }
-                        }
+                    "file" -> Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                        .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                        Text(if (f.required) "${f.label} *" else f.label, color = c.textPrimary,
+                            style = MaterialTheme.typography.labelMedium)
+                        Text("Use the chat composer to attach a real file. This form cannot upload attachments.",
+                            color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                     }
                     else -> OutlinedTextField(
                         value = values[i] ?: "",
@@ -659,40 +614,37 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
             Button(
                 onClick = {
                     val missing = fields.mapIndexedNotNull { idx, f ->
-                        val isSatisfied = when (f.type) {
-                            "checkbox" -> !checks[idx].isNullOrEmpty()
-                            "slider", "toggle" -> true
-                            else -> !values[idx].isNullOrBlank()
+                        val shown = valueFor(idx, f)
+                        val valid = when (f.type) {
+                            "number" -> (values[idx] ?: numericDefault(f).toString()).toFloatOrNull()
+                                ?.let { it.isFinite() && it in bounds(f) } == true
+                            "select", "radio", "segmented" -> shown in f.options
+                            "rating" -> shown.toIntOrNull()?.let { it in 1..f.max.toInt().coerceIn(1, 10) } == true
+                            else -> shown.isNotBlank()
                         }
-                        if (f.required && !isSatisfied) f else null
+                        if ((f.required || shown.isNotBlank() || f.type == "number") && !valid) f.label else null
                     }
                     if (missing.isNotEmpty()) {
-                        error = "Required: " + missing.joinToString(", ") { it.label }
+                        error = "Missing or invalid: " + missing.joinToString(", ")
                         submitted = null
                     } else {
                         error = ""
-                        val lines = fields.mapIndexed { i, f ->
-                            when (f.type) {
-                                "checkbox" -> "${f.label}: ${(checks[i] ?: emptySet()).joinToString(", ").ifEmpty { "—" }}"
-                                "slider" -> "${f.label}: ${formatChartValue(sliders[i] ?: f.value)}${f.unit}"
-                                "toggle" -> "${f.label}: ${if (values[i] == "on") "Yes" else "No"}"
-                                else -> "${f.label}: ${values[i]?.ifBlank { "—" } ?: "—"}"
-                            }
-                        }
-                        submitted = (if (w.title.isNotBlank()) "${w.title}\n" else "") + lines.joinToString("\n")
+                        submitted = currentSummary
                     }
                 },
+                enabled = !blocked && fields.isNotEmpty(),
                 modifier = Modifier.padding(top = 10.dp)
             ) { Text(w.submitLabel.ifBlank { "Submit" }) }
 
+            if (blocked) Text("Required file or verification fields must be completed outside this form.",
+                style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
             val summary = submitted
-            if (summary != null) {
+            if (summary != null && summary == currentSummary) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 10.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(c.surface)
+                        .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp))
                         .padding(12.dp)
                 ) {
                     Text("Ready to send", style = MaterialTheme.typography.labelMedium, color = c.textTertiary)
@@ -701,7 +653,7 @@ internal fun FormWidgetView(w: FormWidget, onSendPrompt: ((String) -> Unit)?) {
                     }
                     if (onSendPrompt != null) {
                         Button(
-                            onClick = { onSendPrompt(summary) },
+                            onClick = { submitted = null; onSendPrompt(summary) },
                             modifier = Modifier.padding(top = 8.dp)
                         ) { Text("Send as message") }
                     }
