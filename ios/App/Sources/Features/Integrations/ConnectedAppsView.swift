@@ -79,19 +79,15 @@ struct ConnectedAppsView: View {
                     GsSheetRow(
                         title: provider.name,
                         detail: provider.scope,
-                        // The mock puts each provider's status on its own line
-                        // under the scope; only Microsoft, whose row also
-                        // carries "+ Connect", keeps it in the trailing slot.
-                        detailTrailing: provider.name == "Microsoft"
-                            ? nil
-                            : AnyView(GsTagPill(text: "Not Connected", tone: Aero.textSecondary)),
+                        // Status belongs to the provider, leaving a separate
+                        // reachable action even in narrow windows.
+                        detailTrailing: AnyView(GsTagPill(text: "Not Connected", tone: Aero.textSecondary)),
                         action: nil
                     ) {
                         GsBrandWell(glyph: provider.glyph, size: 34, tint: provider.tint)
                     } trailing: {
                         HStack(spacing: 6) {
                             if provider.name == "Microsoft" {
-                                GsTagPill(text: "Not Connected", tone: Aero.textSecondary)
                                 connectPill(provider)
                             } else {
                                 GsDotsButton(label: "\(provider.name) status") {

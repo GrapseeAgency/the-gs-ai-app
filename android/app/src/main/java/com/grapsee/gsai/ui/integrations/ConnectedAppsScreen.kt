@@ -175,9 +175,8 @@ fun ConnectedAppsScreen(
         // The mock draws each provider as its own 20-corner card with a 5pt
         // gap; one group card with hairlines read as a table, not six objects.
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            // The mock puts each provider's status on its own line under the
-            // scope; only Microsoft, whose row also carries "+ Connect", puts
-            // it in the trailing slot.
+            // Keep status with provider identity and reserve trailing space
+            // for the actionable control, including at large font scales.
             val statusPill: @Composable () -> Unit = {
                 RefTagPill("Not Connected", colors.textSecondary)
             }
@@ -190,7 +189,7 @@ fun ConnectedAppsScreen(
                     RefSheetRow(
                         title = provider.name,
                         subtitle = provider.scope,
-                        extra = if (provider.name == "Microsoft") null else statusPill,
+                        extra = statusPill,
                         // Nothing to open: there is no authorization screen,
                         // no token and no permission set behind any of these.
                         onClick = null,
@@ -200,8 +199,6 @@ fun ConnectedAppsScreen(
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (provider.name == "Microsoft") {
-                                    statusPill()
-                                    Spacer(Modifier.width(6.dp))
                                     RefConnectPill { sheetProvider = provider }
                                 } else {
                                     RefDotsButton(

@@ -266,7 +266,7 @@ struct NotificationsView: View {
                 GsSheetRow(
                     title: entry.title,
                     detail: entry.body,
-                    titleTrailing: AnyView(
+                    detailTrailing: AnyView(
                         GsTagPill(
                             text: GsNoticeStyle.forKind(entry.kindId).label,
                             tone: GsNoticeStyle.forKind(entry.kindId).tone.ink)),
@@ -313,6 +313,8 @@ struct NotificationsView: View {
                     .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(unreadCount > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.5))
             }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(unreadCount == 0)

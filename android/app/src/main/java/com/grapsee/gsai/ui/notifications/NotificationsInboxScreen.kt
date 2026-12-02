@@ -220,6 +220,7 @@ fun NotificationsInboxScreen(
                                     // tabs the reader never opened.
                                     NoticeInbox.markAllRead(context, tabKinds)
                                 }
+                                .heightIn(min = 48.dp)
                                 .padding(horizontal = 3.dp, vertical = 2.dp),
                         ) {
                             Icon(
@@ -402,6 +403,7 @@ private fun NoticeRow(entry: NoticeInbox.Entry, now: Long, onClick: () -> Unit) 
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .testTag("notice-row-${entry.id}")
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -410,17 +412,14 @@ private fun NoticeRow(entry: NoticeInbox.Entry, now: Long, onClick: () -> Unit) 
         RefWellTile(style.icon, style.tone, 34.dp)
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     entry.title,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.width(5.dp))
                 RefTagPill(style.label, style.tone.ink)
             }
             Spacer(Modifier.height(1.dp))
@@ -430,8 +429,6 @@ private fun NoticeRow(entry: NoticeInbox.Entry, now: Long, onClick: () -> Unit) 
                 lineHeight = 10.5.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(8.dp))
