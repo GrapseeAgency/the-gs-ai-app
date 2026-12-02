@@ -464,7 +464,8 @@ private struct MessageAttachmentPreview: View {
     @ViewBuilder
     private var details: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(attachment.displayName).font(Aero.label()).foregroundStyle(Aero.text).lineLimit(2)
+            Text(attachment.displayName).font(Aero.label()).foregroundStyle(Aero.text)
+                .fixedSize(horizontal: false, vertical: true)
             Text(AttachmentRules.humanBytes(attachment.byteSize)).font(Aero.metadata()).foregroundStyle(Aero.textMuted)
             if failed {
                 Text("Preview unavailable · Tap to retry").font(Aero.metadata()).foregroundStyle(Aero.danger)
@@ -517,12 +518,12 @@ private struct AttachmentAudioPlayer: View {
                 .disabled(player == nil || duration <= 0 || failed)
                 .accessibilityLabel("Audio position")
 
-                Text("\(timeLabel(position)) / \(timeLabel(duration))")
-                    .font(Aero.metadata())
-                    .foregroundStyle(Aero.textMuted)
-                    .lineLimit(1)
-                    .fixedSize()
             }
+            Text("\(timeLabel(position)) / \(timeLabel(duration))")
+                .font(Aero.metadata())
+                .foregroundStyle(Aero.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             if failed {
                 Text("This device could not play the audio.")
                     .font(Aero.metadata()).foregroundStyle(Aero.danger)

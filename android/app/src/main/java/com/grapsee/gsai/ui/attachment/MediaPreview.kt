@@ -37,8 +37,8 @@ import androidx.compose.foundation.verticalScroll
 internal fun MediaPreview(file: File, video: Boolean, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Box(Modifier.gsOverlayGlass(RoundedCornerShape(24.dp))) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(file.name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(file.name, style = MaterialTheme.typography.titleMedium)
                 if (video) NativeVideoPreview(file) else NativeAudioPreview(file)
                 TextButton(
                     onClick = onDismiss,
@@ -158,6 +158,7 @@ private fun NativeAudioPreview(file: File, compact: Boolean = false) {
     if (failed) {
         Text("This device could not decode the audio.", color = MaterialTheme.colorScheme.error)
     } else if (compact) {
+        Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             GsIconButton(
                 icon = if (playing) GsIcons.Pause else GsIcons.Play,
@@ -173,13 +174,14 @@ private fun NativeAudioPreview(file: File, compact: Boolean = false) {
                 valueRange = 0f..duration.coerceAtLeast(1).toFloat(),
                 enabled = ready && duration > 0
             )
-            Text(
-                text = if (ready) "${mediaTime(position)} / ${mediaTime(duration)}" else "…",
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1
-            )
         }
+        Text(
+            text = if (ready) "${mediaTime(position)} / ${mediaTime(duration)}" else "…",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.align(androidx.compose.ui.Alignment.End)
+        )
         if (!ready) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
     } else {
         if (!ready) LinearProgressIndicator(Modifier.fillMaxWidth())
         Slider(value = position.toFloat().coerceIn(0f, duration.coerceAtLeast(1).toFloat()),
@@ -221,8 +223,7 @@ internal fun ImagePreview(file: File, title: String, onDismiss: () -> Unit) {
         Box(Modifier.gsOverlayGlass(RoundedCornerShape(24.dp))) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 val image = bitmap
                 when {
                     image != null -> androidx.compose.foundation.Image(
