@@ -1,7 +1,7 @@
 package com.grapsee.gsai.ui.chat.content
 
 import android.graphics.Bitmap
-import android.os.SystemClock
+import java.util.concurrent.atomic.AtomicLong
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,13 +46,18 @@ class FluidResponseRenderTest {
         val answer = prefix + "New words flow into place."
         val source = mutableStateOf(prefix)
         val live = mutableStateOf(true)
+        // Only the monotonic clock is controlled; the actual native glyphs,
+        // masking, layout and drawing are unchanged from production.
+        val time = AtomicLong(1_000_000_000L)
+        val readTime: () -> Long = { time.get() }
         compose.mainClock.autoAdvance = false
         compose.setContent {
             MaterialTheme {
                 val style = TextStyle(fontSize = 20.sp, lineHeight = 28.sp)
                 val modifier = Modifier.fillMaxWidth().height(84.dp)
                     .background(Color.White).testTag("native-fluid-response")
-                CompositionLocalProvider(LocalFluidResponseText provides live.value) {
+                val pulse = rememberFluidFramePulse(readTime)
+                CompositionLocalProvider(LocalFluidResponseText provides live.value, LocalFluidFramePulse provides pulse) {
                     FluidResponseText(AnnotatedString(source.value), style, Color.Black, modifier = modifier)
                 }
             }
@@ -65,7 +70,8 @@ class FluidResponseRenderTest {
         compose.mainClock.advanceTimeByFrame()
         node.assertTextEquals(answer)
         val early = node.captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
-        SystemClock.sleep(420)
+        time.addAndGet(420_000_000L)
+        compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeByFrame()
         val settled = node.captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
         compose.runOnIdle { live.value = false }
