@@ -3503,6 +3503,8 @@ private struct TableBlockView: View {
     let rows: [[[InlineSpan]]]
     var citations: [Int: String] = [:]
 
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var settings = SettingsStore.shared
     @State private var measuredWidth: CGFloat = 0
     @State private var pageSize: Int
     @State private var page: Int = 0
@@ -3527,17 +3529,22 @@ private struct TableBlockView: View {
 
     private var sortedRows: [[[InlineSpan]]] {
         guard sortCol >= 0 else { return rows }
-        return rows.sorted { a, b in
+        return rows.enumerated().sorted { lhs, rhs in
+            let a = lhs.element, b = rhs.element
             let sa = sortCol < a.count ? plainTextOfSpans(a[sortCol]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
             let sb = sortCol < b.count ? plainTextOfSpans(b[sortCol]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            if sa.isEmpty != sb.isEmpty { return !sa.isEmpty }
+            let na = parseSortableNumberIOS(sa), nb = parseSortableNumberIOS(sb)
+            if (na != nil) != (nb != nil) { return na != nil }
             let cmp: ComparisonResult
-            if let na = parseSortableNumberIOS(sa), let nb = parseSortableNumberIOS(sb) {
+            if let na, let nb {
                 cmp = na < nb ? .orderedAscending : (na > nb ? .orderedDescending : .orderedSame)
             } else {
                 cmp = sa.localizedCaseInsensitiveCompare(sb)
             }
-            return sortAsc ? (cmp == .orderedAscending) : (cmp == .orderedDescending)
-        }
+            if cmp == .orderedSame { return lhs.offset < rhs.offset }
+            return sortAsc ? cmp == .orderedAscending : cmp == .orderedDescending
+        }.map(\.element)
     }
 
     private var effectivePageSize: Int {
@@ -3561,7 +3568,7 @@ private struct TableBlockView: View {
     }
 
     var body: some View {
-        let columns = max(headers.count, aligns.count, 1)
+        let columns = max(headers.count, aligns.count, rows.map(\.count).max() ?? 0, 1)
         let natural = naturalColumnWidths(columns: columns)
         let naturalTotal = natural.reduce(0, +)
         let extra = max(0, availableWidth - naturalTotal) / CGFloat(columns)
@@ -3597,9 +3604,8 @@ private struct TableBlockView: View {
                         tablePaginationFooter(startRow: startRow, endRow: endRow)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline.opacity(0.4), lineWidth: 1))
+                .gsGlass(.cardLight, corner: 12)
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -3613,11 +3619,11 @@ private struct TableBlockView: View {
         let firstHeader = headers.first.map { NexlyIcons.cleanPlainText(plainTextOfSpans($0)) } ?? ""
         return (0..<columns).map { column in
             let header = column < headers.count ? NexlyIcons.cleanPlainText(plainTextOfSpans(headers[column])) : ""
-            var width = (header as NSString).size(withAttributes: [.font: headerFont]).width + 20
+            var width = (header as NSString).size(withAttributes: [.font: headerFont]).width + 36
             let isName = column == 0 || (column == 1 && ["#", "Rank", "No", "ID"].contains(firstHeader))
             for row in rows where column < row.count {
                 let raw = plainTextOfSpans(row[column]).trimmingCharacters(in: .whitespacesAndNewlines)
-                let badge: CGFloat = isName && entityBadge(for: raw) != nil ? 26 : 0
+                let badge: CGFloat = isName && entityBadge(for: raw) != nil ? 30 : 0
                 let trend = raw.hasSuffix("%") && ["+", "-", "↑", "↓", "↗", "↘"].contains(String(raw.prefix(1)))
                 // Measure the actual displayed arrow plus value, not the raw
                 // arrow AND an extra phantom 16pt icon. Rank cells do not need
@@ -3641,87 +3647,72 @@ private struct TableBlockView: View {
                 } label: {
                     Text(isChart ? "Chart" : "Table")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(active ? Color.white : Color(red: 0.357, green: 0.239, blue: 0.961))
+                        .foregroundStyle(active ? Aero.onAccent : Aero.text)
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule().fill(
-                                active
-                                    ? Color(red: 0.424, green: 0.298, blue: 0.965)
-                                    : Color(red: 0.933, green: 0.910, blue: 1.0)
-                            )
-                        )
+                        .frame(minHeight: 44)
+                        .background {
+                            if active { Capsule().fill(Aero.accent) }
+                            else { Color.clear.gsCapsuleGlass(.compactControl) }
+                        }
+                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KineticPressStyle())
+                .accessibilityAddTraits(active ? .isSelected : [])
             }
             Spacer()
         }
     }
 
-    @ViewBuilder
     private func tablePaginationFooter(startRow: Int, endRow: Int) -> some View {
-        HStack {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
-                Button("‹") {
-                    page = max(0, safePage - 1)
-                }
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(safePage > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
-                .disabled(safePage == 0)
-                .buttonStyle(.plain)
-
-                ForEach(0..<totalPages, id: \.self) { (p: Int) in
-                    let active = p == safePage
-                    Button {
-                        page = p
-                    } label: {
-                        Text("\(p + 1)")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(active ? Color.white : Aero.textSecondary)
-                            .frame(width: 22, height: 22)
-                            .background(Circle().fill(active ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.clear))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Button("›") {
-                    page = min(totalPages - 1, safePage + 1)
-                }
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(safePage < totalPages - 1 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
-                .disabled(safePage >= totalPages - 1)
-                .buttonStyle(.plain)
-
-                Text("\(startRow)–\(endRow) of \(sortedRows.count)")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Aero.textSecondary)
-                    .padding(.leading, 4)
-            }
-
-            Spacer()
-
-            Button {
-                switch pageSize {
-                case 3: pageSize = 5
-                case 5: pageSize = 10
-                case 10: pageSize = -1
-                default: pageSize = 3
-                }
-                page = 0
-            } label: {
-                Text("Show: \(pageSize == -1 ? "All" : String(pageSize)) ▾")
-                    .font(.system(size: 11, weight: .semibold))
+                AeroIconButton(systemImage: "chevron.left", accessibilityLabel: "Previous page",
+                               action: { page = safePage - 1 }, enabled: safePage > 0)
+                Text("Page \(safePage + 1) of \(totalPages)")
+                    .font(.caption)
                     .foregroundStyle(Aero.text)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.85)))
-                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(Aero.outline.opacity(0.45), lineWidth: 1))
+                    .frame(maxWidth: .infinity)
+                AeroIconButton(systemImage: "chevron.right", accessibilityLabel: "Next page",
+                               action: { page = safePage + 1 }, enabled: safePage < totalPages - 1)
             }
-            .buttonStyle(.plain)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    Text("\(startRow)–\(endRow) of \(sortedRows.count)")
+                        .font(.caption)
+                        .foregroundStyle(Aero.textSecondary)
+                    Menu {
+                        ForEach([3, 5, 10, -1], id: \.self) { size in
+                            Button(size == -1 ? "All rows" : "\(size) rows") {
+                                pageSize = size
+                                page = 0
+                            }
+                        }
+                    } label: {
+                        Label("Show: \(pageSize == -1 ? "All" : String(pageSize))", systemImage: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Aero.text)
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 44)
+                            .gsCapsuleGlass(.compactControl)
+                    }
+                    if totalPages > 1 && safePage > 0 {
+                        Button("First") { page = 0 }
+                            .font(.caption).foregroundStyle(Aero.text).padding(.horizontal, 10)
+                            .frame(minHeight: 44).gsCapsuleGlass(.compactControl)
+                            .buttonStyle(KineticPressStyle())
+                    }
+                    if totalPages > 1 && safePage < totalPages - 1 {
+                        Button("Last") { page = totalPages - 1 }
+                            .font(.caption).foregroundStyle(Aero.text).padding(.horizontal, 10)
+                            .frame(minHeight: 44).gsCapsuleGlass(.compactControl)
+                            .buttonStyle(KineticPressStyle())
+                    }
+                }
+            }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(Color(red: 0.965, green: 0.949, blue: 1.0))
+        .background(Aero.raisedSurface)
     }
 
     @ViewBuilder
@@ -3751,10 +3742,13 @@ private struct TableBlockView: View {
                             isPrimaryNameCol: false
                         )
                     }
-                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+                    .buttonStyle(KineticPressStyle())
+                    .accessibilityLabel("Sort by \(hRaw.isEmpty ? "Column \(c + 1)" : hRaw)")
+                    .accessibilityValue(sortCol == c ? (sortAsc ? "Ascending" : "Descending") : "Not sorted")
                 }
             }
-            .background(Color(red: 0.929, green: 0.902, blue: 1.0))
+            .background(Aero.accentSoft)
 
             Rectangle().fill(Aero.outline.opacity(0.4)).frame(height: 1)
             ForEach(Array(visibleRows.enumerated()), id: \.offset) { r, row in
@@ -3808,7 +3802,7 @@ private struct TableBlockView: View {
             let cleanNum = trimmed.replacingOccurrences(of: "^[↑↓↗↘\\s]+", with: "", options: .regularExpression)
             Text("\(isNeg ? "↓" : "↑") \(cleanNum)")
                 .font(.system(size: 12.5, weight: .bold))
-                .foregroundStyle(isNeg ? Color(red: 0.878, green: 0.310, blue: 0.373) : Color(red: 0.071, green: 0.604, blue: 0.353))
+                .foregroundStyle(settings.highContrast || contrast == .increased ? Aero.text : isNeg ? Aero.danger : Aero.success)
                 .padding(.horizontal, 10)
                 .frame(width: width, alignment: frameAlignment(for: align))
                 .padding(.vertical, 7)
@@ -3817,13 +3811,13 @@ private struct TableBlockView: View {
                 NexlyGlassGlyphTile(
                     name: badge.icon,
                     tone: badge.tone,
-                    size: 20,
-                    glyphSize: 11
+                    size: 24,
+                    glyphSize: 14
                 )
                 Text(NexlyIcons.cleanPlainText(trimmed))
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
-                    .lineLimit(1)
+                    .foregroundStyle(Aero.text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 10)
             .frame(width: width, alignment: frameAlignment(for: align))
@@ -3831,7 +3825,7 @@ private struct TableBlockView: View {
         } else {
             Text(text)
                 .font((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? .system(size: 12.5, weight: .bold) : Aero.caption())
-                .foregroundStyle((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? Color(red: 0.133, green: 0.102, blue: 0.278) : Aero.textSecondary)
+                .foregroundStyle((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? Aero.text : Aero.textSecondary)
                 .padding(.horizontal, 10)
                 .frame(width: width, alignment: frameAlignment(for: align))
                 .padding(.vertical, 7)
