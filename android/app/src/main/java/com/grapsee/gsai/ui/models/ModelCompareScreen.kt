@@ -53,9 +53,9 @@ fun ModelCompareScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var defaultId by remember { mutableStateOf(ModelPrefs.defaultId(context)) }
 
-    GsScreenScaffold(title = "Compare", onBack = onBack) {
+    GsScreenScaffold(title = "Compare", onBack = onBack, scrollableContent = true) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(GsMotion.spaceM)
         ) {
             Text(
@@ -103,7 +103,6 @@ fun ModelCompareScreen(onBack: () -> Unit) {
                                     text = model.displayName.removePrefix("GS "),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
                                     textAlign = TextAlign.Center
                                 )
                             }

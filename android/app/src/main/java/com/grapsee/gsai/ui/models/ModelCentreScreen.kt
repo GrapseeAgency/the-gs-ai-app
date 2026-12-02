@@ -91,9 +91,9 @@ fun ModelCentreScreen(onNavigate: (String) -> Unit) {
         )
     }
 
-    GsScreenScaffold(title = "Models") {
+    GsScreenScaffold(title = "Models", scrollableContent = true) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(GsMotion.spaceM)
         ) {
             // Current default — quiet, plain language only.

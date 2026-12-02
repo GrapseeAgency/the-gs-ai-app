@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -149,10 +150,10 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .fillMaxWidth()
+            .safeDrawingPadding()
             .gsContentWidth()
             .background(Brush.verticalGradient(listOf(Color(0xFFFFB36D).copy(alpha = .18f), MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)))
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(top = GsMotion.spaceM)
     ) {
         // Back row — same affordance the shared scaffold draws, kept so the
@@ -167,7 +168,6 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = GsMotion.spaceM)
                 .padding(bottom = GsMotion.spaceL)
         ) {

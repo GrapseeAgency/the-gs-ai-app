@@ -25,6 +25,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -627,16 +631,18 @@ fun GsScreenScaffold(
     /** Compact title tier — the workspace header reads as a quiet label, not
      *  a page headline. */
     compactTitle: Boolean = false,
+    /** Opt in when the body is normal column content, not its own lazy list. */
+    scrollableContent: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .safeDrawingPadding()
-            .gsContentWidth()
-            .padding(top = GsMotion.spaceM)
-    ) {
+    BoxWithConstraints(Modifier.fillMaxWidth().safeDrawingPadding().gsContentWidth()) {
+        val scrollHeader = scrollableContent && (maxHeight < 440.dp ||
+            (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.25f))
+        val scrollState = rememberScrollState()
+        Column(Modifier.fillMaxWidth()
+            .then(if (scrollHeader) Modifier.verticalScroll(scrollState) else Modifier)
+            .padding(top = GsMotion.spaceM)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = GsMotion.spaceM),
             verticalAlignment = Alignment.CenterVertically
@@ -664,8 +670,8 @@ fun GsScreenScaffold(
                 // title themselves from the first message) ellipsizes — it must
                 // never wrap to a second line and push the trailing actions out
                 // or grow the header height mid-conversation.
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = if (compactTitle) 1 else Int.MAX_VALUE,
+                overflow = if (compactTitle) TextOverflow.Ellipsis else TextOverflow.Clip,
                 modifier = Modifier.weight(1f)
             )
             actions()
@@ -682,9 +688,12 @@ fun GsScreenScaffold(
         }
         Spacer(Modifier.height(GsMotion.spaceS))
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = GsMotion.spaceM),
+            modifier = Modifier.fillMaxWidth()
+                .then(if (scrollableContent && !scrollHeader) Modifier.weight(1f).verticalScroll(scrollState) else Modifier)
+                .padding(horizontal = GsMotion.spaceM),
             content = content
         )
+        }
     }
 }
 
