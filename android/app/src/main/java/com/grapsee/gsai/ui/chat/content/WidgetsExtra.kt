@@ -17,6 +17,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -142,6 +144,7 @@ internal fun SeriesLegend(w: ChartWidget) {
 
 // --- donut -------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DonutChart(w: ChartWidget) {
     pieSourceProblemAndroid(w)?.let { problem ->
@@ -164,21 +167,28 @@ internal fun DonutChart(w: ChartWidget) {
         var running = 0f
         slices.map { (_, v) -> running.let { start -> running += 360f * (v / total); start } }
     }
-    Column {
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val stacked = maxWidth < 340.dp * fontScale
+        val diameter = minOf(maxWidth, if (stacked) 180.dp else 140.dp)
+        Column(Modifier.fillMaxWidth()) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp),
+            maxItemsInEachRow = if (stacked) 1 else 2,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 Canvas(
                     Modifier
-                        .size(140.dp)
+                        .size(diameter)
                         .pointerInput(slices) {
                             detectTapGestures { at ->
-                                val r = 70.dp.toPx()
+                                val r = minOf(size.width, size.height).toFloat() / 2f
                                 val dx = at.x - r
                                 val dy = at.y - r
                                 val dist2 = dx * dx + dy * dy
                                 // The hole is not a slice: a tap in the middle
                                 // clears the readout instead of guessing.
-                                if (dist2 > r * r || dist2 < (30.dp.toPx() * 30.dp.toPx())) {
+                                if (dist2 > r * r || dist2 < (r * 0.56f) * (r * 0.56f)) {
                                     probe.clear()
                                     return@detectTapGestures
                                 }
@@ -204,7 +214,7 @@ internal fun DonutChart(w: ChartWidget) {
                             }
                         }
                 ) {
-                    val stroke = 26.dp.toPx()
+                    val stroke = minOf(26.dp.toPx(), size.width * 0.22f)
                     val inset = stroke / 2f
                     var start = -90f
                     slices.forEachIndexed { i, (_, v) ->
@@ -236,7 +246,7 @@ internal fun DonutChart(w: ChartWidget) {
                         )
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.width(diameter * 0.52f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         when {
                             selected != null -> chartShareLabel(selected)
@@ -250,16 +260,20 @@ internal fun DonutChart(w: ChartWidget) {
                     Text(
                         if (selected != null) selected.label else "total",
                         style = MaterialTheme.typography.labelSmall,
-                        color = GsTheme.colors.textTertiary
+                        color = GsTheme.colors.textTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 slices.forEachIndexed { i, (name, v) ->
                     val isSelected = selected?.index == i
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -291,6 +305,7 @@ internal fun DonutChart(w: ChartWidget) {
             }
         }
         ChartInspectBar(probe, w.unit, "Tap a slice to read it", colors.firstOrNull() ?: GsTheme.colors.accent)
+        }
     }
 }
 

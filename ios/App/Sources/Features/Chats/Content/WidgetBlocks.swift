@@ -2,6 +2,7 @@ import Foundation
 import CoreFoundation
 import SwiftUI
 import WebKit
+import UIKit
 
 /// iOS twin of `android/.../WidgetBlocks.kt` + `WidgetsV2.kt` + `ContentBlocks.kt`
 /// widget catalogue. Accepts all 36 `WIDGET_KINDS` and every sub-type alias
@@ -1172,6 +1173,7 @@ private struct ChartAxisLabelIOS: View {
     let isActive: Bool
     let width: CGFloat
     let centerX: CGFloat
+    let height: CGFloat
 
     private var fontWeight: Font.Weight {
         isActive ? .bold : .regular
@@ -1183,11 +1185,11 @@ private struct ChartAxisLabelIOS: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 10, weight: fontWeight))
+.font(.caption2.weight(fontWeight))
             .foregroundStyle(labelColor)
-            .frame(width: width)
-            .lineLimit(1)
-            .position(x: centerX, y: 9)
+            .frame(width: width, height: height)
+            .lineLimit(2)
+            .position(x: centerX, y: height / 2)
     }
 }
 
@@ -1213,6 +1215,8 @@ struct ResponsivePlotViewportIOS<Content: View>: View {
 
 private struct ChartBodyView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption2) private var axisFontSize: CGFloat = 11
+    @State private var chartWidth: CGFloat = 300
     private var dynamicChartLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
     }
@@ -1381,11 +1385,26 @@ private struct ChartBodyView: View {
                 Text("No observations in this range.").font(Aero.caption()).foregroundStyle(Aero.textSecondary)
             } else {
                 chartTooltipRow(pts: pts, activeIdx: activeIdx, totalVal: totalVal, unit: unit)
-                ResponsivePlotViewportIOS(minimumWidth: currentType == "bar" ? max(280, CGFloat(min(pts.count, 80)) * 32) : 280) {
+                if currentType == "pie" || currentType == "donut" {
                     chartVisualizationSurface(pts: pts, activeIdx: activeIdx, maxVal: maxVal, totalVal: totalVal, unit: unit)
+                } else {
+                    ResponsivePlotViewportIOS(minimumWidth: currentType == "bar" ? max(280, CGFloat(min(pts.count, 80)) * 40) : 280) {
+                        chartVisualizationSurface(pts: pts, activeIdx: activeIdx, maxVal: maxVal, totalVal: totalVal, unit: unit)
+                    }
                 }
+                Picker("Inspect observation", selection: Binding(get: { activeIdx }, set: { selectedIdx = $0 })) {
+                    ForEach(pts.indices, id: \.self) { index in
+                        Text("\(pts[index].label): \(compactNumber(pts[index].value, unit: unit))").tag(index)
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("chart.observation.picker")
                 chartSummaryFooter(pts: pts, peakIdx: peakIdx, totalVal: totalVal, unit: unit, rangeLabel: rangeLabel)
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
+            if measured.isFinite, measured > 0 { chartWidth = measured }
         }
     }
 
@@ -1490,6 +1509,13 @@ private struct ChartBodyView: View {
     private func chartVisualizationSurface(pts: [BarPoint], activeIdx: Int, maxVal: Double, totalVal: Double, unit: String) -> some View {
         let domain = chartDomainIOS(pts.map { $0.value })
         let plotColor = pts.first?.color ?? chartSeriesColorIOS(obj, index: 0)
+        let axisFont = UIFont.systemFont(ofSize: axisFontSize, weight: .medium)
+        let gutter = min(160, max(42, [0.0, 0.33, 0.66, 1.0].map { fraction in
+            (compactNumber(domain.lower + (domain.upper - domain.lower) * fraction, unit: unit) as NSString)
+                .size(withAttributes: [.font: axisFont]).width + 8
+        }.max() ?? 42))
+        let plotHeight = max(132, axisFontSize * 12)
+        let axisHeight = max(24, axisFontSize * 2.6)
         if (currentType == "pie" || currentType == "donut") &&
             (pts.contains { $0.value < 0 } || totalVal <= 0) {
             Text("Pie shares require nonnegative values and a positive total. Choose Line or Bar for this dataset.")
@@ -1500,19 +1526,19 @@ private struct ChartBodyView: View {
                     VStack(alignment: .trailing, spacing: 0) {
                         ForEach([1.0, 0.66, 0.33, 0.0], id: \.self) { (frac: Double) in
                             Text(compactNumber(domain.lower + (domain.upper - domain.lower) * frac, unit: unit))
-                                .font(.system(size: 9.5, weight: .medium))
+                                .font(.caption2.weight(.medium))
                                 .foregroundStyle(Aero.textSecondary)
                             if frac > 0 { Spacer() }
                         }
                     }
-                    .frame(width: 36, height: 132)
+                    .frame(width: gutter, height: plotHeight)
 
                     GeometryReader { geo in
                         let w = max(1, geo.size.width)
                         let h = max(1, geo.size.height)
                         let count = pts.count
                         let coords: [CGPoint] = pts.enumerated().map { idx, pt in
-                            let x = count > 1 ? w * CGFloat(idx) / CGFloat(count - 1) : w * 0.5
+                            let x = count > 1 ? 8 + max(1, w - 16) * CGFloat(idx) / CGFloat(count - 1) : w * 0.5
                             let y = h * CGFloat(chartHeightFractionIOS(pt.value, domain: domain))
                             return CGPoint(x: x, y: y)
                         }
@@ -1589,24 +1615,28 @@ private struct ChartBodyView: View {
                                             .stroke(plotColor, lineWidth: isSel ? 3 : 0)
                                     )
                                     .position(c)
-                                    .onTapGesture {
-                                        GSHaptics.select()
-                                        selectedIdx = idx
-                                    }
                             }
                         }
+                        .contentShape(Rectangle())
+                        .gesture(SpatialTapGesture().onEnded { event in
+                            guard let nearest = coords.indices.min(by: {
+                                abs(coords[$0].x - event.location.x) < abs(coords[$1].x - event.location.x)
+                            }) else { return }
+                            GSHaptics.select()
+                            selectedIdx = nearest
+                        })
                     }
-                    .frame(height: 132)
+                    .frame(height: plotHeight)
                 }
 
                 GeometryReader { geometry in
-                    let plotWidth = max(1, geometry.size.width - 42)
+                    let plotWidth = max(1, geometry.size.width - gutter - 6 - 16)
                     let indices = chartAxisLabelIndicesIOS(count: pts.count)
-                    let labelWidth = min(64, plotWidth / CGFloat(max(1, indices.count)))
+                    let labelWidth = min(axisFontSize * 9, plotWidth / CGFloat(max(1, indices.count)))
                     ForEach(indices, id: \.self) { index in
                         let point = pts[index]
                         let indexSpan = CGFloat(max(1, pts.count - 1))
-                        let requestedCenterX = 42 + plotWidth * CGFloat(index) / indexSpan
+                        let requestedCenterX = gutter + 6 + 8 + plotWidth * CGFloat(index) / indexSpan
                         let halfLabelWidth = labelWidth / 2
                         let centerX = min(
                             geometry.size.width - halfLabelWidth,
@@ -1616,11 +1646,12 @@ private struct ChartBodyView: View {
                             text: point.label,
                             isActive: index == activeIdx,
                             width: labelWidth,
-                            centerX: centerX
+                            centerX: centerX,
+                            height: axisHeight
                         )
                     }
                 }
-                .frame(height: 18)
+                .frame(height: axisHeight)
             }
             .padding(.top, 4)
         } else if currentType == "bar" && !pts.isEmpty {
@@ -1660,11 +1691,15 @@ private struct ChartBodyView: View {
             .frame(minHeight: 132)
             .padding(.top, 4)
         } else if (currentType == "pie" || currentType == "donut") && !pts.isEmpty {
-            HStack(spacing: 16) {
+            let circularLayout = chartWidth < 380 || dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .center, spacing: 12))
+                : AnyLayout(HStackLayout(spacing: 16))
+            let diameter = min(150, max(88, chartWidth - 32))
+            circularLayout {
                 ZStack {
                     Circle()
                         .stroke(Color.black.opacity(0.06), lineWidth: 16)
-                        .frame(width: 96, height: 96)
+                        .frame(width: diameter, height: diameter)
                     ForEach(Array(pts.enumerated()), id: \.offset) { idx, pt in
                         let startSum = pts.prefix(idx).map { max(0, $0.value) }.reduce(0, +)
                         let startFrac = CGFloat(startSum / totalVal)
@@ -1673,7 +1708,7 @@ private struct ChartBodyView: View {
                             .trim(from: startFrac, to: endFrac)
                             .stroke(pt.color, style: StrokeStyle(lineWidth: idx == activeIdx ? 18 : 15, lineCap: .butt))
                             .rotationEffect(.degrees(-90))
-                            .frame(width: 96, height: 96)
+                            .frame(width: diameter, height: diameter)
                             .onTapGesture {
                                 GSHaptics.select()
                                 selectedIdx = idx
@@ -1704,12 +1739,14 @@ private struct ChartBodyView: View {
                                 Text(pt.label)
                                     .font(.system(size: 11.5, weight: idx == activeIdx ? .bold : .medium))
                                     .foregroundStyle(Aero.text)
-                                    .lineLimit(1)
-                                Spacer()
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 4)
                                 Text(String(format: "%.0f%%", sharePct))
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.caption.bold())
                                     .foregroundStyle(Aero.textSecondary)
                             }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }

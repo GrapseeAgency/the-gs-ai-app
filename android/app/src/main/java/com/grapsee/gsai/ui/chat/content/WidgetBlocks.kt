@@ -1664,7 +1664,7 @@ private fun ChartWidgetView(w: ChartWidget) {
         val denseCategories = effectiveWidget.type in setOf("bar", "grouped", "stacked", "histogram", "waterfall", "candlestick", "heatmap", "correlation")
         val minimumPlotWidth = if (denseCategories) maxOf(280, categoryCount.coerceAtMost(80) * 28) else 280
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val readableWidth = minimumPlotWidth.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
+            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut")) maxWidth else minimumPlotWidth.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
             val scrollable = readableWidth > maxWidth
             val plotWidth = maxOf(readableWidth, maxWidth)
             Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = scrollable)) {
@@ -2388,6 +2388,7 @@ internal fun pieSourceProblemAndroid(w: ChartWidget): String? {
     } else null
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PieChart(w: ChartWidget) {
     pieSourceProblemAndroid(w)?.let { problem ->
@@ -2418,14 +2419,21 @@ private fun PieChart(w: ChartWidget) {
         slices.map { (_, v) -> running.let { start -> running += 360f * (v / total); start } }
     }
 
-    Column {
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val stacked = maxWidth < 340.dp * fontScale
+        val diameter = minOf(maxWidth, if (stacked) 180.dp else 140.dp)
+        Column(Modifier.fillMaxWidth()) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp),
+            maxItemsInEachRow = if (stacked) 1 else 2,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(
                 Modifier
-                    .size(140.dp)
+                    .size(diameter)
                     .pointerInput(slices) {
                         detectTapGestures { at ->
-                            val r = 70.dp.toPx()
+                            val r = minOf(size.width, size.height).toFloat() / 2f
                             val dx = at.x - r
                             val dy = at.y - r
                             if (dx * dx + dy * dy > r * r) {
@@ -2473,12 +2481,14 @@ private fun PieChart(w: ChartWidget) {
                     }
                 }
             }
-            Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(if (stacked) Modifier.fillMaxWidth() else Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 slices.forEachIndexed { i, (name, v) ->
                     val isSelected = selected?.index == i
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -2510,6 +2520,7 @@ private fun PieChart(w: ChartWidget) {
             }
         }
         ChartInspectBar(probe, w.unit, "Tap a slice to read it", colors.firstOrNull() ?: GsTheme.colors.accent)
+        }
     }
 }
 
