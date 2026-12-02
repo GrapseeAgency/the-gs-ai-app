@@ -1,6 +1,8 @@
 package com.grapsee.gsai.ui.chat.content
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.heightIn
@@ -353,16 +355,26 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
     var selected by remember { mutableStateOf<String?>(null) }
     val events = w.items.filter { it.date.isNotBlank() }.groupBy { it.date }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("‹", style = MaterialTheme.typography.titleMedium, color = c.textSecondary,
-            modifier = Modifier.clickable { month = month.minusMonths(1) }.padding(horizontal = 8.dp))
-        Text("${month.month} ${month.year}", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
-        Text("›", style = MaterialTheme.typography.titleMedium, color = c.textSecondary,
-            modifier = Modifier.clickable { month = month.plusMonths(1) }.padding(horizontal = 8.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).clickable(onClickLabel = "Previous month") { month = month.minusMonths(1) },
+            contentAlignment = Alignment.Center) {
+            Text("‹", style = MaterialTheme.typography.titleMedium, color = c.textSecondary)
+        }
+        Text("${month.month} ${month.year}", modifier = Modifier.weight(1f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+        Box(Modifier.size(48.dp).clickable(onClickLabel = "Next month") { month = month.plusMonths(1) },
+            contentAlignment = Alignment.Center) {
+            Text("›", style = MaterialTheme.typography.titleMedium, color = c.textSecondary)
+        }
     }
     val first = month.atDay(1)
     val offset = first.dayOfWeek.value - 1
     val days = month.lengthOfMonth()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val dayWidth = 48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val gridWidth = maxOf(maxWidth, dayWidth * 7 + 24.dp)
+    Column(Modifier.horizontalScroll(rememberScrollState()).width(gridWidth)) {
     var day = 1
     for (row in 0..5) {
         if (day > days) break
@@ -377,9 +389,9 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                     val has = events[iso].orEmpty()
                     val isSelected = selected == iso
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (isSelected) c.accent else Color.Transparent)
-                            .clickable { selected = if (isSelected) null else iso }
+                            .clickable(onClickLabel = "Select $iso") { selected = if (isSelected) null else iso }
                             .padding(vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -403,6 +415,8 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
             }
         }
     }
+    }
+    }
     val shown = selected?.let { events[it].orEmpty() }.orEmpty()
     if (shown.isNotEmpty()) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -410,7 +424,7 @@ private fun CalendarLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                 Row(Modifier.fillMaxWidth().clickable {
                     onSendPrompt?.invoke(e.prompt.ifBlank { e.title })
                 }, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(e.title, style = MaterialTheme.typography.bodySmall, color = c.textPrimary)
+                    Text(e.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.textPrimary)
                     if (e.meta.isNotBlank()) {
                         Text(e.meta, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
                     }
@@ -491,7 +505,10 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
         Text("No metrics", style = MaterialTheme.typography.bodySmall, color = c.textTertiary)
         return
     }
-    items.chunked(2).forEach { pair ->
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val columns = if (maxWidth >= 288.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) 2 else 1
+    Column {
+    items.chunked(columns).forEach { pair ->
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pair.forEach { item ->
                 val primaryVal = item.subtitle.ifBlank { item.meta.ifBlank { "—" } }
@@ -499,7 +516,7 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(c.surface).padding(10.dp)
                 ) {
-                    Text(item.title, style = MaterialTheme.typography.labelSmall, color = c.textTertiary, maxLines = 1)
+                    Text(item.title, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
                     Text(
                         primaryVal,
                         style = MaterialTheme.typography.titleMedium,
@@ -507,7 +524,7 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                         fontWeight = FontWeight.SemiBold
                     )
                     if (secondaryCaption.isNotBlank()) {
-                        Text(secondaryCaption, style = MaterialTheme.typography.labelSmall, color = c.textTertiary, maxLines = 1)
+                        Text(secondaryCaption, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
                     }
                     if (item.badge.isNotBlank()) {
                         val up = item.badge.trim().startsWith("+") || item.badge.contains("↑")
@@ -519,8 +536,10 @@ private fun DashboardLayout(w: AppWidget, onSendPrompt: ((String) -> Unit)?) {
                     }
                 }
             }
-            if (pair.size == 1) Box(Modifier.weight(1f)) {}
+            repeat(columns - pair.size) { Box(Modifier.weight(1f)) {} }
         }
+    }
+    }
     }
     if (onSendPrompt != null) {
         Text("Analyse this", style = MaterialTheme.typography.labelMedium, color = c.accent,

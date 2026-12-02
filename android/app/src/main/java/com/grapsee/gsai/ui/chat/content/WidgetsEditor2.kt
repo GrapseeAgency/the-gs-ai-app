@@ -15,6 +15,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,19 +156,22 @@ private fun SheetEditorView(w: EditorWidgetData) {
     var editing by remember { mutableStateOf<String?>(null) }
     val cols = 6
     val rows = 10
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val cellWidth = 76.dp * scale
+    val rowLabelWidth = 30.dp * scale
     WidgetCardShell(w.title.ifEmpty { "Spreadsheet" }, "editor") {
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             Row {
-                Box(Modifier.width(30.dp))
+                Box(Modifier.width(rowLabelWidth))
                 repeat(cols) { c ->
-                    Box(Modifier.width(76.dp)) {
+                    Box(Modifier.width(cellWidth)) {
                         Text(colName(c), style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary)
                     }
                 }
             }
             repeat(rows) { r ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${r + 1}", style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary, modifier = Modifier.width(30.dp))
+                    Text("${r + 1}", style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary, modifier = Modifier.width(rowLabelWidth))
                     repeat(cols) { c ->
                         val ref = "${colName(c)}${r + 1}"
                         val raw = cells[ref] ?: ""
@@ -180,7 +185,8 @@ private fun SheetEditorView(w: EditorWidgetData) {
                         val isFormula = raw.startsWith("=")
                         Box(
                             Modifier
-                                .width(76.dp)
+                                .width(cellWidth)
+                                .heightIn(min = 48.dp)
                                 .border(0.5.dp, GsTheme.colors.divider)
                                 .clickable { editing = ref }
                                 .padding(horizontal = 6.dp, vertical = 7.dp)

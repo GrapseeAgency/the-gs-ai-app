@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -683,7 +684,7 @@ internal fun FlashcardsWidgetView(w: FlashcardsWidget) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(120.dp)
+                        .heightIn(min = 120.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(c.raisedSurface)
                         .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
@@ -717,6 +718,8 @@ internal fun FlashcardsWidgetView(w: FlashcardsWidget) {
                     ) { Text("Prev") }
                     Text(
                         "${safeIndex + 1} / ${w.cards.size} (tap card to flip)",
+                        modifier = Modifier.weight(1f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         style = MaterialTheme.typography.labelSmall,
                         color = c.textTertiary
                     )
