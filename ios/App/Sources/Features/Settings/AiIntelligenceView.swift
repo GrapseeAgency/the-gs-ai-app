@@ -252,7 +252,7 @@ struct AiIntelligenceView: View {
     /// on one baseline; without that the High tile's longer copy pushed its
     /// radio below the other three.
     private var effortRow: some View {
-        let minimum = Aero.scaledLength(75, relativeTo: .caption)
+        let minimum = max(Aero.scaledLength(75, relativeTo: .caption), dynamicTypeSize.isAccessibilitySize ? 150 : 75)
         let columns = effortWidth >= 4 * minimum ? 4 : effortWidth >= 2 * minimum ? 2 : 1
         return VStack(spacing: 6) {
             ForEach(0..<(Self.efforts.count / columns), id: \.self) { row in

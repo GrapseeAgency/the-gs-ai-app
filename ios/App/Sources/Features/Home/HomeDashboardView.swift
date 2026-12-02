@@ -593,7 +593,7 @@ private struct GlassCircleButton: View {
                        size: 17,
                        color: Aero.text)
                 .frame(width: 46, height: 46)
-                .gsGlass(.floatingControl, corner: 23)
+                .gsCapsuleGlass(.floatingControl)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
