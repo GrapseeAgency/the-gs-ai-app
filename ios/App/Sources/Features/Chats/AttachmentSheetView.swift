@@ -235,8 +235,7 @@ struct AttachmentSheetView: View {
             (value: "auto", label: "Auto"),
         ]
         return VStack(alignment: .leading, spacing: 6) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6),
-                                      count: dynamicTypeSize.isAccessibilitySize ? 1 : 3), spacing: 6) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 190 : 90), spacing: 6)], spacing: 6) {
                 ForEach(modes, id: \.value) { mode in
                     let on = selectedMode == mode.value
                     Button { onModeSelected(mode.value) } label: {
@@ -318,10 +317,10 @@ struct AttachmentSheetView: View {
             ]
         }
 
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
         var body: some View {
-            // Three equal cards that FIT the panel. The old row was a 148pt
-            // horizontal carousel, so the third mode was half off-screen.
-            HStack(spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 220 : 105), spacing: 8)], spacing: 8) {
                 ForEach(modes, id: \.value) { mode in
                     ModeCarouselCard(
                         label: mode.label,
@@ -362,8 +361,8 @@ struct AttachmentSheetView: View {
                     }
                     Text(hint)
                         .font(Aero.metadata())
-                        .foregroundStyle((selected ? Aero.accent : Aero.text).opacity(0.75))
-                        .lineLimit(1)
+                        .foregroundStyle(Aero.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)

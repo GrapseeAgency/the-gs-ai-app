@@ -601,11 +601,8 @@ struct ExploreView: View {
                         .id("explore-top")
                         .padding(.horizontal, 16)
                         .padding(.top, 6)
-                        // clearance for the floating dock (height + margins)
-                        .padding(.bottom, 96)
+                        .padding(.bottom, 16)
                     }
-                }
-                .overlay(alignment: .bottom) {
                     ExploreDock(
                         onOpenHome: onOpenHome,
                         onScrollToTop: {
@@ -613,9 +610,9 @@ struct ExploreView: View {
                         },
                         onOpenSettings: onOpenSettings
                     )
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 12)
                     .frame(maxWidth: 560)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 6)
                 }
                 .frame(maxWidth: 800)
                 .frame(maxWidth: .infinity)

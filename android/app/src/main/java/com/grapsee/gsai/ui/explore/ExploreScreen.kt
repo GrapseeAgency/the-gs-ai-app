@@ -385,7 +385,7 @@ private fun ExplorePage(
     inkHeader: Color,
     inkBody: Color,
     inkMuted: Color,
-    bottomOverlay: @Composable () -> Unit = {},
+    bottomOverlay: (@Composable () -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val isDark = LocalGsIsDark.current
@@ -407,17 +407,16 @@ private fun ExplorePage(
                 .widthIn(max = 800.dp)
                 .fillMaxSize(),
         ) {
-            content()
-        }
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            bottomOverlay()
+            if (bottomOverlay != null) {
+                Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+                Box(Modifier.align(Alignment.CenterHorizontally)
+                    .widthIn(max = 560.dp).fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    bottomOverlay()
+                }
+            } else {
+                content()
+            }
         }
     }
 }
@@ -497,28 +496,32 @@ private fun ExploreDock(
     // the pill's ink is fixed deep brown in both mocks and on Home's
     // Generate pill — the peach capsule never inverts with the scheme
     val pillInk = Color(0xFF4A2414)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val compact = maxWidth < 300.dp || LocalDensity.current.fontScale > 1.25f
     Row(
         Modifier
             .fillMaxWidth()
+            .then(if (maxWidth < 164.dp) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
             .gsGlass(GsGlassRole.FloatingControl, CircleShape, metalEdge = false)
-            .padding(10.dp),
+            .padding(if (compact) 4.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
         Box(
             Modifier
-                .size(46.dp)
+                .size(48.dp)
                 .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Home") { onOpenHome() },
             contentAlignment = Alignment.Center,
         ) {
             Icon(GsIcons.House, contentDescription = null, tint = inkStrong, modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(if (compact) 4.dp else 12.dp))
         // the mock's lit action: a peach capsule, compass seated in a white well
         Row(
             Modifier
                 .widthIn(max = 157.dp)
-                .height(46.dp)
+                .heightIn(min = 48.dp)
                 .shadow(
                     elevation = 8.dp,
                     shape = CircleShape,
@@ -545,6 +548,7 @@ private fun ExploreDock(
             ) {
                 Icon(GsIcons.Compass, contentDescription = null, tint = pillInk, modifier = Modifier.size(15.dp))
             }
+            if (!compact) {
             Spacer(Modifier.width(8.dp))
             Text(
                 "Explore",
@@ -552,13 +556,14 @@ private fun ExploreDock(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
                 color = pillInk,
-                maxLines = 1,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(if (compact) 4.dp else 12.dp))
         Box(
             Modifier
-                .size(46.dp)
+                .size(48.dp)
                 .gsGlass(GsGlassRole.CompactControl, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = "Settings") { onOpenSettings() },
             contentAlignment = Alignment.Center,
@@ -566,6 +571,7 @@ private fun ExploreDock(
             Icon(GsIcons.Settings, contentDescription = null, tint = inkStrong, modifier = Modifier.size(20.dp))
         }
     }
+}
 }
 
 @Composable
@@ -1002,8 +1008,7 @@ fun ExploreScreen(
                     onOpenChat(prompt, false)
                 }
             }
-            // clearance for the floating dock (height + margins)
-            Spacer(Modifier.height(96.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

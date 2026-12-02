@@ -21,21 +21,34 @@ struct ExploreDock: View {
     /// Generate pill — the peach capsule never inverts with the scheme.
     private static let pillInk = Color(red: 0.29, green: 0.14, blue: 0.08)
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 0) {
+        ViewThatFits(in: .horizontal) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                dockContents(compact: false).fixedSize(horizontal: true, vertical: false)
+            }
+            dockContents(compact: true).fixedSize(horizontal: true, vertical: false)
+            ScrollView(.horizontal, showsIndicators: false) {
+                dockContents(compact: true)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func dockContents(compact: Bool) -> some View {
+        HStack(spacing: compact ? 4 : 14) {
             dockCircle(glyph: "home", label: "Home", action: onOpenHome)
-            Spacer(minLength: 8)
-            explorePill
-            Spacer(minLength: 8)
+            explorePill(compact: compact)
             dockCircle(glyph: "settings", label: "Settings", action: onOpenSettings)
         }
-        .padding(10)
+        .padding(compact ? 6 : 10)
         .gsCapsuleGlass(.floatingControl, metalEdge: false)
     }
 
     /// The mock's lit action: a peach capsule with the compass seated in
     /// a small white well, labelled, reading as the page you are on.
-    private var explorePill: some View {
+    private func explorePill(compact: Bool) -> some View {
         Button(action: onScrollToTop) {
             HStack(spacing: 8) {
                 ZStack {
@@ -44,13 +57,15 @@ struct ExploreDock: View {
                         .frame(width: 30, height: 30)
                     NexlyGlyph(name: "compass", size: 19, color: Self.pillInk)
                 }
-                Text("Explore")
-                    .font(Aero.bodyMedium().weight(.semibold))
-                    .foregroundStyle(Self.pillInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.9)
+                if !compact {
+                    Text("Explore")
+                        .font(Aero.bodyMedium().weight(.semibold))
+                        .foregroundStyle(Self.pillInk)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
             }
-            .frame(maxWidth: 157, minHeight: 46)
+            .padding(.horizontal, compact ? 8 : 12)
+            .frame(minWidth: 48, minHeight: 48)
             .background(
                 Capsule().fill(
                     LinearGradient(
