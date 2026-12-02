@@ -125,9 +125,12 @@ struct GsDialog: View {
                 } label: {
                     Text(confirmLabel)
                         .font(.custom(Aero.productName(.semibold), size: 13.5, relativeTo: .callout))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
+                        .foregroundStyle(destructive ? Aero.onError : Aero.onAccent)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                         .background(
                             Capsule().fill(
                                 LinearGradient(
@@ -333,7 +336,8 @@ struct GsPromptDialog: View {
                     .submitLabel(.done)
                     .onSubmit(submit)
                     .padding(.horizontal, 14)
-                    .frame(height: 46)
+                    .padding(.vertical, 10)
+                    .frame(minHeight: 46)
                     .background(
                         RoundedRectangle(cornerRadius: 16)
                             .fill(Aero.inputSurface)
@@ -343,38 +347,51 @@ struct GsPromptDialog: View {
 
                 Spacer().frame(height: 14)
 
-                HStack(spacing: 8) {
-                    Button(action: onDismiss) {
-                        Text("Cancel")
-                            .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
-                            .foregroundStyle(Aero.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        cancelButton.fixedSize(horizontal: true, vertical: false)
+                        confirmButton.fixedSize(horizontal: true, vertical: false)
                     }
-                    .buttonStyle(.plain)
-
-                    Button(action: submit) {
-                        Text(confirmLabel)
-                            .font(.custom(Aero.productName(.semibold), size: 12.5, relativeTo: .footnote))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 46)
-                            .background(
-                                Capsule().fill(
-                                    LinearGradient(
-                                        colors: [Aero.accentStrong, Aero.accent],
-                                        startPoint: .top, endPoint: .bottom))
-                            )
-                            .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.28),
-                                preserveBorder: draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    VStack(spacing: 8) {
+                        confirmButton
+                        cancelButton
                     }
-                    .buttonStyle(KineticPressStyle())
-                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
                 }
+                .frame(maxWidth: .infinity)
             }
             .padding(18)
         }
         .onAppear { focused = true }
+    }
+
+    private var cancelButton: some View {
+        Button(action: onDismiss) {
+            Text("Cancel")
+                .font(.custom(Aero.productName(.regular), size: 13, relativeTo: .body))
+                .foregroundStyle(Aero.text)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .gsCapsuleGlass(.compactControl)
+        }
+        .buttonStyle(KineticPressStyle())
+    }
+
+    private var confirmButton: some View {
+        let valid = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return Button(action: submit) {
+            Text(confirmLabel)
+                .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .body))
+                .foregroundStyle(Aero.onAccent)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Capsule().fill(Aero.accent))
+        }
+        .buttonStyle(KineticPressStyle())
+        .disabled(!valid)
+        .opacity(valid ? 1 : 0.5)
     }
 }

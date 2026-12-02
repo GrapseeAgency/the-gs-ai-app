@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -233,7 +234,7 @@ fun GsDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .then(
                         if (!destructive) {
                             Modifier.shadow(
@@ -262,7 +263,8 @@ fun GsDialog(
                         }
                     )
                     .argentComponentBorder(pillShape, Color.White.copy(alpha = 0.30f))
-                    .clickable(role = Role.Button, onClick = { onConfirm(); onDismiss() }),
+                    .clickable(role = Role.Button, onClick = { onConfirm(); onDismiss() })
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -271,7 +273,8 @@ fun GsDialog(
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GsFonts.Product,
-                    color = Color.White
+                    color = if (destructive) colors.onError else colors.onAccent,
+                    textAlign = TextAlign.Center
                 )
             }
 
@@ -422,7 +425,7 @@ fun GsPromptDialog(
     confirmLabel: String = "Save",
 ) {
     val colors = GsTheme.colors
-    var draft by remember { mutableStateOf(initial) }
+    var draft by rememberSaveable(initial) { mutableStateOf(initial) }
     val submit: () -> Unit = {
         if (draft.isNotBlank()) {
             onConfirm(draft.trim())
@@ -463,38 +466,39 @@ fun GsPromptDialog(
                 onDone = submit,
             )
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Cancel",
-                    fontSize = 12.5.sp,
-                    fontFamily = GsFonts.Product,
-                    color = colors.textSecondary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(999.dp))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = maxWidth < 270.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
+                val cancel: @Composable (Modifier) -> Unit = { m ->
+                    Box(m.heightIn(min = 48.dp)
+                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(999.dp))
                         .clickable(role = Role.Button, onClick = onDismiss)
-                        .padding(vertical = 13.dp),
-                    textAlign = TextAlign.Center
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text("Cancel", fontSize = 13.sp, color = colors.textPrimary, textAlign = TextAlign.Center)
+                    }
+                }
+                val confirm: @Composable (Modifier) -> Unit = { m ->
+                    Box(m.heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            Brush.verticalGradient(listOf(colors.accentStrong, colors.accent))
-                        )
-                        .argentComponentBorder(RoundedCornerShape(999.dp), Color.White.copy(alpha = 0.28f))
-                        .clickable(role = Role.Button, onClick = submit),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = confirmLabel,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = GsFonts.Product,
-                        color = Color.White
-                    )
+                        .background(if (draft.isNotBlank()) colors.accent else colors.raisedSurface)
+                        .clickable(enabled = draft.isNotBlank(), role = Role.Button, onClick = submit)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(confirmLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            color = if (draft.isNotBlank()) colors.onAccent else colors.textSecondary,
+                            textAlign = TextAlign.Center)
+                    }
+                }
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        confirm(Modifier.fillMaxWidth())
+                        cancel(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        cancel(Modifier.weight(1f))
+                        confirm(Modifier.weight(1f))
+                    }
                 }
             }
         }
