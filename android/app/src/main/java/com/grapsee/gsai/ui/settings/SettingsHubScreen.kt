@@ -4,6 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -189,24 +192,33 @@ fun SettingsHubScreen(
         // ---- Upgrade card -------------------------------------------------
         Spacer(Modifier.height(10.dp))
         RefCard(role = GsGlassRole.CardLight) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            val compact = maxWidth < 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val planAction: @Composable () -> Unit = {
+                RefInlinePill(label = "View plan", icon = GsIcons.ArrowRight) {
+                    onNavigate(GsRoutes.SETTINGS_PLAN)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 RefWellTile(icon = GsIcons.Sparkles, tone = GsWellTone.Peach, size = 34.dp)
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            "Upgrade to Nexly Pro",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            fontFamily = GsFonts.Product,
-                            color = colors.textPrimary,
-                        )
-                        GsMetallicBadge("PRO")
+                    val label: @Composable () -> Unit = {
+                        Text("Upgrade to Nexly Pro", fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold, fontFamily = GsFonts.Product,
+                            color = colors.textPrimary)
+                    }
+                    if (compact) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            label()
+                            GsMetallicBadge("PRO")
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.weight(1f, fill = false)) { label() }
+                            GsMetallicBadge("PRO")
+                        }
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -216,12 +228,16 @@ fun SettingsHubScreen(
                         fontFamily = GsFonts.Product,
                         color = colors.textTertiary,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    RefInlinePill(
-                        label = "View plan",
-                        icon = GsIcons.ArrowRight,
-                    ) { onNavigate(GsRoutes.SETTINGS_PLAN) }
+                    if (compact) {
+                        Spacer(Modifier.height(6.dp))
+                        planAction()
+                    }
                 }
+                if (!compact) {
+                    Spacer(Modifier.width(8.dp))
+                    planAction()
+                }
+            }
             }
         }
 

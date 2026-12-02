@@ -374,53 +374,46 @@ fun RefSheetRow(
     trailing: @Composable () -> Unit = { DefaultChevron() },
 ) {
     val colors = GsTheme.colors
-    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (onClick != null) Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 11.dp)) {
-        val compact = maxWidth < 220.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-        if (leading != null) {
-            leading()
-            Spacer(Modifier.width(11.dp))
-        } else {
-            Spacer(Modifier.width(2.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = GsFonts.Product,
-                color = colors.textPrimary,
-            )
-            if (subtitle != null) {
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    subtitle,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    fontFamily = GsFonts.Product,
-                    color = colors.textSecondary,
-                )
+    RefMeasuredTrailingRow(
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp)
+            .then(if (onClick != null) Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        leading = {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (leading != null) {
+                    leading()
+                    Spacer(Modifier.width(11.dp))
+                } else {
+                    Spacer(Modifier.width(2.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = GsFonts.Product,
+                        color = colors.textPrimary,
+                    )
+                    if (subtitle != null) {
+                        Spacer(Modifier.height(1.dp))
+                        Text(
+                            subtitle,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            fontFamily = GsFonts.Product,
+                            color = colors.textSecondary,
+                        )
+                    }
+                    if (extra != null) {
+                        Spacer(Modifier.height(4.dp))
+                        extra()
+                    }
+                }
             }
-            if (extra != null) {
-                Spacer(Modifier.height(4.dp))
-                extra()
-            }
-        }
-        if (!compact) {
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.widthIn(max = maxWidth * 0.45f)) { trailing() }
-        }
-        }
-        if (compact) {
-            Box(Modifier.align(Alignment.End).padding(top = 4.dp)) { trailing() }
-        }
-        }
-    }
+        },
+        trailing = trailing,
+    )
 }
 
 /** The same row with the sheet's own 34×20 switch in the trailing slot. */

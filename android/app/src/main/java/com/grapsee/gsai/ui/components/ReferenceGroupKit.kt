@@ -38,6 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -271,49 +273,40 @@ fun RefNavRow(
         // 3.9 while the type was 15/12.5 — the number moves with the type, and
         // both were measured off the render, not guessed.
         .padding(horizontal = 12.dp, vertical = 9.7.dp)
-    BoxWithConstraints(modifier.then(base)) {
-        val compact = maxWidth < 220.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-        if (leading != null) {
-            leading()
-            Spacer(Modifier.width(11.dp))
-        } else {
-            Spacer(Modifier.width(2.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = GsFonts.Product,
-                color = if (danger) colors.error else colors.textPrimary,
-            )
-            if (subtitle != null) {
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    subtitle,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    fontFamily = GsFonts.Product,
-                    color = colors.textSecondary,
-                )
+    RefMeasuredTrailingRow(
+        modifier = modifier.then(base),
+        leading = {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (leading != null) {
+                    leading()
+                    Spacer(Modifier.width(11.dp))
+                } else {
+                    Spacer(Modifier.width(2.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = GsFonts.Product,
+                        color = if (danger) colors.error else colors.textPrimary,
+                    )
+                    if (subtitle != null) {
+                        Spacer(Modifier.height(1.dp))
+                        Text(
+                            subtitle,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            fontFamily = GsFonts.Product,
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
             }
-        }
-        if (!compact) {
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.widthIn(max = maxWidth * 0.45f)) { trailing() }
-        }
-        }
-        if (compact) {
-            Box(Modifier.align(Alignment.End).padding(top = 4.dp)) { trailing() }
-        }
-        }
-    }
+        },
+        trailing = trailing,
+    )
 }
 
 /** A right-aligned value on a static row (e.g. "Not set", "Balanced"). */
@@ -643,6 +636,50 @@ fun RefSettingsPage(
                     Column(Modifier.fillMaxWidth().padding(horizontal = inset).padding(bottom = 26.dp), content = content)
                 }
             }
+            }
+        }
+    }
+}
+
+
+/** Two-slot native row. Measure the trailing control first and keep it inline
+ * whenever the remaining label region is usable. Stack only when necessary.
+ * The same composed controls survive rotation and window resizing. */
+@Composable
+internal fun RefMeasuredTrailingRow(
+    modifier: Modifier = Modifier,
+    leading: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            Box { leading() }
+            Box { trailing() }
+        }
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val tail = measurables[1].measure(loose)
+        val gap = if (tail.width == 0 && tail.height == 0) 0 else 8.dp.roundToPx()
+        val minimumLabelWidth = (148.dp * fontScale.coerceAtLeast(1f)).roundToPx()
+        val stacked = constraints.hasBoundedWidth &&
+            constraints.maxWidth - tail.width - gap < minimumLabelWidth
+        val headLimit = if (constraints.hasBoundedWidth && !stacked)
+            (constraints.maxWidth - tail.width - gap).coerceAtLeast(0)
+        else constraints.maxWidth
+        val head = measurables[0].measure(loose.copy(maxWidth = headLimit))
+        val width = constraints.constrainWidth(if (stacked) maxOf(head.width, tail.width)
+            else head.width + gap + tail.width)
+        val height = constraints.constrainHeight(if (stacked) head.height + gap + tail.height
+            else maxOf(head.height, tail.height))
+        layout(width, height) {
+            if (stacked) {
+                head.placeRelative(0, 0)
+                tail.placeRelative((width - tail.width).coerceAtLeast(0), head.height + gap)
+            } else {
+                head.placeRelative(0, ((height - head.height) / 2).coerceAtLeast(0))
+                tail.placeRelative((width - tail.width).coerceAtLeast(0),
+                    ((height - tail.height) / 2).coerceAtLeast(0))
             }
         }
     }
