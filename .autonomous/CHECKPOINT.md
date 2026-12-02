@@ -38,3 +38,11 @@
 - Next: fix remaining native widget controls (form, calculator, checklist, panel, table) and investigate generic placeholder behavior, media playback, image caching parity, dark/high-contrast surfaces and adaptive layouts. Preserve real state and existing native architecture. Inspect current head and source before editing; do not repeat completed work. Use guarded commits and respect root AGENTS.md.
 - Scope: Android/iOS only, no web or CI modifications, no test-only work. Builds and device verification not executed. No claim of full completion.
 - User authorized five additional hours of continuation on December 2; independent hourly sessions scheduled for 13:00–17:00 Asia/Dhaka, with no new edits after 17:05. Do not schedule further sessions or treat scheduling as proof of execution.
+
+## Generated form corrections — 2026-12-02
+
+- Native source head: 667d1f443d2b3c84ad74e8078dfe4ca0cc12fc36.
+- 1557fce Android: synchronize shown and submitted values, reject invalid numeric input, discard stale submission preview, improve glass selection controls, remove fictional file picker and chat OTP entry.
+- 667d1f4 iOS: remove fictional file options, block unsupported required file/OTP fields, validate required choices and ratings, clamp numeric state consistently, clear state on source changes, prevent duplicate unchanged submission and disable when host callback unavailable, improve glass option touch targets.
+- File uploads remain supported through the actual chat composer, not widget form controls. Required unsupported fields must be completed outside these forms. This is an explicit capability limitation rather than fake upload success.
+- Next: inspect calculator field state, expression parser resource limits, quiz/poll selection, checklist and panel controls. Preserve real native behavior, source data fidelity, and existing artwork. Guard commits against concurrent sessions. No web or CI changes. No builds or runtime tests performed, as requested. Full scope unfinished.
