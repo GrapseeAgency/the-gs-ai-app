@@ -1359,6 +1359,59 @@ private struct TranslationSheet: View {
 
 // MARK: - Bubble
 
+/// A single isolated parser owns the caches. No parse, JSON validation or
+/// streaming-prefix mutation executes on SwiftUI's main actor.
+private struct ResponseParseRequestIOS: Equatable {
+    let id: UUID
+    let content: String
+    let streaming: Bool
+}
+
+private actor ResponseBlockParserIOS {
+    static let shared = ResponseBlockParserIOS()
+
+    private final class Box {
+        let blocks: [Block]
+        init(_ blocks: [Block]) { self.blocks = blocks }
+    }
+    private struct LiveEntry {
+        let content: String
+        let blocks: [Block]
+    }
+    private let completed = NSCache<NSString, Box>()
+    private var live: [UUID: LiveEntry] = [:]
+
+    init() {
+        completed.countLimit = 96
+        completed.totalCostLimit = 8 * 1024 * 1024
+    }
+
+    func blocks(_ request: ResponseParseRequestIOS) -> [Block] {
+        guard !Task.isCancelled else { return [] }
+        if request.streaming {
+            if let entry = live[request.id], entry.content == request.content { return entry.blocks }
+            let previous = live[request.id]
+            let parsed = parseStreamingBlocks(previousContent: previous?.content ?? "",
+                previousBlocks: previous?.blocks ?? [], content: request.content)
+            if !Task.isCancelled {
+                if live.count >= 8 && previous == nil { live.removeAll(keepingCapacity: true) }
+                live[request.id] = LiveEntry(content: request.content, blocks: parsed)
+            }
+            return parsed
+        }
+        live.removeValue(forKey: request.id)
+        let key = "\(request.id.uuidString):\(request.content)" as NSString
+        if let hit = completed.object(forKey: key) { return hit.blocks }
+        let parsed = request.content.isEmpty
+            ? [.paragraph(spans: [.text("…")], sourceStart: 0)]
+            : parseBlocks(request.content)
+        if !Task.isCancelled {
+            completed.setObject(Box(parsed), forKey: key, cost: request.content.utf8.count * 4)
+        }
+        return parsed
+    }
+}
+
 struct MessageBubble: View, Equatable {
 
     let message: ChatViewModel.ChatMessage
@@ -1396,6 +1449,7 @@ struct MessageBubble: View, Equatable {
     var onFeedback: (String?) -> Void = { _ in }
 
     @State private var copied = false
+    @State private var renderedBlocks: [Block] = []
     @State private var menuShareItems: [Any]? = nil
     @State private var sawThinking = false
     @State private var lastEffort: String? = nil
@@ -1454,6 +1508,13 @@ struct MessageBubble: View, Equatable {
                 ResponseActivityPresenterIOS(items: menuShareItems) { self.menuShareItems = nil }
                     .frame(width: 0, height: 0)
             }
+        }
+        .task(id: ResponseParseRequestIOS(id: message.id, content: message.content, streaming: message.isStreaming)) {
+            guard message.role != "user" else { return }
+            let request = ResponseParseRequestIOS(id: message.id, content: message.content, streaming: message.isStreaming)
+            let parsed = await ResponseBlockParserIOS.shared.blocks(request)
+            guard !Task.isCancelled else { return }
+            renderedBlocks = parsed
         }
         .onChange(of: effectiveMode) { value in
             if value == "thinking" { sawThinking = true }
@@ -1606,10 +1667,11 @@ struct MessageBubble: View, Equatable {
                 size: 32,
                 animate: message.isStreaming
             )
+            .gsReflectiveContextMenu { bubbleMenu }
 
             VStack(alignment: .leading, spacing: 6) {
                 NexlyAssistantBlocksView(
-                    blocks: message.isStreaming ? streamingBlocks : finalizedBlocks,
+                    blocks: renderedBlocks,
                     sourceText: message.content,
                     isStreaming: message.isStreaming,
                     showStatus: showThinkingCard,
@@ -1635,7 +1697,7 @@ struct MessageBubble: View, Equatable {
                             .strokeBorder(Aero.accent, lineWidth: 2)
                     }
                 }
-                .gsReflectiveContextMenu { bubbleMenu }
+                // Keep the response's interactive controls outside the parent long-press recognizer.
 
                 // On compact phones, keep the action and feedback rows separate
                 // instead of reducing their hit targets or hiding the timestamp.
@@ -1668,19 +1730,10 @@ struct MessageBubble: View, Equatable {
     /// Thinking/Reasoning/Effort panel survives finalize for these turns.
     private var hasPlan: Bool {
         if message.content.range(of: "```plan", options: .caseInsensitive) != nil { return true }
-        return finalizedBlocks.contains { block in
+        return renderedBlocks.contains { block in
             if case .plan(_, _, _) = block { return true }
             return false
         }
-    }
-
-    /// Finalized content → ordered blocks (STEP 5). Empty content renders the
-    /// quiet ellipsis paragraph; everything else parses once and caches.
-    private var finalizedBlocks: [Block] {
-        if message.content.isEmpty {
-            return [.paragraph(spans: [.text("…")], sourceStart: 0)]
-        }
-        return Self.cachedBlocks(for: message)
     }
 
     /// PHASE 8.1: ordinal → URL for the answer's `[N]` citation chips. Built
@@ -1695,63 +1748,6 @@ struct MessageBubble: View, Equatable {
             links[source.ordinal] = source.url
         }
         return links
-    }
-
-    // MARK: Per-message parse cache (deep-perf pass 80-b, STEP 5 upgrade)
-
-    /// Block parse per finished message, keyed by turn id AND content — the
-    /// content suffix keeps a regenerated turn from serving a stale parse.
-    /// LazyVStack rows re-evaluate on every (re)materialisation — without the
-    /// cache, scrolling back through a thread re-parsed per bubble per pass.
-    /// NSCache auto-evicts under memory pressure; blocks are style-free data,
-    /// so one entry serves both appearances.
-    private static let blockCache = NSCache<NSString, BlockBox>()
-
-    private final class BlockBox {
-        let blocks: [Block]
-        init(_ blocks: [Block]) { self.blocks = blocks }
-    }
-
-    private static func cachedBlocks(for message: ChatViewModel.ChatMessage) -> [Block] {
-        let key = "\(message.id.uuidString):\(message.content)" as NSString
-        if let box = blockCache.object(forKey: key) { return box.blocks }
-        let blocks = parseBlocks(message.content)
-        blockCache.setObject(BlockBox(blocks), forKey: key)
-        return blocks
-    }
-
-    // MARK: Live streaming parse cache (TASK 1b)
-
-    /// Incremental block parse for the LIVE bubble. One entry per streaming
-    /// message: the previous input + its frozen-prefix parse feed
-    /// parseStreamingBlocks so each ~30 Hz flush re-parses only the tail.
-    /// Bounded: a handful of live bubbles exist at once; entries for settled
-    /// messages simply age out of the ring.
-    private static let streamParseCache = StreamParseCache()
-
-    private var streamingBlocks: [Block] {
-        Self.streamParseCache.blocks(id: message.id, content: message.content)
-    }
-
-    private final class StreamParseCache {
-        private struct Entry {
-            let input: String
-            let blocks: [Block]
-        }
-        private var entries: [UUID: Entry] = [:]
-
-        func blocks(id: UUID, content: String) -> [Block] {
-            if let hit = entries[id], hit.input == content { return hit.blocks }
-            let previous = entries[id]
-            let parsed = parseStreamingBlocks(
-                previousContent: previous?.input ?? "",
-                previousBlocks: previous?.blocks ?? [],
-                content: content
-            )
-            if entries.count > 8 { entries.removeAll(keepingCapacity: true) }
-            entries[id] = Entry(input: content, blocks: parsed)
-            return parsed
-        }
     }
 
     private var bubbleMenu: some View {
