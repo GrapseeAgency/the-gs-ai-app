@@ -13,6 +13,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -547,11 +551,11 @@ private class TerrainWorld(spec: SimWidget) : SimWorld(spec) {
 // --- game --------------------------------------------------------------------
 
 private class GameWorld(spec: SimWidget) : SimWorld(spec) {
-    var score = 0
+    var score by mutableIntStateOf(0)
         private set
-    var lives = 3
+    var lives by mutableIntStateOf(3)
         private set
-    var over = false
+    var over by mutableStateOf(false)
         private set
     private var px = SIM_W / 2f
     private val py = SIM_H - 18f
@@ -614,6 +618,7 @@ private fun createWorld(w: SimWidget): SimWorld = when (w.sim) {
     else -> ParticleWorld(w)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SimWidgetView(w: SimWidget) {
     val ctx = LocalContext.current
@@ -628,7 +633,7 @@ internal fun SimWidgetView(w: SimWidget) {
         var last = 0L
         while (running) {
             withFrameNanos { now ->
-                if (last != 0L) world.step(((now - last) / 1_000_000_000f) * speed)
+                if (last != 0L) world.step(((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f) * speed)
                 last = now
             }
             frame++
@@ -646,24 +651,33 @@ internal fun SimWidgetView(w: SimWidget) {
     }
 
     WidgetCardShell(w.title.ifEmpty { "Simulation — ${w.sim}" }, "sim") {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stageHeight = (maxWidth * (SIM_H / SIM_W)).coerceIn(120.dp, 480.dp)
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(210.dp)
+                .height(stageHeight)
+                .clipToBounds()
                 .pointerInput(world) {
                     detectTapGestures { p ->
                         val g = world as? GameWorld
                         if (g != null && g.over) world = createWorld(w) else world.tap(p, Size(size.width.toFloat(), size.height.toFloat()))
+                        frame++
                     }
                 }
                 .pointerInput(world) {
                     detectDragGestures { change, _ ->
                         change.consume()
                         world.drag(change.position, Size(size.width.toFloat(), size.height.toFloat()))
+                        frame++
                     }
                 }
         ) {
-            world.draw(this)
+            // The physics arrays are intentionally non-snapshot state. Read
+            // the frame counter in DRAW, not composition, to invalidate the
+            // Canvas on every simulation tick and on paused pointer input.
+            frame.let { world.draw(this) }
+        }
         }
         val caption = when (world) {
             is ClothWorld -> "drag the fabric — pull hard to tear · top row pinned"
@@ -680,14 +694,14 @@ internal fun SimWidgetView(w: SimWidget) {
             else -> "tap to burst the fountain"
         }
         Text(caption, style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary, modifier = Modifier.padding(top = 6.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { running = !running }) { Text(if (running) "Pause" else "Resume") }
             TextButton(onClick = { world = createWorld(w); frame = 0 }) { Text("Reset") }
             Text(
                 "speed ${"%.1f".format(speed)}×",
                 style = MaterialTheme.typography.labelSmall,
                 color = GsTheme.colors.textTertiary,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.padding(vertical = 8.dp)
             )
         }
         Slider(value = speed, onValueChange = { speed = it }, valueRange = 0.1f..3f, modifier = Modifier.fillMaxWidth())

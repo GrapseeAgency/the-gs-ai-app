@@ -3264,7 +3264,7 @@ struct CodeBlockCardView: View {
                         .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(height: 70, alignment: .bottom)
+                .frame(minHeight: 70, alignment: .bottom)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -3284,9 +3284,8 @@ struct CodeBlockCardView: View {
                 .id(runCount)
                 .padding(8)
         } else if !open && ["jsx", "tsx", "react"].contains(lang), let browserDocument {
-            ReactPreviewIOS(source: browserDocument, scope: "\(reactScope ?? localSourceID.uuidString):\(sourceStart ?? 0)")
+            ResponsiveReactPreviewIOS(source: browserDocument, scope: "\(reactScope ?? localSourceID.uuidString):\(sourceStart ?? 0)")
                 .id(runCount)
-                .frame(height: 420)
                 .padding(8)
         } else if !open && !supportsExecution {
             Text("Source only: no \(NexlyIcons.cleanPlainText(lang)) runtime is available in this app. Copy this source into a compatible environment; no execution has occurred here.")

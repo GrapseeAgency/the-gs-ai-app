@@ -12,6 +12,9 @@ package com.grapsee.gsai.ui.chat.content
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,7 +92,22 @@ private fun bondIndices(w: Stage3DWidget, size: Int): List<Pair<Int, Int>> =
 
 @Composable
 internal fun Stage3DWidgetView(w: Stage3DWidget) {
-    val stage = remember(w) { buildStage(w) }
+    val stage = remember(w) {
+        val raw = buildStage(w)
+        if (raw.isEmpty()) raw else {
+            // Center the supplied geometry, then normalize by its enclosing
+            // sphere. This is a view transform, not a change to source data.
+            val cx = (raw.minOf { it.x } + raw.maxOf { it.x }) / 2f
+            val cy = (raw.minOf { it.y } + raw.maxOf { it.y }) / 2f
+            val cz = (raw.minOf { it.z } + raw.maxOf { it.z }) / 2f
+            val radius = raw.maxOf { point ->
+                val x = point.x - cx; val y = point.y - cy; val z = point.z - cz
+                kotlin.math.sqrt(x*x + y*y + z*z)
+            }.coerceAtLeast(0.001f)
+            raw.map { it.copy(x = (it.x-cx)/radius, y = (it.y-cy)/radius, z = (it.z-cz)/radius,
+                r = (it.r/radius).coerceIn(0.03f, 0.4f)) }
+        }
+    }
     val bonds = remember(w) { bondIndices(w, stage.size) }
     var yaw by remember(w) { mutableFloatStateOf(0.6f) }
     var pitch by remember(w) { mutableFloatStateOf(0.35f) }
@@ -117,15 +135,17 @@ internal fun Stage3DWidgetView(w: Stage3DWidget) {
             )
             return@WidgetCardShell
         }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(230.dp)
+                .height((maxWidth * 0.85f).coerceIn(160.dp, 500.dp))
+                .clipToBounds()
                 .pointerInput(w) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
-                        yaw += dragAmount.x * 0.01f
-                        pitch = (pitch + dragAmount.y * 0.008f).coerceIn(-1.2f, 1.2f)
+                        yaw += dragAmount.x / size.width.coerceAtLeast(1) * 4f
+                        pitch = (pitch + dragAmount.y / size.height.coerceAtLeast(1) * 3f).coerceIn(-1.2f, 1.2f)
                         spinOn = false
                     }
                 }
@@ -137,7 +157,7 @@ internal fun Stage3DWidgetView(w: Stage3DWidget) {
             val cp = cos(pitch)
             val sp = sin(pitch)
             val d = 3.2f
-            val scale = min(cw, ch) / 2.4f
+            val scale = min(cw, ch) * 1.05f
             val projected = stage.map { p ->
                 // rotate yaw (Y axis) then pitch (X axis), then perspective
                 val x1 = p.x * cy - p.z * sy
@@ -161,13 +181,18 @@ internal fun Stage3DWidgetView(w: Stage3DWidget) {
                     drawLine(seriesInk(0).copy(alpha = depthAlpha), pa.first, pb.first, strokeWidth = 2f)
                 }
             }
-            order.forEach { (_, triple) ->
+            order.forEach { (index, triple) ->
                 val (pt, z, radius) = triple
                 val depth = ((z + 2f) / 4f).coerceIn(0f, 1f)
-                val color = seriesInk(stage[projected.indexOf(triple)].hueIdx)
+                val color = seriesInk(stage[index].hueIdx)
                 drawCircle(color.copy(alpha = 0.35f + 0.55f * depth), radius = radius, center = pt)
                 drawCircle(Color.White.copy(alpha = 0.25f * depth), radius = radius * 0.4f, center = Offset(pt.x - radius * 0.25f, pt.y - radius * 0.25f))
             }
+        }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            TextButton(onClick = { spinOn = !spinOn }) { Text(if (spinOn) "Pause rotation" else "Rotate") }
+            TextButton(onClick = { yaw = 0.6f; pitch = 0.35f; spinOn = false }) { Text("Reset") }
         }
         Row(Modifier.padding(top = 4.dp)) {
             Text(

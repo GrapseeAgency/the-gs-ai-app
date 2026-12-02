@@ -6,6 +6,14 @@ import android.webkit.WebViewClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -50,10 +58,21 @@ fun ReactPreviewAndroid(source: String, scope: String) {
         catch (_: Exception) { "<p>Not executed: the offline React runtime is unavailable.</p>" }
     }
     val origin = remember(scope) { ReactPreviewRuntimeAndroid.origin(scope) }
+    var expanded by remember(scope) { mutableStateOf(false) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val baseHeight = (maxWidth * 1.05f).coerceIn(220.dp, 520.dp)
+        Column(Modifier.fillMaxWidth()) {
+        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(if (expanded) "Compact preview" else "Expand preview")
+        }
     AndroidView(
-        modifier = Modifier.fillMaxWidth().height(420.dp),
+        modifier = Modifier.fillMaxWidth().height(if (expanded) (baseHeight * 1.6f).coerceAtMost(900.dp) else baseHeight),
         factory = { ctx -> WebView(ctx).apply {
             settings.javaScriptEnabled = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = false
+            isHorizontalScrollBarEnabled = true
+            isVerticalScrollBarEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
@@ -74,4 +93,6 @@ fun ReactPreviewAndroid(source: String, scope: String) {
         },
         onRelease = { it.stopLoading(); it.destroy() }
     )
+        }
+    }
 }

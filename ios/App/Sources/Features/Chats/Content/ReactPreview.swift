@@ -47,6 +47,29 @@ private final class ReactCanvasWebView: WKWebView {
 
 /// Dedicated web origin per response/snippet. Genuine WebKit localStorage is
 /// persistent, with no cookie/DOM/native-bridge access to the application.
+struct ResponsiveReactPreviewIOS: View {
+    let source: String
+    let scope: String
+    @State private var width: CGFloat = 320
+    @State private var expanded = false
+
+    var body: some View {
+        let baseHeight = min(520, max(220, width * 1.05))
+        VStack(alignment: .leading, spacing: 4) {
+            Button(expanded ? "Compact preview" : "Expand preview") { expanded.toggle() }
+                .font(.subheadline)
+                .frame(minHeight: 44)
+            ReactPreviewIOS(source: source, scope: scope)
+                .frame(maxWidth: .infinity)
+                .frame(height: expanded ? min(900, baseHeight * 1.6) : baseHeight)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
+            if measured > 0, measured.isFinite { width = measured }
+        }
+    }
+}
+
 struct ReactPreviewIOS: UIViewRepresentable {
     let source: String
     let scope: String
@@ -77,6 +100,8 @@ struct ReactPreviewIOS: UIViewRepresentable {
     }
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
         coordinator.restoreKeyboardInset()
+        view.stopLoading()
+        view.navigationDelegate = nil
     }
     final class Coordinator: NSObject, WKNavigationDelegate {
         weak var webView: WKWebView?
