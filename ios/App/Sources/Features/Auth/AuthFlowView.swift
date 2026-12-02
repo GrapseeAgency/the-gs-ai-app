@@ -542,9 +542,10 @@ struct AuthFlowView: View {
     // Short landscape, split windows and the number keyboard must not hide
     // the verification action. Use the live safe-area viewport, not UIScreen.
     private func scrollingStep<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        GeometryReader { viewport in
+        let page = content()
+        return GeometryReader { viewport in
             ScrollView {
-                content()
+                page
                     .frame(minHeight: max(0, viewport.size.height))
                     .frame(maxWidth: .infinity)
             }

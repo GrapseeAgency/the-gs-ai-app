@@ -195,7 +195,7 @@ final class NexlyChatRenderTests: XCTestCase {
     }
 
     func testCompactComposerFitsNarrowWindowWithLargeText() {
-        for width: CGFloat in [240, 280, 320, 600] {
+        for width in [CGFloat(240), 280, 320, 600] {
             for direction in [LayoutDirection.leftToRight, .rightToLeft] {
                 let view = CompactComposerFixture()
                     .environment(\.dynamicTypeSize, .accessibility3)
