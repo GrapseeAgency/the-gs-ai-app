@@ -22,6 +22,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.ui.theme.kineticPress
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -156,6 +161,7 @@ private fun RemoteThumb(url: String, modifier: Modifier, contentDesc: String? = 
         initialValue = imageCache.get(url)?.let { ImageState.Ready(it) } ?: ImageState.Loading,
         key1 = url
     ) {
+        value = imageCache.get(url)?.let { ImageState.Ready(it) } ?: ImageState.Loading
         value = if (!url.startsWith("https://")) {
             ImageState.Failed
         } else {
@@ -192,7 +198,7 @@ private fun Monogram(text: String, size: Dp = 40.dp) {
 }
 
 private fun openUrl(handler: UriHandler, url: String) {
-    if (url.isNotBlank()) runCatching { handler.openUri(url) }
+    widgetWebUrl(url)?.let { target -> runCatching { handler.openUri(target) } }
 }
 
 @Composable
@@ -274,7 +280,7 @@ private fun Gallery(items: List<MediaItem>) {
         shown.take(20).forEach { item ->
             Column(Modifier.width(150.dp)) {
                 RemoteThumb(
-                    item.thumb.ifBlank { item.url },
+                    item.thumb.takeIf { it.startsWith("https://") } ?: item.url,
                     Modifier.width(150.dp).height(105.dp),
                     item.caption.ifEmpty { item.title }
                 )
@@ -300,20 +306,23 @@ private fun Gallery(items: List<MediaItem>) {
 private fun VideoList(items: List<MediaItem>) {
     val c = GsTheme.colors
     val uri = LocalUriHandler.current
-    val inline = items.firstOrNull { it.url.startsWith("https://") }
+    val inlineIndex = items.indexOfFirst { it.url.startsWith("https://") && widgetWebUrl(it.url) != null }
+    val inline = items.getOrNull(inlineIndex)
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (inline != null) {
             MediaPlayerView("video", inline.url, inline.title, inline.thumb)
         }
-        items.drop(if (inline != null) 1 else 0).take(9).forEach { item ->
+        items.filterIndexed { index, _ -> index != inlineIndex }.take(9).forEach { item ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.raisedSurface)
-                    .clickable { openUrl(uri, item.url) }.padding(8.dp),
+                Modifier.fillMaxWidth().gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp))
+                    .then(if (widgetWebUrl(item.url) != null) Modifier.kineticPress()
+                        .clickable(role = Role.Button, onClickLabel = "Open video") { openUrl(uri, item.url) }
+                    else Modifier).padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     RemoteThumb(
-                        item.thumb.ifBlank { item.url },
+                        item.thumb.takeIf { it.startsWith("https://") } ?: item.url,
                         Modifier.width(120.dp).height(68.dp),
                         item.title
                     )
@@ -345,15 +354,18 @@ private fun VideoList(items: List<MediaItem>) {
 private fun AudioList(items: List<MediaItem>) {
     val c = GsTheme.colors
     val uri = LocalUriHandler.current
-    val inline = items.firstOrNull { it.url.startsWith("https://") }
+    val inlineIndex = items.indexOfFirst { it.url.startsWith("https://") && widgetWebUrl(it.url) != null }
+    val inline = items.getOrNull(inlineIndex)
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (inline != null) {
             MediaPlayerView("audio", inline.url, inline.title)
         }
-        items.drop(if (inline != null) 1 else 0).take(9).forEach { item ->
+        items.filterIndexed { index, _ -> index != inlineIndex }.take(9).forEach { item ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.raisedSurface)
-                    .clickable { openUrl(uri, item.url) }.padding(horizontal = 10.dp, vertical = 9.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp))
+                    .then(if (widgetWebUrl(item.url) != null) Modifier.kineticPress()
+                        .clickable(role = Role.Button, onClickLabel = "Open audio") { openUrl(uri, item.url) }
+                    else Modifier).padding(horizontal = 10.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -569,95 +581,37 @@ private fun CitationList(items: List<MediaItem>) {
     val uri = LocalUriHandler.current
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.take(20).forEachIndexed { i, item ->
-            val domain = item.domain.ifBlank { item.url.substringAfter("://", "").substringBefore('/') }
-            val hay = "$domain ${item.url}".lowercase()
-            val academic = ".edu" in hay || "nature.com" in hay || "arxiv.org" in hay || "ieee.org" in hay || "acm.org" in hay
+            val link = widgetWebUrl(item.url)
+            val domain = link?.let { runCatching { java.net.URI(it).host }.getOrNull() }
+                ?: item.domain
             Row(
                 verticalAlignment = Alignment.Top,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.78f))
-                    .border(1.dp, Color(0xFFE3DCFA), RoundedCornerShape(14.dp))
-                    .clickable { openUrl(uri, item.url) }
+                modifier = Modifier.fillMaxWidth()
+                    .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(14.dp))
+                    .then(if (link != null) Modifier.kineticPress()
+                        .clickable(role = Role.Button, onClickLabel = "Open source ${i + 1}") { openUrl(uri, link) }
+                    else Modifier)
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 1.dp)
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFEDE5FF))
-                        .border(1.dp, Color(0xFFD5C6FF), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "${i + 1}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF5B3DF5),
-                        fontWeight = FontWeight.Bold
-                    )
+                Box(Modifier.size(30.dp).gsGlass(GsGlassRole.InlineLabel, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Text("${i + 1}", style = MaterialTheme.typography.labelMedium,
+                        color = c.textPrimary, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        item.title.ifBlank { item.url },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.textPrimary,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(item.title.ifBlank { domain.ifBlank { "Source ${i + 1}" } },
+                        style = MaterialTheme.typography.bodyMedium, color = c.textPrimary,
+                        fontWeight = FontWeight.Bold)
                     if (item.snippet.isNotBlank()) {
-                        Text(
-                            item.snippet,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.textSecondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(item.snippet, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            NexlyGlyph(
-                                name = "external-link",
-                                size = 11.dp,
-                                color = Color(0xFF5B3DF5)
-                            )
-                            Text(
-                                domain.ifBlank { item.url },
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color(0xFF5B3DF5),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (academic) Color(0xFFEFEAFF) else Color(0xFFE6F9F0))
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            NexlyGlyph(
-                                name = if (academic) "building-bank" else "shield-check",
-                                size = 11.dp,
-                                color = if (academic) Color(0xFF5B3DF5) else Color(0xFF129A5A)
-                            )
-                            Text(
-                                text = if (academic) "Academic" else "Trusted Source",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (academic) Color(0xFF5B3DF5) else Color(0xFF129A5A)
-                            )
-                        }
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        if (link != null) NexlyGlyph(name = "external-link", size = 17.dp, color = c.link)
+                        Text(domain.ifBlank { if (link != null) link else "No valid web link" },
+                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                            color = if (link != null) c.link else c.textSecondary)
                     }
                 }
             }
@@ -761,7 +715,7 @@ private fun ProductList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)
                     .clickable { if (item.prompt.isNotBlank()) onSendPrompt?.invoke(item.prompt) else openUrl(uri, item.url) }
                     .padding(8.dp)
             ) {
-                RemoteThumb(item.thumb.ifBlank { item.url }, Modifier.width(144.dp).height(100.dp), item.title)
+                RemoteThumb(item.thumb.takeIf { it.startsWith("https://") } ?: item.url, Modifier.width(144.dp).height(100.dp), item.title)
                 if (item.badge.isNotBlank()) {
                     Text(item.badge, style = MaterialTheme.typography.labelSmall, color = c.accent, modifier = Modifier.padding(top = 4.dp))
                 }
@@ -800,7 +754,7 @@ private fun ListingList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RemoteThumb(item.thumb.ifBlank { item.url }, Modifier.size(56.dp), item.title)
+                RemoteThumb(item.thumb.takeIf { it.startsWith("https://") } ?: item.url, Modifier.size(56.dp), item.title)
                 Column(Modifier.padding(start = 10.dp).weight(1f)) {
                     Text(
                         item.title.ifBlank { "Listing" },

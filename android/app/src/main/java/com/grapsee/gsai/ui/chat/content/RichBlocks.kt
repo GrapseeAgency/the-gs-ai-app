@@ -104,6 +104,9 @@ import com.grapsee.gsai.ui.components.gsGlass
 import com.grapsee.gsai.ui.theme.GsMotion
 import com.grapsee.gsai.ui.theme.GsTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -3595,33 +3598,69 @@ internal val imageCache = object : android.util.LruCache<String, ImageBitmap>(24
  *  are 4000px+; decoding one into RGB_565 costs ~24 MB for a 360dp slot. */
 private const val IMAGE_MAX_EDGE = 1080
 
+private const val IMAGE_MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024
+
 internal suspend fun fetchBitmap(url: String): ImageBitmap? {
     imageCache.get(url)?.let { return it }
     return withContext(Dispatchers.IO) {
-        runCatching {
-            val connection = URL(url).openConnection() as HttpsURLConnection
-            connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
-            connection.instanceFollowRedirects = true
-            // One read of the stream, two decodes from the bytes: bounds first so
-            // inSampleSize is chosen before any pixels are allocated. The old
-            // single-pass decodeStream could not do this — a stream cannot be
-            // rewound — and always allocated the full bitmap.
-            val bytes = connection.inputStream.use { it.readBytes() }
+        try {
+            var target = widgetWebUrl(url)?.takeIf { it.startsWith("https://", ignoreCase = true) }
+                ?: return@withContext null
+            var bytes: ByteArray? = null
+            repeat(5) {
+                if (bytes != null) return@repeat
+                currentCoroutineContext().ensureActive()
+                val connection = URL(target).openConnection() as? HttpsURLConnection ?: return@withContext null
+                try {
+                    connection.connectTimeout = 8_000
+                    connection.readTimeout = 8_000
+                    connection.instanceFollowRedirects = false
+                    val status = connection.responseCode
+                    if (status in 300..399) {
+                        val location = connection.getHeaderField("Location") ?: return@withContext null
+                        val next = URL(URL(target), location).toExternalForm()
+                        target = widgetWebUrl(next)?.takeIf { it.startsWith("https://", ignoreCase = true) }
+                            ?: return@withContext null
+                    } else {
+                        if (status !in 200..299 || connection.contentLengthLong > IMAGE_MAX_DOWNLOAD_BYTES)
+                            return@withContext null
+                        bytes = connection.inputStream.use { input ->
+                            val out = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                if (out.size() + count > IMAGE_MAX_DOWNLOAD_BYTES) return@withContext null
+                                out.write(buffer, 0, count)
+                            }
+                            out.toByteArray()
+                        }
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            val payload = bytes ?: return@withContext null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            BitmapFactory.decodeByteArray(payload, 0, payload.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            // Bound the LONGEST edge, including panoramas and tall screenshots.
             var sample = 1
-            while (bounds.outWidth / (sample * 2) >= IMAGE_MAX_EDGE &&
-                bounds.outHeight / (sample * 2) >= IMAGE_MAX_EDGE
-            ) {
+            while (maxOf(bounds.outWidth, bounds.outHeight).toLong() > IMAGE_MAX_EDGE.toLong() * sample) {
                 sample *= 2
             }
+            currentCoroutineContext().ensureActive()
             val options = BitmapFactory.Options().apply {
                 inSampleSize = sample
-                inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+                inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
             }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-        }.getOrNull()?.asImageBitmap()
+            BitmapFactory.decodeByteArray(payload, 0, payload.size, options)?.asImageBitmap()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }?.also { imageCache.put(url, it) }
 }
 
@@ -3634,6 +3673,7 @@ private fun ImageBlockView(block: Block.ImageBlock) {
         initialValue = imageCache.get(block.url)?.let { ImageState.Ready(it) } ?: ImageState.Loading,
         key1 = block.url
     ) {
+        value = imageCache.get(block.url)?.let { ImageState.Ready(it) } ?: ImageState.Loading
         if (!secure) {
             value = ImageState.Failed
         } else {
@@ -3641,7 +3681,7 @@ private fun ImageBlockView(block: Block.ImageBlock) {
             value = if (bitmap != null) ImageState.Ready(bitmap) else ImageState.Failed
         }
     }
-    var viewerOpen by remember { mutableStateOf(false) }
+    var viewerOpen by remember(block.url) { mutableStateOf(false) }
 
     when (val current = state) {
         is ImageState.Loading -> Surface(
