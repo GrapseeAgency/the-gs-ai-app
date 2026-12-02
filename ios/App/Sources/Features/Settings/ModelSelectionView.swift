@@ -54,7 +54,7 @@ struct ModelSelectionView: View {
                     }
                 }
                 Text("The model choice is saved as a preference; the GS server currently selects the model for each request.")
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 5)
@@ -78,7 +78,7 @@ struct ModelSelectionView: View {
                             .frame(width: 34, height: 34)
                             .gsCapsuleGlass(.compactControl, metalEdge: !active)
                         Text(item.label)
-                            .font(.custom(Aero.productName(active ? .semibold : .regular), size: 11, relativeTo: .caption))
+                            .font(Aero.specFont(11, active ? .semibold : .regular, relativeTo: .caption))
                             .foregroundStyle(active ? Aero.refAccent : Aero.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -140,7 +140,7 @@ struct ModelSelectionView: View {
                         }
                     }
                     Text(model.detail)
-                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                        .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                     ViewThatFits(in: .horizontal) {
@@ -179,7 +179,7 @@ struct ModelSelectionView: View {
 
     private func modelTitle(_ model: GsModel) -> some View {
         Text(model.title)
-            .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .body))
+            .font(Aero.specFont(13, .semibold, relativeTo: .body))
             .foregroundStyle(Aero.text)
     }
 
@@ -246,10 +246,10 @@ struct ModelSelectionView: View {
                     AutoSelectTile(size: 34)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Automatic reasoning")
-                            .font(.custom(Aero.productName(.medium), size: 13, relativeTo: .body))
+                            .font(Aero.specFont(13, .medium, relativeTo: .body))
                             .foregroundStyle(Aero.text)
                         Text("Send Auto reasoning mode; the GS server routes by message and attachment capability.")
-                            .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                            .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                             .foregroundStyle(Aero.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -318,7 +318,7 @@ struct ModelSelectionView: View {
         let active = ModelRouter.matchesEffort(settings.reasoningEffort, option.id)
         return Button { settings.applyReasoningEffort(option.id) } label: {
             Text(option.label)
-                .font(.custom(Aero.productName(active ? .semibold : .regular), size: 12, relativeTo: .caption))
+                .font(Aero.specFont(12, active ? .semibold : .regular, relativeTo: .caption))
                 .foregroundStyle(active ? Aero.onAccent : Aero.text)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -341,7 +341,7 @@ struct ModelSelectionView: View {
             HStack(spacing: 7) {
                 NexlyGlyph(name: "sparkles", size: 18, color: Aero.onAccent)
                 Text("Continue")
-                    .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .body))
+                    .font(Aero.specFont(13, .semibold, relativeTo: .body))
                     .foregroundStyle(Aero.onAccent)
                 NexlyGlyph(name: "arrow-right", size: 18, color: Aero.onAccent)
             }

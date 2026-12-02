@@ -152,10 +152,10 @@ struct PrivacyDataControlsView: View {
                 GsWellTile(glyph: "shield", tone: .peach, size: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your privacy matters")
-                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                     Text("Nexly is designed with your privacy in mind. You're always in control of your data, conversations, and personal information.")
-                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

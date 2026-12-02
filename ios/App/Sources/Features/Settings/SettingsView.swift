@@ -116,7 +116,7 @@ struct SettingsView: View {
                         // shipped render lost the last two words of the mock's own
                         // copy. fixedSize keeps the second line from being clipped.
                         Text("Get more power, faster responses, and exclusive features.")
-                            .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                            .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                             .foregroundStyle(Aero.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                         GsInlinePill(label: "Upgrade", trailingGlyph: "arrow-right") {
@@ -213,7 +213,7 @@ struct SettingsView: View {
                 Color.clear.frame(width: 52, height: 52)
                     .gsCapsuleGlass(.compactControl)
                 Text(account.displayName.isEmpty ? "NX" : initialsFor(account.displayName))
-                    .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
+                    .font(Aero.specFont(17, .semibold, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 NexlyGlyph(name: "pencil", size: 16, color: Aero.text)
                     .frame(width: 26, height: 26)
@@ -225,11 +225,11 @@ struct SettingsView: View {
             // 63. Android's hub card carries the same numbers.
             VStack(alignment: .leading, spacing: 1) {
                 Text(account.displayName.isEmpty ? "Your account" : account.displayName)
-                    .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .subheadline))
+                    .font(Aero.specFont(15, .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(account.email.isEmpty ? "Add your Grapsee Mail address" : account.email)
-                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                    .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(plan.planName)

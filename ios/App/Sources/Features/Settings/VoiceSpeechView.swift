@@ -23,10 +23,10 @@ struct VoiceSpeechView: View {
                 VStack(spacing: 6) {
                     GsArtwork(art: .voice, size: 104, label: "Read aloud")
                     Text("Read aloud")
-                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                     Text("Answers can be spoken with your device's speech engine. Voice mode listens when you tap the mic.")
-                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

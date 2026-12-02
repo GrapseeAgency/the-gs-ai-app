@@ -209,7 +209,7 @@ struct AiIntelligenceView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(model.title)
-                            .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
+                            .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
                             .foregroundStyle(Aero.text)
                             .lineLimit(1)
                         if model.recommended {
@@ -217,7 +217,7 @@ struct AiIntelligenceView: View {
                         }
                     }
                     Text(model.detail)
-                        .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                        .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -287,7 +287,7 @@ struct AiIntelligenceView: View {
                 GsWellTile(glyph: effort.glyph, tone: effort.tone, size: 26)
                 Spacer().frame(height: 7)
                 Text(effort.label)
-                    .font(.custom(Aero.productName(.semibold), size: 11.5, relativeTo: .caption))
+                    .font(Aero.specFont(11.5, .semibold, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
                     .lineLimit(expandedCopy ? nil : 1)
                 Spacer().frame(height: 3)
@@ -351,10 +351,10 @@ struct AiIntelligenceView: View {
             GsWellTile(glyph: glyph, tone: tone, size: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
+                    .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
                     .foregroundStyle(enabled ? Aero.text : Aero.textSecondary)
                 Text(detail)
-                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                    .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -381,10 +381,10 @@ struct AiIntelligenceView: View {
             GsWellTile(glyph: "sparkles", tone: .peach, size: 38)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Smarter choices. Better conversations.")
-                    .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline))
+                    .font(Aero.specFont(13, .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
                 Text("The right model + the right thinking = the best Nexly experience.")
-                    .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                    .font(Aero.specFont(11, .regular, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -404,10 +404,10 @@ struct AiIntelligenceView: View {
             GsArtwork(art: .bloom, size: 84, label: "Nexly")
             VStack(alignment: .leading, spacing: 3) {
                 Text("GS Intelligence")
-                    .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                    .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 Text("One assistant, two engines. The cloud model handles depth; the on-device model keeps working offline.")
-                    .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
+                    .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -482,7 +482,7 @@ struct AiIntelligenceView: View {
                     }
                 }
                 Text(title)
-                    .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .caption))
+                    .font(Aero.specFont(12.5, .medium, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
                     .lineLimit(expandedCopy ? nil : 1)
                 Text(detail)

@@ -262,7 +262,7 @@ struct DataExportAccountDeletionView: View {
     private var formatBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Export Format")
-                .font(.custom(Aero.productName(.semibold), size: 12.5, relativeTo: .subheadline))
+                .font(Aero.specFont(12.5, .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Aero.text)
             Text("Choose your preferred file format for export.")
                 .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
@@ -389,7 +389,7 @@ struct DataExportAccountDeletionView: View {
                 .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Permanently Delete Account")
-                        .font(.custom(Aero.productName(.semibold), size: 11.5, relativeTo: .caption))
+                        .font(Aero.specFont(11.5, .semibold, relativeTo: .caption))
                         .foregroundStyle(Aero.danger)
                     Text("This will remove your conversations, saved items, files and account details from this device, and sign you out. This action cannot be undone.")
                         .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))

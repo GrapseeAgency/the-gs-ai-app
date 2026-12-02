@@ -117,10 +117,10 @@ struct ResponseStyleView: View {
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 14, relativeTo: .subheadline))
+                        .font(Aero.specFont(14, selected ? .semibold : .medium, relativeTo: .subheadline))
                         .foregroundStyle(Aero.text)
                     Text(subtitle)
-                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+                        .font(Aero.specFont(12, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)

@@ -42,7 +42,7 @@ struct ProfilePersonalizationView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("I'm mostly here for")
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 LazyVGrid(columns: chipColumns, alignment: .leading, spacing: Aero.Spacing.xs) {
                     ForEach(OnboardingView.interestOptions, id: \.self) { topic in
@@ -92,7 +92,7 @@ struct ProfilePersonalizationView: View {
                             GsWellTile(glyph: option.variant.glyph, tone: option.variant.tone, size: 28)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(option.title)
-                                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                                     .foregroundStyle(Aero.text)
                                 Text(option.caption)
                                     .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))

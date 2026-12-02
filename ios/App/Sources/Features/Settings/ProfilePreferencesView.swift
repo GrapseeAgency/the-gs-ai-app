@@ -105,7 +105,7 @@ struct ProfilePreferencesView: View {
                     Color.clear.frame(width: 52, height: 52)
                     .gsCapsuleGlass(.compactControl)
                     Text(initials)
-                        .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
+                        .font(Aero.specFont(17, .semibold, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                     NexlyGlyph(name: "pencil", size: 16, color: Aero.text)
                     .frame(width: 26, height: 26)

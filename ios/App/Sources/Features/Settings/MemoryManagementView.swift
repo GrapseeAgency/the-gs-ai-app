@@ -136,7 +136,7 @@ struct MemoryManagementView: View {
                         .font(Aero.bodyMedium().weight(.semibold))
                         .foregroundStyle(Aero.text)
                     Text("so your conversations feel more personal, helpful, and relevant.")
-                        .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
+                        .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                     ViewThatFits(in: .horizontal) {
@@ -171,7 +171,7 @@ struct MemoryManagementView: View {
                 NexlyGlyph(name: settings.memory ? "check" : "info-circle", size: 17,
                            color: settings.memory ? Aero.accentStrong : Aero.textSecondary)
                 Text(settings.memory ? "Memory is ON" : "Memory is OFF")
-                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+                    .font(Aero.specFont(12, .medium, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
             }
             .padding(.horizontal, 9)
@@ -190,7 +190,7 @@ struct MemoryManagementView: View {
         HStack(spacing: 11) {
             GsWellTile(glyph: "sparkles", tone: .peach, size: 28)
             Text("Nothing saved yet — memories appear here as you save answers and gems from chats.")
-                .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
+                .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
                 .foregroundStyle(Aero.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -300,7 +300,7 @@ private struct MemoryItemsDialog: View {
         GsDialogFrame(onDismiss: onDismiss) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("What Nexly remembers")
-                    .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                    .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 Text(items.isEmpty
                      ? "Nothing saved yet."
@@ -311,7 +311,7 @@ private struct MemoryItemsDialog: View {
 
                 if items.isEmpty {
                     Text("Save something from a conversation and it will be listed here.")
-                        .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
+                        .font(Aero.specFont(11.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -322,7 +322,7 @@ private struct MemoryItemsDialog: View {
                                     GsWellTile(glyph: Self.glyph(item.kind), tone: Self.tone(item.kind), size: 28)
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(item.title)
-                                            .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                                            .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                                             .foregroundStyle(Aero.text)
                                             .lineLimit(1)
                                         Text(item.content.replacingOccurrences(of: "\n", with: " ")
@@ -353,7 +353,7 @@ private struct MemoryItemsDialog: View {
                 Spacer().frame(height: 14)
                 Button(action: onDismiss) {
                     Text("Done")
-                        .font(.custom(Aero.productName(.medium), size: 12.5, relativeTo: .footnote))
+                        .font(Aero.specFont(12.5, .medium, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
