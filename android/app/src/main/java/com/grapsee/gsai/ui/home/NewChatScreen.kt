@@ -7,6 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -31,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,7 +112,7 @@ fun NewChatScreen(
 ) {
     val colors = GsTheme.colors
     val dark = LocalGsIsDark.current
-    var draft by remember { mutableStateOf("") }
+    var draft by rememberSaveable { mutableStateOf("") }
     // A seed chip arrives with a partial prompt the reader finishes here. It is
     // consumed once so re-entering the hero does not re-paste a stale seed.
     LaunchedEffect(seedPrompt) {
@@ -134,22 +140,21 @@ fun NewChatScreen(
         }
         Column(
             Modifier
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .widthIn(max = 720.dp)
                 .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
         ) {
             CompanionHeader(onOpenMenu)
             Spacer(Modifier.height(4.dp))
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                // The mock's lotus-in-dome, drawn: dome rims, two petal
-                // rings, the violet crystal and the sparkles, from primitives.
-                val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val artWidth = minOf(maxWidth * 0.47f, 240.dp)
                 androidx.compose.foundation.Canvas(
                     Modifier
-                        .width((screenW * 0.47f).dp)
-                        .height((screenW * 0.36f).dp)
+                        .width(artWidth)
+                        .height(artWidth * (0.36f / 0.47f))
                         .semantics { contentDescription = "GS companion" },
                 ) {
                     drawLotusOrbScene()
@@ -338,6 +343,7 @@ private fun Modifier.gsGlassCircle(): Modifier = this
 // Composer
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Composer(
     draft: String,
@@ -387,15 +393,12 @@ private fun Composer(
             )
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ComposerButton(GsIcons.Paperclip, "Attach a file", onAttach)
-            Spacer(Modifier.width(8.dp))
             ComposerButton(GsIcons.Image, "Attach an image", onImage)
-            Spacer(Modifier.width(8.dp))
             ComposerButton(GsIcons.Sparkles, "Create", onCreate)
-            Spacer(Modifier.width(8.dp))
             ComposerButton(GsIcons.MoreHorizontal, "More", onMore)
-            Spacer(Modifier.weight(1f))
             // The chat composer's own trailing control, one stage earlier: the
             // same accent disc, the same arrow, the same press physics. Two
             // different send buttons on two adjacent pages was the kind of
@@ -414,7 +417,7 @@ private fun ComposerButton(icon: androidx.compose.ui.graphics.vector.ImageVector
     val colors = GsTheme.colors
     Box(
         Modifier
-            .size(38.dp)
+            .size(44.dp)
             .gsGlassCircle()
             // Icon-only control: the label is the node's content description,
             // for TalkBack and for the interaction tests alike.
@@ -454,19 +457,21 @@ private val START_TOOLS = listOf(
 @Composable
 private fun ToolGrid(onMore: () -> Unit, onTool: (String) -> Unit) {
     // Exactly the mock's three rows of two: five tools, then "More".
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val minCell = 145.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val columns = (maxWidth / minCell).toInt().coerceIn(1, 3)
+    val entries = START_TOOLS + StartTool("More", "", GsIcons.Grid2x2, GsWellTone.Lilac)
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        START_TOOLS.chunked(2).forEach { pair ->
+        entries.chunked(columns).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 pair.forEach { tool ->
-                    ToolChip(tool.label, tool.icon, tool.tone) { onTool(tool.prompt) }
-                }
-                if (pair.size == 1) {
-                    // The mock's More tile is a 2×2 four-dot grid (iOS's
-                    // layout-grid); GsIcons.Grid is the 3×3 nine-dot variant.
-                    ToolChip("More", GsIcons.Grid2x2, GsWellTone.Lilac, onMore)
+                    ToolChip(tool.label, tool.icon, tool.tone) {
+                        if (tool.prompt.isEmpty()) onMore() else onTool(tool.prompt)
+                    }
                 }
             }
         }
+    }
     }
 }
 
@@ -481,7 +486,7 @@ private fun RowScope.ToolChip(
     Row(
         modifier = Modifier
             .weight(1f)
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             // Same glass as the reference's chips: CardLight carries the sheet's
             // measured 45% fill, lit rim and top-to-bottom fall.
             .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(16.dp))
@@ -496,7 +501,6 @@ private fun RowScope.ToolChip(
             fontSize = 12.sp,
             fontFamily = GsFonts.Product,
             color = colors.textPrimary,
-            maxLines = 1,
         )
     }
 }

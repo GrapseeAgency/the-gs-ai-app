@@ -33,6 +33,7 @@ struct NewChatView: View {
     @ObservedObject private var store = ConversationStore.shared
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -52,12 +53,14 @@ struct NewChatView: View {
     var body: some View {
         ZStack {
             GsSettingsBackdrop().allowsHitTesting(false)
+            GeometryReader { viewport in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                     HStack {
                         Spacer()
-                        BreathingArt(breathDuration: 3.0, rotationDegrees: 1.0,
+                        BreathingArt(width: min(240, max(0, min(viewport.size.width, 720) - 32) * 0.47),
+                                     breathDuration: 3.0, rotationDegrees: 1.0,
                                      lift: -2, startDelay: 0.1)
                         Spacer()
                     }
@@ -82,7 +85,11 @@ struct NewChatView: View {
                     modelEntry.padding(.top, 14)
                     Spacer(minLength: 24)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -135,11 +142,11 @@ struct NewChatView: View {
             ZStack(alignment: .leading) {
                 if draft.isEmpty {
                     Text("Type your message...")
-                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption))
+                        .font(.custom(Aero.productName(.regular), size: 15, relativeTo: .body))
                         .foregroundStyle(Aero.textTertiary)
                 }
                 TextField("", text: $draft, axis: .vertical)
-                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption))
+                    .font(.custom(Aero.productName(.regular), size: 15, relativeTo: .body))
                     .foregroundStyle(Aero.text)
                     // The caret is accent-tinted by default; this page reads the
                     // reference's lilac, not the chrome's peach.
@@ -148,12 +155,30 @@ struct NewChatView: View {
                     .focused($focused)
                     .accessibilityIdentifier("new-chat-input")
             }
-            HStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
                 composerButton("paperclip", "Attach a file") { onAttach() }
                 composerButton("photo", "Attach an image") { onAttach() }
                 composerButton("sparkles", "Create", action: onOpenExplore)
                 composerButton("dots", "More", action: onOpenExplore)
-                Spacer(minLength: 0)
+                sendControl
+                }.fixedSize(horizontal: true, vertical: false)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 6) {
+                    composerButton("paperclip", "Attach a file") { onAttach() }
+                    composerButton("photo", "Attach an image") { onAttach() }
+                    composerButton("sparkles", "Create", action: onOpenExplore)
+                    composerButton("dots", "More", action: onOpenExplore)
+                    sendControl
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .gsGlass(.cardLight, corner: 22)
+    }
+
+    private var sendControl: some View {
                 Button(action: send) {
                     GsMetallicSendFace(
                         enabled: !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -165,12 +190,6 @@ struct NewChatView: View {
                 .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityLabel("Send")
                 .accessibilityIdentifier("new-chat-send")
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .gsGlass(.cardLight, corner: 22)
     }
 
     private func composerButton(_ glyph: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -178,7 +197,7 @@ struct NewChatView: View {
             NexlyGlyph(name: glyph, size: 18, color: Aero.text)
                 .frame(width: 36, height: 36)
                 .gsCapsuleGlass(.compactControl)
-                .frame(minHeight: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(KineticPressStyle())
@@ -205,20 +224,11 @@ struct NewChatView: View {
     // MARK: Tools
 
     private var toolGrid: some View {
-        VStack(spacing: 7) {
-            ForEach(Array(tools.enumerated()), id: \.element.label) { index, tool in
-                if index % 2 == 0 {
-                    HStack(spacing: 7) {
-                        chip(tool.label, tool.glyph, tool.tone) { onStartChat(tool.prompt, false) }
-                        if index + 1 < tools.count {
-                            let next = tools[index + 1]
-                            chip(next.label, next.glyph, next.tone) { onStartChat(next.prompt, false) }
-                        } else {
-                            chip("More", "layout-grid", .lilac, action: onOpenExplore)
-                        }
-                    }
-                }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 210 : 140), spacing: 7)], spacing: 7) {
+            ForEach(tools, id: \.label) { tool in
+                chip(tool.label, tool.glyph, tool.tone) { onStartChat(tool.prompt, false) }
             }
+            chip("More", "layout-grid", .lilac, action: onOpenExplore)
         }
     }
 
@@ -228,20 +238,20 @@ struct NewChatView: View {
             HStack(spacing: 9) {
                 GsWellTile(glyph: glyph, tone: tone, size: 24)
                 Text(label)
-                    .font(.custom(Aero.productName(.regular), size: 9))
+                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             // The measured material, not a white tint: same glass as the
             // composer above, so a chip carries the lit rim and the interior
             // luminance fall the reference draws.
             .gsGlass(.cardLight, corner: 16)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)
     }
 
@@ -420,6 +430,7 @@ struct NewChatView: View {
 /// carried by the drawn hero instead — the mock's lotus dome drawn from
 /// primitives, breathing exactly like its siblings and honest to Reduce Motion.
 private struct BreathingArt: View {
+    let width: CGFloat
     var breathDuration: Double = 2.4
     var rotationDegrees: Double = 2.2
     var lift: CGFloat = -3
@@ -431,8 +442,7 @@ private struct BreathingArt: View {
         Canvas { context, size in
             GsRefScenes.lotusOrb(&context, size)
         }
-        .frame(width: UIScreen.main.bounds.width * 0.47,
-               height: UIScreen.main.bounds.width * 0.36)
+        .frame(width: width, height: width * (0.36 / 0.47))
         .accessibilityLabel("GS companion")
         .scaleEffect(reduceMotion ? 1 : (isAlive ? 1.035 : 1))
             .rotationEffect(.degrees(reduceMotion ? 0 : (isAlive ? rotationDegrees : 0)))

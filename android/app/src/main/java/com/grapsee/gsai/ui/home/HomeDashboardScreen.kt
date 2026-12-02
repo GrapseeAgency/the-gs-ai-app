@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -244,13 +249,15 @@ internal fun HomeContent(
                 modifier = Modifier.matchParentSize()
             )
         }
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding()
+            .widthIn(max = 800.dp).fillMaxSize()) {
             HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
             Column(
                 Modifier
                     .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 16.dp)
             ) {
                 Spacer(Modifier.height(52.dp))
                 // Reference order: the thread you were just in sits ABOVE the
@@ -324,8 +331,9 @@ internal fun HomeContent(
         HomeDock(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .safeDrawingPadding()
+                .widthIn(max = 560.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             onHome = { scrollScope.launch { scrollState.animateScrollTo(0) } },
             onChats = onOpenChats,
             onGenerate = onNewChat,
@@ -449,6 +457,7 @@ private fun GreetingBlock(greeting: String, firstName: String?) {
 // Quick action pills
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuickPills(
     onNewChat: () -> Unit,
@@ -463,10 +472,10 @@ private fun QuickPills(
     // exact defect the review flagged when the wide tier measured 360dp.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < 340.dp
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 5.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             GlassPill(GsIcons.Plus, "New Chat", onNewChat, compact)
             GlassPill(GsIcons.Compass, "Explore", onExplore, compact)
@@ -491,19 +500,24 @@ private fun Bento(
     // row spans y 704..1075 = 214dp. The previous 55.6 / 12 / 224 came from a
     // comment that divided 338 by 680 and called the result 55.6% — it is
     // 49.7%, so the shipped number had no measurement behind it.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(214.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        VideoCard(onVideo, Modifier.weight(54.5f).fillMaxSize())
-        Column(
-            modifier = Modifier.weight(45.5f).fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            MindGuideCard(onMindGuide, Modifier.fillMaxWidth().weight(0.375f))
-            ReflectionCard(onReflection, Modifier.fillMaxWidth().weight(0.625f))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        if (maxWidth < 340.dp || scale > 1.25f) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                VideoCard(onVideo, Modifier.fillMaxWidth().height(214.dp * scale))
+                MindGuideCard(onMindGuide, Modifier.fillMaxWidth().height(100.dp * scale))
+                ReflectionCard(onReflection, Modifier.fillMaxWidth().height(140.dp * scale))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().height(214.dp * scale),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                VideoCard(onVideo, Modifier.weight(54.5f).fillMaxSize())
+                Column(Modifier.weight(45.5f).fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MindGuideCard(onMindGuide, Modifier.fillMaxWidth().weight(0.375f))
+                    ReflectionCard(onReflection, Modifier.fillMaxWidth().weight(0.625f))
+                }
+            }
         }
     }
 }
@@ -1065,13 +1079,14 @@ private fun HomeDock(
     onGenerate: () -> Unit,
     onSettings: () -> Unit,
 ) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+    val compact = maxWidth < 328.dp || LocalDensity.current.fontScale > 1.3f
     Row(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
             .gsGlass(GsGlassRole.FloatingControl, GsRadius.pill, metalEdge = false)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = if (compact) 6.dp else 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 14.dp)
     ) {
         DockCircle(FilledHouse, "Home", selected = true, onClick = onHome)
         DockCircle(FilledBook, "Chats", onClick = onChats)
@@ -1108,6 +1123,7 @@ private fun HomeDock(
                     tint = Color(0xFF3A2116),
                     modifier = Modifier.size(19.dp)
                 )
+                if (!compact) {
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "Generate",
@@ -1122,12 +1138,14 @@ private fun HomeDock(
                     maxLines = 1,
                     softWrap = false
                 )
+                }
             }
             com.grapsee.gsai.ui.components.GsGenerateBorderBeam(
                 modifier = Modifier.matchParentSize()
             )
         }
         DockCircle(FilledGear, "Settings", onClick = onSettings)
+    }
     }
 }
 
