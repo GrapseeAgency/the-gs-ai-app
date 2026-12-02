@@ -1662,9 +1662,10 @@ private fun ChartWidgetView(w: ChartWidget) {
         val observations = effectiveWidget.series.maxOfOrNull { it.data.size } ?: 0
         val categoryCount = maxOf(effectiveWidget.labels.size, observations)
         val denseCategories = effectiveWidget.type in setOf("bar", "grouped", "stacked", "histogram", "waterfall", "candlestick", "heatmap", "correlation")
-        val minimumPlotWidth = if (denseCategories) maxOf(280, categoryCount.coerceAtMost(80) * 28) else 280
+        val perCategory = if (effectiveWidget.type == "grouped") maxOf(44, effectiveWidget.series.size.coerceAtMost(12) * 18) else 40
+        val minimumPlotWidth = if (denseCategories) maxOf(280, categoryCount.coerceAtMost(120) * perCategory) else 280
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut")) maxWidth else minimumPlotWidth.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
+            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut", "wordcloud", "hbar", "gantt", "bullet")) maxWidth else minimumPlotWidth.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
             val scrollable = readableWidth > maxWidth
             val plotWidth = maxOf(readableWidth, maxWidth)
             Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = scrollable)) {

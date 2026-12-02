@@ -36,6 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -80,8 +84,12 @@ internal fun SankeyChart(w: ChartWidget) {
     if (links.isEmpty() || w.nodes.isEmpty()) return
     val indexOf = HashMap<String, Int>()
     w.nodes.forEachIndexed { i, n -> if (n.id.isNotEmpty()) indexOf[n.id] = i }
-    val targeted = links.mapNotNull { l -> indexOf[l.target] }.toSet()
-    val total = max(1f, links.sumOf { max(it.value, 0.1f).toDouble() }.toFloat())
+    val sourceIds = links.mapNotNull { indexOf[it.source] }.distinct()
+    val targetIds = links.mapNotNull { indexOf[it.target] }.distinct()
+    if (sourceIds.isEmpty() || targetIds.isEmpty()) return
+    val validLinks = links.filter { indexOf[it.source] != null && indexOf[it.target] != null && it.value.isFinite() && it.value > 0f }
+    val outgoing = validLinks.groupBy { indexOf[it.source]!! }.mapValues { (_, flows) -> flows.sumOf { it.value.toDouble() } }
+    val incoming = validLinks.groupBy { indexOf[it.target]!! }.mapValues { (_, flows) -> flows.sumOf { it.value.toDouble() } }
     val usable = CHART_LAYOUT_H - 16f
     val accent = seriesInk(0)
     // DrawScope is not @Composable — resolve the palette once, before the Canvas.
@@ -91,15 +99,15 @@ internal fun SankeyChart(w: ChartWidget) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(190.dp)
+            .height(maxOf(190, maxOf(sourceIds.size, targetIds.size) * 32).dp)
+            .clipToBounds()
             .padding(top = 8.dp)
             .pointerInput(w.nodes, links) {
                 detectTapGestures { tap ->
                     val ch = size.height.toFloat()
                     val sy = ch / CHART_LAYOUT_H
-                    val targets = links.mapNotNull { indexOf[it.target] }.toSet()
-                    val sources = w.nodes.withIndex().filter { it.index !in targets }.ifEmpty { w.nodes.withIndex().take(3) }
-                    val dests = w.nodes.withIndex().filter { it.index in targets }.ifEmpty { w.nodes.withIndex().drop(3) }
+                    val sources = sourceIds.map { IndexedValue(it, w.nodes[it]) }
+                    val dests = targetIds.map { IndexedValue(it, w.nodes[it]) }
                     val fromSources = tap.x < size.width * 0.5f
                     val band = if (fromSources) sources else dests
                     val rowH = usable / max(1, band.size)
@@ -118,7 +126,7 @@ internal fun SankeyChart(w: ChartWidget) {
                             best = entry.index
                         }
                     }
-                    if (best >= 0 && bestDistance <= 44f) {
+                    if (best >= 0 && bestDistance <= 44.dp.toPx()) {
                         val node = w.nodes[best]
                         val flow = links
                             .filter { indexOf[it.source] == best || indexOf[it.target] == best }
@@ -140,43 +148,44 @@ internal fun SankeyChart(w: ChartWidget) {
         val ch = size.height
         val scale = cw / CHART_LAYOUT_W
         val sy = ch / CHART_LAYOUT_H
-        val sources = w.nodes.withIndex().filter { it.index !in targeted }.ifEmpty { w.nodes.withIndex().take(3) }
-        val targets = w.nodes.withIndex().filter { it.index in targeted }.ifEmpty { w.nodes.withIndex().drop(3) }
+        val sources = sourceIds.map { IndexedValue(it, w.nodes[it]) }
+        val targets = targetIds.map { IndexedValue(it, w.nodes[it]) }
         val srcH = usable / max(1, sources.size)
         val dstH = usable / max(1, targets.size)
         val srcBase = HashMap<Int, Float>()
         val dstBase = HashMap<Int, Float>()
-        sources.forEach { (j, _) -> srcBase[j] = 8f + j * srcH }
-        targets.forEach { (j, _) -> dstBase[j] = 8f + j * dstH }
+        sources.forEachIndexed { slot, (id, _) -> srcBase[id] = 8f + slot * srcH }
+        targets.forEachIndexed { slot, (id, _) -> dstBase[id] = 8f + slot * dstH }
         val srcOff = HashMap<Int, Float>()
         val dstOff = HashMap<Int, Float>()
-        links.forEach { l ->
+        validLinks.forEach { l ->
             val si = indexOf[l.source]
             val ti = indexOf[l.target]
             if (si == null || ti == null) return@forEach
-            val h = ((max(l.value, 0.1f) / total) * usable).coerceIn(2f, srcH - 3f)
+            val sourceHeight = (srcH - min(4f, srcH * 0.15f)) * (l.value / (outgoing[si] ?: l.value.toDouble())).toFloat()
+            val targetHeight = (dstH - min(4f, dstH * 0.15f)) * (l.value / (incoming[ti] ?: l.value.toDouble())).toFloat()
             val x0 = cw * 0.24f
             val x1 = cw * 0.76f
             val sTop = (srcBase[si] ?: 8f) + (srcOff[si] ?: 0f)
             val dTop = (dstBase[ti] ?: 8f) + (dstOff[ti] ?: 0f)
             val path = Path().apply {
-                moveTo(x0, sTop)
-                cubicTo((x0 + x1) / 2f, sTop, (x0 + x1) / 2f, dTop, x1, dTop)
-                lineTo(x1, dTop + h)
-                cubicTo((x0 + x1) / 2f, dTop + h, (x0 + x1) / 2f, sTop + h, x0, sTop + h)
+                moveTo(x0, sTop * sy)
+                cubicTo((x0 + x1) / 2f, sTop * sy, (x0 + x1) / 2f, dTop * sy, x1, dTop * sy)
+                lineTo(x1, (dTop + targetHeight) * sy)
+                cubicTo((x0 + x1) / 2f, (dTop + targetHeight) * sy, (x0 + x1) / 2f, (sTop + sourceHeight) * sy, x0, (sTop + sourceHeight) * sy)
                 close()
             }
             drawPath(path, accent.copy(alpha = 0.30f))
-            srcOff[si] = (srcOff[si] ?: 0f) + h + 2f
-            dstOff[ti] = (dstOff[ti] ?: 0f) + h + 2f
+            srcOff[si] = (srcOff[si] ?: 0f) + sourceHeight
+            dstOff[ti] = (dstOff[ti] ?: 0f) + targetHeight
         }
         sources.forEachIndexed { i, (idx, _) ->
             val y = srcBase[idx] ?: 8f
-            drawRect(palette[i % 12], topLeft = Offset(cw * 0.18f, y * sy), size = Size(9f * scale, min(srcH - 4f, usable - y).coerceAtLeast(4f)))
+            drawRect(palette[i % 12], topLeft = Offset(cw * 0.18f, y * sy), size = Size(9f * scale, (srcH - min(4f, srcH * 0.15f)) * sy))
         }
         targets.forEachIndexed { i, (idx, _) ->
             val y = dstBase[idx] ?: 8f
-            drawRect(palette[(i + 5) % 12], topLeft = Offset(cw * 0.78f, y * sy), size = Size(9f * scale, min(dstH - 4f, usable - y).coerceAtLeast(4f)))
+            drawRect(palette[(i + 5) % 12], topLeft = Offset(cw * 0.78f, y * sy), size = Size(9f * scale, (dstH - min(4f, dstH * 0.15f)) * sy))
         }
         drawLine(grid, Offset(cw * 0.5f, 4f), Offset(cw * 0.5f, ch - 4f), strokeWidth = 1f)
     }
@@ -197,6 +206,7 @@ internal fun SankeyChart(w: ChartWidget) {
 
 // --- network -----------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NetworkChart(w: ChartWidget) {
     val links = w.links + w.edges
@@ -228,7 +238,7 @@ internal fun NetworkChart(w: ChartWidget) {
                             best = i
                         }
                     }
-                    if (best >= 0 && bestDistance <= 44f * 44f) {
+                    if (best >= 0 && bestDistance <= 44.dp.toPx() * 44.dp.toPx()) {
                         val node = w.nodes[best]
                         val degree = links.count { it.source == node.id || it.target == node.id }
                         probe.select(
@@ -267,7 +277,7 @@ internal fun NetworkChart(w: ChartWidget) {
     }
     val groups = w.nodes.map { it.group }.filter { it.isNotEmpty() }.distinct().take(6)
     if (groups.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { g ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.padding(end = 4.dp).size(width = 10.dp, height = 8.dp).background(groupHue(g), RoundedCornerShape(4.dp)))
@@ -332,7 +342,10 @@ internal fun ForceChart(w: ChartWidget) {
         val b = w.nodes.indexOfFirst { it.id == l.target }
         if (a >= 0 && b >= 0) a to b else null
     }
-    var pts by remember(w) { mutableStateOf(runForceLayout(w.nodes.size, links)) }
+    var pts by remember(w) { mutableStateOf(emptyList<Offset>()) }
+    LaunchedEffect(w) {
+        pts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runForceLayout(w.nodes.size, links) }
+    }
     val probe = rememberChartProbe()
     Canvas(
         Modifier
@@ -341,22 +354,23 @@ internal fun ForceChart(w: ChartWidget) {
             .padding(top = 8.dp)
             .pointerInput(pts) {
                 detectTapGestures { tap ->
-                    val scale = size.width / CHART_LAYOUT_W
-                    val target = Offset(tap.x / scale, tap.y / scale)
+                    val scale = (size.width / CHART_LAYOUT_W).coerceAtLeast(0.001f)
+                    val sy = (size.height / CHART_LAYOUT_H).coerceAtLeast(0.001f)
+                    val target = Offset(tap.x / scale, tap.y / sy)
                     val cur = pts
                     if (cur.isEmpty()) return@detectTapGestures
                     var best = -1
                     var bestDistance = Float.MAX_VALUE
                     cur.forEachIndexed { i, p ->
-                        val dx = p.x - target.x
-                        val dy = p.y - target.y
+                        val dx = (p.x - target.x) * scale
+                        val dy = (p.y - target.y) * sy
                         val d = dx * dx + dy * dy
                         if (d < bestDistance) {
                             bestDistance = d
                             best = i
                         }
                     }
-                    if (best >= 0 && bestDistance <= 34f * 34f) {
+                    if (best >= 0 && bestDistance <= 44.dp.toPx() * 44.dp.toPx()) {
                         val node = w.nodes.getOrNull(best)
                         if (node != null) {
                             val degree = links.count { it.first == best || it.second == best }
@@ -375,8 +389,9 @@ internal fun ForceChart(w: ChartWidget) {
             .pointerInput(w) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()
-                    val scale = size.width / CHART_LAYOUT_W
-                    val target = Offset(change.position.x / scale, change.position.y / scale)
+                    val scale = (size.width / CHART_LAYOUT_W).coerceAtLeast(0.001f)
+                    val sy = (size.height / CHART_LAYOUT_H).coerceAtLeast(0.001f)
+                    val target = Offset(change.position.x / scale, change.position.y / sy)
                     val cur = pts
                     if (cur.isEmpty()) return@detectDragGestures
                     var best = 0
@@ -387,7 +402,7 @@ internal fun ForceChart(w: ChartWidget) {
                         val d = dx * dx + dy * dy
                         if (d < bestD) { bestD = d; best = i }
                     }
-                    pts = cur.toMutableList().also { it[best] = (cur[best] + Offset(dragAmount.x / scale, dragAmount.y / scale)) }
+                    pts = cur.toMutableList().also { it[best] = Offset((cur[best].x + dragAmount.x / scale).coerceIn(14f, CHART_LAYOUT_W-14f), (cur[best].y + dragAmount.y / sy).coerceIn(14f, CHART_LAYOUT_H-14f)) }
                 }
             }
     ) {
@@ -398,7 +413,7 @@ internal fun ForceChart(w: ChartWidget) {
             if (a < pos.size && b < pos.size) drawLine(GRID_INK, pos[a], pos[b], strokeWidth = 1.4f)
         }
         pos.forEachIndexed { i, p ->
-            drawCircle(seriesInk(i % 12), radius = 8f * scale, center = p)
+            drawCircle(seriesInk(i % 12), radius = (8f * min(scale, sy)).coerceIn(3.dp.toPx(), 12.dp.toPx()), center = p)
         }
     }
     Text(
@@ -412,15 +427,15 @@ internal fun ForceChart(w: ChartWidget) {
 
 // --- wordcloud ---------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WordcloudChart(w: ChartWidget) {
     val items = w.items.sortedByDescending { max(it.weight, it.value) }.take(24)
     val maxW = max(1f, items.maxOfOrNull { max(it.weight, it.value) } ?: 1f)
     val probe = rememberChartProbe()
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        items.withIndex().chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEach { entry ->
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items.withIndex().forEach { entry ->
                     val item = entry.value
                     val weight = max(item.weight, item.value)
                     val t = item.text.ifEmpty { item.label }
@@ -430,10 +445,9 @@ internal fun WordcloudChart(w: ChartWidget) {
                             fontSize = (11 + (weight / maxW) * 13).sp,
                             fontWeight = if (weight / maxW > 0.6f) FontWeight.SemiBold else FontWeight.Normal,
                             color = seriesInk((t.hashCode() % 12 + 12) % 12),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 4.dp, vertical = 8.dp)
                                 .clickable {
                                     probe.select(
                                         ChartDatum(label = t, value = weight, index = entry.index)
@@ -442,7 +456,6 @@ internal fun WordcloudChart(w: ChartWidget) {
                         )
                     }
                 }
-            }
         }
         ChartInspectBar(probe, w.unit, "Tap a word to read its weight", seriesInk(0))
     }
@@ -956,7 +969,7 @@ internal fun ParallelChart(w: ChartWidget) {
                             best = index
                         }
                     }
-                    if (best >= 0 && bestDistance <= 44f) {
+                    if (best >= 0 && bestDistance <= 44.dp.toPx()) {
                         probe.select(
                             ChartDatum(
                                 label = series[best].name.ifEmpty { "Series ${best + 1}" },
@@ -1060,7 +1073,7 @@ internal fun DendrogramChart(w: ChartWidget) {
                         }
                     }
                     val node = best ?: return@detectTapGestures
-                    if (bestDistance <= 44f) {
+                    if (bestDistance <= 44.dp.toPx()) {
                         probe.select(
                             ChartDatum(
                                 label = node.label.ifBlank { "Leaf" },
