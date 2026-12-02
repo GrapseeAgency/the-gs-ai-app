@@ -149,20 +149,12 @@ private object BlockMemo {
     }
 }
 
-private class StreamBlockCache {
-    var content: String = ""
-    var blocks: List<Block> = emptyList()
-
-    fun update(newContent: String, streaming: Boolean): List<Block> {
-        val next = if (streaming) {
-            parseStreamingBlocks(content, blocks, newContent)
-        } else {
-            BlockMemo.parse(newContent)
-        }
-        content = newContent
-        blocks = next
-        return next
-    }
+private data class RenderedBlocks(
+    val parsedSource: String = "",
+    val parsed: List<Block> = emptyList(),
+    val recovered: Block? = null
+) {
+    val display: List<Block> get() = if (recovered == null) parsed else parsed + recovered
 }
 
 @Composable
@@ -213,7 +205,6 @@ fun BlocksContent(
 ) {
     val context = LocalContext.current
     NexlyIcons.ensureLoaded(context)
-    val cache = remember { StreamBlockCache() }
     // Only a genuine live append may reveal freshly mounted paragraphs/rows.
     // Entering an existing conversation leaves its existing text settled.
     val turnScope = LocalReactPreviewScope.current
@@ -236,17 +227,21 @@ fun BlocksContent(
     val fluidPulse = rememberFluidFramePulse()
     // Recovery must be decided BEFORE parsing, because a successful recovery
     // also removes the model's false "I can't render" sentence from the prose.
-    val recovered = remember(content, isStreaming, userPrompt, priorContext) {
-        if (isStreaming || userPrompt.isBlank() || WidgetRecovery.hasWidgetFence(content)) null
-        else WidgetRecovery.recover(content, userPrompt, priorContext)
+    // Keep the last completed immutable parse visible while a newer revision
+    // is being processed. Cancellation prevents stale revisions publishing.
+    // No mutable streaming parser cache is shared between worker coroutines.
+    val rendered by produceState(RenderedBlocks(), content, isStreaming, userPrompt, priorContext, turnScope) {
+        val previous = value
+        value = withContext(Dispatchers.Default) {
+            val recovered = if (isStreaming || userPrompt.isBlank() || WidgetRecovery.hasWidgetFence(content)) null
+                else WidgetRecovery.recover(content, userPrompt, priorContext)
+            val shown = if (recovered == null) content else WidgetRecovery.stripFalseRefusal(content)
+            val parsed = if (isStreaming) parseStreamingBlocks(previous.parsedSource, previous.parsed, shown)
+                else BlockMemo.parse(shown)
+            RenderedBlocks(shown, parsed, recovered)
+        }
     }
-    val shown = remember(content, recovered) {
-        if (recovered == null) content else WidgetRecovery.stripFalseRefusal(content)
-    }
-    val parsed = remember(shown, isStreaming) { cache.update(shown, isStreaming) }
-    val blocks = remember(parsed, recovered) {
-        if (recovered == null) parsed else parsed + recovered
-    }
+    val blocks = rendered.display
     // THE ANSWER TEXT IS SELECTABLE — but ONLY the prose. SelectionContainer
     // installs its own gesture that competes with (and can win over) a child's
     // per-datum pointer input, so wrapping the WHOLE column meant tapping a

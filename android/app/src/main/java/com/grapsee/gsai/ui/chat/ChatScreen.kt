@@ -130,6 +130,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -3154,21 +3157,29 @@ internal fun AssistantMessage(
                         else androidx.compose.ui.graphics.Color.Transparent,
                         shape = RoundedCornerShape(20.dp),
                     )
-                    // Long-press only. There used to be `onClick = {}` here,
-                    // which made every non-interactive pixel of an answer a
-                    // button that did nothing — the exact "taps are swallowed"
-                    // experience. A short tap now falls through to whatever is
-                    // under it (a chart probe, a link, a widget control); only
-                    // a deliberate long press opens the turn menu.
+                    // Observe a stationary long press without consuming the
+                    // initial down event. Child charts, WebViews and sliders
+                    // must retain their own tap/drag gestures.
                     .pointerInput(message.id) {
-                        detectTapGestures(
-                            onLongPress = {
-                                if (GsHaptics.enabled()) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+                            if (down.isConsumed) return@awaitEachGesture
+                            val result = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Final)
+                                    val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                                    if (!change.pressed || change.isConsumed ||
+                                        (change.position - down.position).getDistance() > viewConfiguration.touchSlop ||
+                                        event.changes.count { it.pressed } != 1) return@withTimeoutOrNull false
                                 }
+                                @Suppress("UNREACHABLE_CODE")
+                                false
+                            }
+                            if (result == null) {
+                                if (GsHaptics.enabled()) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 menuExpanded = true
                             }
-                        )
+                        }
                     }
             ) {
                 // perf-4-a (technique C): the live stream read is isolated in
