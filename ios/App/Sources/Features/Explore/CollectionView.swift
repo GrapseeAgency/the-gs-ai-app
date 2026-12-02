@@ -54,16 +54,16 @@ struct CollectionView: View {
                             .gsGlass(.compactControl, corner: 14)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(collection.title)
-                                .font(.custom(Aero.productName(.semibold), size: 14, relativeTo: .headline))
+                                .font(Aero.specFont(14, .semibold, relativeTo: .headline))
                                 .foregroundStyle(Aero.text)
                             Text("\(collection.category.label) • \(tools.count) tool\(tools.count == 1 ? "" : "s")")
-                                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                                .font(Aero.specFont(11, .regular, relativeTo: .caption))
                                 .foregroundStyle(Aero.textTertiary)
                         }
                         Spacer(minLength: 0)
                     }
                     Text(Self.blurb(collection.id, fallback: collection.subtitle))
-                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                        .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                         .lineSpacing(4)
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -77,7 +77,7 @@ struct CollectionView: View {
             if tools.isEmpty {
                 GsSheetGroupHeader("Tools", caption: "None in this build yet")
                 Text("This collection is a promise the build cannot keep yet, so it holds no tools. Explore's other collections are complete.")
-                    .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .footnote))
+                    .font(Aero.specFont(11.5, .regular, relativeTo: .footnote))
                     .lineSpacing(4)
                     .foregroundStyle(Aero.textSecondary)
                     .padding(16)
@@ -103,7 +103,7 @@ struct CollectionView: View {
                 router.path.append(.discover)
             } label: {
                 Text("Explore everything")
-                    .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .callout))
+                    .font(Aero.specFont(13, .semibold, relativeTo: .callout))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -126,7 +126,7 @@ struct CollectionView: View {
                 ExploreToolWell(tool: tool, diameter: 38, corner: 12)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tool.title)
-                        .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                        .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                         .foregroundStyle(Aero.text)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(tool.subtitle)
@@ -155,10 +155,10 @@ struct CollectionView: View {
         ) {
             VStack(spacing: 10) {
                 Text("Collections change between versions.")
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 Button("Explore everything") { router.path.append(.discover) }
-                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
             }
             .frame(maxWidth: .infinity)
             .padding(18)

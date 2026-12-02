@@ -37,12 +37,12 @@ struct HelpArticleView: View {
                 GsWellTile(glyph: topic.glyph, tone: topic.tone, size: 38)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(topic.question)
-                        .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
+                        .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
                         .fixedSize(horizontal: false, vertical: true)
                     GsTagPill(text: topic.category.label, tone: topic.tone.ink)
                     Text(topic.summary)
-                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                        .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -54,7 +54,7 @@ struct HelpArticleView: View {
             // ---- The short answer --------------------------------------
             GsSheetGroupHeader("The short answer")
             Text(topic.answer)
-                .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .footnote))
+                .font(Aero.specFont(12.5, .regular, relativeTo: .footnote))
                 .lineSpacing(5)
                 .foregroundStyle(Aero.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -77,7 +77,7 @@ struct HelpArticleView: View {
                             }
                             .frame(width: 20, height: 20)
                             Text(step)
-                                .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                                .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                                 .lineSpacing(4)
                                 .foregroundStyle(Aero.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -157,10 +157,10 @@ struct HelpArticleView: View {
             VStack(spacing: 10) {
                 GsWellTile(glyph: "book-open", tone: .peach, size: 40)
                 Text("Help topics change between versions.")
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 Button("Open Help & Support") { dismiss() }
-                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
             }
             .frame(maxWidth: .infinity)
             .padding(18)

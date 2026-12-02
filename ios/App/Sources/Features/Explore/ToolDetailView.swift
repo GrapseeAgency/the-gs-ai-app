@@ -66,17 +66,17 @@ struct ToolDetailView: View {
                                 .tracking(0.8)
                                 .foregroundStyle(toneInk)
                             Text(tool.title)
-                                .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
+                                .font(Aero.specFont(17, .semibold, relativeTo: .headline))
                                 .foregroundStyle(Aero.text)
                             Text(tool.subtitle)
-                                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                                .font(Aero.specFont(11, .regular, relativeTo: .caption))
                                 .foregroundStyle(Aero.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
                     }
                     Text(detail.blurb)
-                        .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                        .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                         .lineSpacing(4)
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -99,7 +99,7 @@ struct ToolDetailView: View {
                         }
                         .frame(width: 20, height: 20)
                         Text(step)
-                            .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .footnote))
+                            .font(Aero.specFont(11.5, .regular, relativeTo: .footnote))
                             .lineSpacing(3)
                             .foregroundStyle(Aero.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -123,7 +123,7 @@ struct ToolDetailView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Text(example)
-                                .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                                .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                                 .foregroundStyle(Aero.text)
                                 .multilineTextAlignment(.leading)
                                 .lineLimit(2)
@@ -144,7 +144,7 @@ struct ToolDetailView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Text("Use my own words")
-                            .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                            .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                             .foregroundStyle(Aero.accentStrong)
                         Spacer(minLength: 0)
                         NexlyGlyph(name: "arrow-right", size: 17, color: Aero.accentStrong)
@@ -173,7 +173,7 @@ struct ToolDetailView: View {
                                 ExploreToolWell(tool: pair, diameter: 32, corner: 10)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(pair.title)
-                                        .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                                        .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                                         .foregroundStyle(Aero.text)
                                     Text(pair.subtitle)
                                         .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
@@ -212,7 +212,7 @@ struct ToolDetailView: View {
                 }
             } label: {
                 Text(isTripPlanner ? "Open Travel Agent" : "Start a conversation")
-                    .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .callout))
+                    .font(Aero.specFont(13, .semibold, relativeTo: .callout))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -235,10 +235,10 @@ struct ToolDetailView: View {
         ) {
             VStack(spacing: 10) {
                 Text("Tools change between versions.")
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .regular, relativeTo: .footnote))
                     .foregroundStyle(Aero.textSecondary)
                 Button("Explore everything") { router.path.append(.discover) }
-                    .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
+                    .font(Aero.specFont(12, .medium, relativeTo: .footnote))
             }
             .frame(maxWidth: .infinity)
             .padding(18)

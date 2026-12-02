@@ -70,7 +70,7 @@ struct NewChatView: View {
                             .font(.custom(Aero.productName(.medium), size: 22, relativeTo: .title2))
                             .foregroundStyle(Aero.text)
                         Text("Ask anything, get instant answers,\nor explore something new.")
-                            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption))
+                            .font(Aero.specFont(10.5, .regular, relativeTo: .caption))
                             .foregroundStyle(Aero.textTertiary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +112,7 @@ struct NewChatView: View {
             .shadow(color: Aero.refAccent.opacity(0.16), radius: 3, x: 0, y: 2)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Nexly")
-                    .font(.custom(Aero.productName(.medium), size: 17, relativeTo: .headline))
+                    .font(Aero.specFont(17, .medium, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 Text("Your AI companion.\nAlways.")
                     .font(.custom(Aero.productName(.regular), size: 9.5, relativeTo: .caption2))
@@ -144,11 +144,11 @@ struct NewChatView: View {
             ZStack(alignment: .leading) {
                 if draft.isEmpty {
                     Text("Type your message...")
-                        .font(.custom(Aero.productName(.regular), size: 15, relativeTo: .body))
+                        .font(Aero.specFont(15, .regular, relativeTo: .body))
                         .foregroundStyle(Aero.textTertiary)
                 }
                 TextField("", text: $draft, axis: .vertical)
-                    .font(.custom(Aero.productName(.regular), size: 15, relativeTo: .body))
+                    .font(Aero.specFont(15, .regular, relativeTo: .body))
                     .foregroundStyle(Aero.text)
                     // The caret is accent-tinted by default; this page reads the
                     // reference's lilac, not the chrome's peach.
@@ -240,7 +240,7 @@ struct NewChatView: View {
             HStack(spacing: 9) {
                 GsWellTile(glyph: glyph, tone: tone, size: 24)
                 Text(label)
-                    .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+                    .font(Aero.specFont(12, .regular, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
