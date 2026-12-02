@@ -63,3 +63,7 @@ To use a different project, copy the control directory before initialization, re
 ## Delivery verification status
 
 Subprocess integration tests use temporary Git repositories and explicit executable fixtures, never a pretend AI service. Real agent smoke is separate. The delivery environment has no installed Codex CLI, no authenticated agent API, no local GS-AI checkout and no native toolchains; the actual six-hour native run has not started. `VERIFICATION.md` records what was exercised and what remains unverified.
+
+## Live host launch
+
+Use the [host launcher instructions](HOST.md) to require a real authenticated two-session smoke test, launch a detached supervisor on an authorized durable host, inspect status, stop and resume. Scheduled ChatGPT tasks are not a verified coding runtime.

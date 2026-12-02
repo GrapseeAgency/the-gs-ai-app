@@ -6,3 +6,7 @@ logs/*
 review-*.json
 __pycache__/
 inbox.json
+
+host.lock
+host-result.json
+live-smoke.json

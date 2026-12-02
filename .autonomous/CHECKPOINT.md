@@ -46,3 +46,9 @@
 - 667d1f4 iOS: remove fictional file options, block unsupported required file/OTP fields, validate required choices and ratings, clamp numeric state consistently, clear state on source changes, prevent duplicate unchanged submission and disable when host callback unavailable, improve glass option touch targets.
 - File uploads remain supported through the actual chat composer, not widget form controls. Required unsupported fields must be completed outside these forms. This is an explicit capability limitation rather than fake upload success.
 - Next: inspect calculator field state, expression parser resource limits, quiz/poll selection, checklist and panel controls. Preserve real native behavior, source data fidelity, and existing artwork. Guard commits against concurrent sessions. No web or CI changes. No builds or runtime tests performed, as requested. Full scope unfinished.
+
+## Live execution provisioning — 2026-12-02
+
+- Previous native head before launcher: 6177303dc99f8932a429704c975b8c497ebf2713. Native work is unfinished. Read existing objectives and prior checkpoints.
+- Do not treat scheduled chat runs as actual coding sessions. The new `.autonomous/host.py` must run on an authorized durable computer outside the checkout. Follow `.autonomous/HOST.md`, run `doctor`, then actual `live-smoke`, then `start --detach`. The six-hour native execution budget remains uninitialized. No live agent or repository checkout is available in the temporary delivery host.
+- Keep native Android/iOS scope; no web/CI modifications or paid API fallback. No automatic remote publication is enabled. Preserve all prior source changes and review actual verification evidence.

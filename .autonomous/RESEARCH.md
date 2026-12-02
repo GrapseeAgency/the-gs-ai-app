@@ -10,3 +10,5 @@
 
 - OpenAI, Codex as a platform: https://developers.openai.com/blog/codex-as-a-platform — distinguishes non-interactive CLI, SDK and app-server; the CLI is appropriate for this external bounded supervisor. The Agents API also requires authorized platform access; neither that access nor a live CLI is available here.
 - OpenAI, Agents API overview: https://developers.openai.com/api/docs/guides/agents-api/overview — confirms a managed agent interface exists but needs authenticated API access and SDK setup. Do not infer authorization from the ChatGPT subscription or GitHub connector.
+
+- 2026-12-02: Official Codex CLI authentication and commands: https://learn.chatgpt.com/docs/auth?surface=cli and https://learn.chatgpt.com/docs/developer-commands?surface=cli (login status reports active mode and successful login exit code). Non-interactive JSON execution reference: https://developers.openai.com/blog/eval-skills . Live provider integration still requires actual smoke on authorized host.

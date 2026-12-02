@@ -15,3 +15,5 @@
 - Reject newly changed symlinks and outside-worktree resolution. Stop subsequent verification gates immediately if source changes during verification. An unsupported agent-reported blocker is advisory, not an authority to discard mandatory work.
 - Audit evidence includes actual platform-relative file paths and SHA-256 digests; missing, stale and cross-platform evidence fails independently. This proves source binding and coverage, not visual correctness.
 - The live smoke test now requires two distinct successful agent subprocesses and independent phase gates. It cannot report success after a single session.
+
+- 2026-12-02: Added an operator-owned host launcher for existing ChatGPT-authenticated Codex CLI. It refuses API-key mode and missing live smoke receipts; detached supervision uses an inherited exclusive lease and bounded restart after abnormal controller death. It does not install a service, reset budget or automatically publish unreviewed changes.
