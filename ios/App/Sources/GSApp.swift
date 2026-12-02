@@ -190,10 +190,12 @@ struct GSApp: App {
 /// and the system Dynamic Type setting rules untouched.
 private struct GSDynamicTypeSizeModifier: ViewModifier {
     let size: DynamicTypeSize?
+    @Environment(\.dynamicTypeSize) private var systemSize
 
     func body(content: Content) -> some View {
+        // Never reduce a system accessibility text size via an app preference.
         if let size {
-            content.dynamicTypeSize(size)
+            content.dynamicTypeSize(systemSize.isAccessibilitySize ? max(systemSize, size) : size)
         } else {
             content
         }

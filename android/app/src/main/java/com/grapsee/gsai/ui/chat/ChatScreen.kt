@@ -41,6 +41,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.grapsee.gsai.ui.components.GsIconButton
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -1517,49 +1518,55 @@ fun ChatScreen(
                 LaunchedEffect(searchOpen) {
                     if (searchOpen) runCatching { searchFocus.requestFocus() }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(searchFocus),
-                        singleLine = true,
-                        placeholder = { Text("Search in chat") },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { stepSearch(1) })
-                    )
-                    Text(
-                        text = if (matchIndices.isEmpty()) "No results"
-                        else "${searchActiveIndex.mod(matchIndices.size) + 1}/${matchIndices.size}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 6.dp)
-                    )
-                    IconButton(onClick = { stepSearch(-1) }, enabled = matchIndices.isNotEmpty()) {
-                        Icon(
-                            GsIcons.ChevronUp,
-                            contentDescription = "Previous match",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    val compact = maxWidth < 400.dp || LocalDensity.current.fontScale > 1.25f
+                    val field: @Composable (Modifier) -> Unit = { fieldModifier ->
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = fieldModifier.focusRequester(searchFocus),
+                            singleLine = true,
+                            placeholder = { Text("Search in chat") },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { stepSearch(1) })
                         )
                     }
-                    IconButton(onClick = { stepSearch(1) }, enabled = matchIndices.isNotEmpty()) {
-                        Icon(
-                            GsIcons.ChevronDown,
-                            contentDescription = "Next match",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    val controls: @Composable () -> Unit = {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = if (matchIndices.isEmpty()) "No results"
+                                    else "${searchActiveIndex.mod(matchIndices.size) + 1}/${matchIndices.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                            GsIconButton(GsIcons.ChevronUp, "Previous match", { stepSearch(-1) },
+                                enabled = matchIndices.isNotEmpty())
+                            GsIconButton(GsIcons.ChevronDown, "Next match", { stepSearch(1) },
+                                enabled = matchIndices.isNotEmpty())
+                            GsIconButton(GsIcons.X, "Close search", {
+                                searchOpen = false
+                                searchQuery = ""
+                                searchActiveIndex = 0
+                            })
+                        }
                     }
-                    IconButton(onClick = {
-                        searchOpen = false
-                        searchQuery = ""
-                        searchActiveIndex = 0
-                    }) {
-                        Icon(
-                            GsIcons.X,
-                            contentDescription = "Close search",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    if (compact) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            field(Modifier.fillMaxWidth())
+                            // Controls remain reachable even in a very narrow
+                            // split window or with enlarged accessibility text.
+                            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                                controls()
+                            }
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            field(Modifier.weight(1f))
+                            controls()
+                        }
                     }
                 }
             }

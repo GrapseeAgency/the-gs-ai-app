@@ -1010,8 +1010,28 @@ struct ChatDetailView: View {
     }
 
     private func searchBar(_ proxy: ScrollViewProxy) -> some View {
-        HStack(spacing: 10) {
-            GsIconView(GsIcons.search, size: 13, color: Aero.textMuted)
+        // ViewThatFits measures the actual proposed width, including iPad
+        // multitasking, rather than guessing from the device family.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                searchField(proxy).frame(minWidth: 160)
+                searchControls(proxy)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                searchField(proxy)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    searchControls(proxy)
+                }
+            }
+        }
+        .padding(8)
+        .gsGlass(.floatingControl, corner: Aero.Radius.md)
+    }
+
+    private func searchField(_ proxy: ScrollViewProxy) -> some View {
+        HStack(spacing: 8) {
+            GsIconView(GsIcons.search, size: 18, color: Aero.textSecondary)
+                .accessibilityHidden(true)
             TextField("Search in chat", text: $searchQuery)
                 .font(Aero.body())
                 .foregroundStyle(Aero.text)
@@ -1021,50 +1041,35 @@ struct ChatDetailView: View {
                 .gsKeyboardDoneBar()
                 .onSubmit { stepSearch(1, proxy: proxy) }
                 .onChange(of: searchQuery) { _ in
-                    let matches = searchMatches
-                    guard !matches.isEmpty else { return }
                     searchIndex = 0
-                    withAnimation(Aero.chatCurve) {
-                        proxy.scrollTo(vm.messages[matches[0]].id, anchor: .center)
+                    guard let first = searchMatches.first else { return }
+                    withAnimation(Aero.motion(Aero.chatCurve)) {
+                        proxy.scrollTo(vm.messages[first].id, anchor: .center)
                     }
                 }
-            if !matchCountLabel.isEmpty {
-                Text(matchCountLabel)
-                    .font(Aero.label())
-                    .foregroundStyle(Aero.textMuted)
-            }
-            Button {
-                stepSearch(-1, proxy: proxy)
-            } label: {
-                GsIconView(GsIcons.chevronUp, size: 14, color: Aero.text)
-            }
-            .buttonStyle(KineticPressStyle())
-            .disabled(searchMatches.isEmpty)
-            .accessibilityLabel("Previous match")
-            Button {
-                stepSearch(1, proxy: proxy)
-            } label: {
-                GsIconView(GsIcons.chevronDown, size: 14, color: Aero.text)
-            }
-            .buttonStyle(KineticPressStyle())
-            .disabled(searchMatches.isEmpty)
-            .accessibilityLabel("Next match")
-            Button {
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .gsGlass(.sunken, corner: Aero.Radius.md)
+    }
+
+    private func searchControls(_ proxy: ScrollViewProxy) -> some View {
+        HStack(spacing: 4) {
+            Text(matchCountLabel.isEmpty ? "Find in chat" : matchCountLabel)
+                .font(Aero.label())
+                .foregroundStyle(Aero.textSecondary)
+                .fixedSize(horizontal: true, vertical: false)
+            AeroIconButton(systemImage: "chevron.up", accessibilityLabel: "Previous match",
+                           action: { stepSearch(-1, proxy: proxy) }, enabled: !searchMatches.isEmpty)
+            AeroIconButton(systemImage: "chevron.down", accessibilityLabel: "Next match",
+                           action: { stepSearch(1, proxy: proxy) }, enabled: !searchMatches.isEmpty)
+            AeroIconButton(systemImage: "xmark", accessibilityLabel: "Close search", action: {
                 searchActive = false
                 searchQuery = ""
                 searchIndex = 0
-            } label: {
-                GsIconView(GsIcons.x, size: 14, color: Aero.text)
-            }
-            .buttonStyle(KineticPressStyle())
-            .accessibilityLabel("Close search")
+            })
         }
-        .padding(.horizontal, Aero.Spacing.m)
-        .padding(.vertical, Aero.Spacing.s)
-        // FloatingControl glass — the find bar hovers over the transcript, so
-        // thinnest glass + brightest rim, the iOS twin of the Android search
-        // surfaces (role contract, not a flat fill).
-        .gsGlass(.floatingControl, corner: Aero.Radius.md)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     // MARK: Empty state
