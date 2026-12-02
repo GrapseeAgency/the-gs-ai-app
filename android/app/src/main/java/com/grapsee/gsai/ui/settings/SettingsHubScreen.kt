@@ -153,15 +153,12 @@ fun SettingsHubScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = GsFonts.Product,
                             color = colors.textPrimary,
-                            maxLines = 1,
                         )
                         Text(
                             email.ifBlank { "No Grapsee address on this device" },
                             fontSize = 11.sp,
                             fontFamily = GsFonts.Product,
                             color = colors.textTertiary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(3.dp))
                         Box(
@@ -201,17 +198,14 @@ fun SettingsHubScreen(
                 RefWellTile(icon = GsIcons.Sparkles, tone = GsWellTone.Peach, size = 34.dp)
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             "Upgrade to Nexly Pro",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = GsFonts.Product,
                             color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.width(5.dp))
                         GsMetallicBadge("PRO")
                     }
                     Spacer(Modifier.height(2.dp))
@@ -221,17 +215,13 @@ fun SettingsHubScreen(
                         lineHeight = 15.sp,
                         fontFamily = GsFonts.Product,
                         color = colors.textTertiary,
-                        maxLines = 2,
                     )
+                    Spacer(Modifier.height(6.dp))
+                    RefInlinePill(
+                        label = "View plan",
+                        icon = GsIcons.ArrowRight,
+                    ) { onNavigate(GsRoutes.SETTINGS_PLAN) }
                 }
-                Spacer(Modifier.width(8.dp))
-                // The plan page is the destination the card describes: one
-                // plan, its real price and this month's usage. Billing is
-                // reached from there, not the other way round.
-                RefInlinePill(
-                    label = "View plan",
-                    icon = GsIcons.ArrowRight,
-                ) { onNavigate(GsRoutes.SETTINGS_PLAN) }
             }
         }
 

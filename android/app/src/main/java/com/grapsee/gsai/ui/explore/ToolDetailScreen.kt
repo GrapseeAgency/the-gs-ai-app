@@ -231,8 +231,6 @@ fun ToolDetailScreen(
                         lineHeight = 16.sp,
                         fontFamily = GsFonts.Product,
                         color = colors.textPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.width(8.dp))
                     Icon(

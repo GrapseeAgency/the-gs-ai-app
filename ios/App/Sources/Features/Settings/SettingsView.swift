@@ -94,11 +94,20 @@ struct SettingsView: View {
                 HStack(spacing: 11) {
                     GsWellTile(glyph: "sparkles", tone: .peach, size: 34)
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                Text("Upgrade to Nexly Pro")
+                                    .font(Aero.bodyMedium().weight(.semibold))
+                                    .foregroundStyle(Aero.text)
+                                GsMetallicBadge(label: "PRO")
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            VStack(alignment: .leading, spacing: 4) {
                             Text("Upgrade to Nexly Pro")
                                 .font(Aero.bodyMedium().weight(.semibold))
                                 .foregroundStyle(Aero.text)
                             GsMetallicBadge(label: "PRO")
+                            }
                         }
                         // The mock's caption is 12.5pt (settings-geometry.json),
                         // the same size as a row's detail. `Aero.caption()` is 13pt,
@@ -109,13 +118,13 @@ struct SettingsView: View {
                         Text("Get more power, faster responses, and exclusive features.")
                             .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                             .foregroundStyle(Aero.textTertiary)
-                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
+                        GsInlinePill(label: "Upgrade", trailingGlyph: "arrow-right") {
+                            onRoute?(.subscriptionUsage)
+                        }
+                        .padding(.top, 4)
                     }
-                    Spacer(minLength: 8)
-                    GsInlinePill(label: "Upgrade", trailingGlyph: "arrow-right") {
-                        onRoute?(.subscriptionUsage)
-                    }
+                    Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)

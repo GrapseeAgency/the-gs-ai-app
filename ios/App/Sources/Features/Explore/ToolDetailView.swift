@@ -178,7 +178,7 @@ struct ToolDetailView: View {
                                     Text(pair.subtitle)
                                         .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
                                         .foregroundStyle(Aero.textTertiary)
-                                        .lineLimit(2)
+                                        .fixedSize(horizontal: false, vertical: true)
                                         .multilineTextAlignment(.leading)
                                 }
                                 Spacer(minLength: 6)
@@ -215,7 +215,8 @@ struct ToolDetailView: View {
                     .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .callout))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 50)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 50)
                     .background(
                         Capsule().fill(
                             LinearGradient(colors: [Aero.accentStrong, Aero.accent],
