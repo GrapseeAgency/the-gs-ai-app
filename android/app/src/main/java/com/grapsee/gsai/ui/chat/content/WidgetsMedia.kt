@@ -44,6 +44,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -290,8 +295,7 @@ private fun Gallery(items: List<MediaItem>) {
                         caption,
                         style = MaterialTheme.typography.labelSmall,
                         color = c.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
@@ -313,8 +317,10 @@ private fun VideoList(items: List<MediaItem>) {
             MediaPlayerView("video", inline.url, inline.title, inline.thumb)
         }
         items.filterIndexed { index, _ -> index != inlineIndex }.take(9).forEach { item ->
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val thumbWidth = minOf(120.dp, maxWidth * 0.35f)
             Row(
-                Modifier.fillMaxWidth().gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp))
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).gsGlass(GsGlassRole.CardLight, RoundedCornerShape(10.dp))
                     .then(if (widgetWebUrl(item.url) != null) Modifier.kineticPress()
                         .clickable(role = Role.Button, onClickLabel = "Open video") { openUrl(uri, item.url) }
                     else Modifier).padding(8.dp),
@@ -323,7 +329,7 @@ private fun VideoList(items: List<MediaItem>) {
                 Box(contentAlignment = Alignment.Center) {
                     RemoteThumb(
                         item.thumb.takeIf { it.startsWith("https://") } ?: item.url,
-                        Modifier.width(120.dp).height(68.dp),
+                        Modifier.width(thumbWidth).height(thumbWidth * 0.57f),
                         item.title
                     )
                     Box(
@@ -338,13 +344,13 @@ private fun VideoList(items: List<MediaItem>) {
                         item.title.ifBlank { "Video" },
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.textPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+
                     )
                     if (item.meta.isNotBlank()) {
                         Text(item.meta, style = MaterialTheme.typography.labelSmall, color = c.textTertiary, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
+            }
             }
         }
     }
@@ -377,8 +383,7 @@ private fun AudioList(items: List<MediaItem>) {
                         item.title.ifBlank { "Audio" },
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+
                     )
                     if (item.meta.isNotBlank()) {
                         Text(item.meta, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
@@ -459,6 +464,7 @@ private fun DocList(items: List<MediaItem>, pages: DocPages) {
 
 // --- code -------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CodeCard(w: MediaWidget) {
     val c = GsTheme.colors
@@ -468,7 +474,7 @@ private fun CodeCard(w: MediaWidget) {
         return
     }
     Column(Modifier.padding(top = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 w.language.ifBlank { "code" },
                 style = MaterialTheme.typography.labelSmall,
@@ -530,8 +536,7 @@ private fun FileList(items: List<MediaItem>) {
                         item.title.ifBlank { "File" },
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+
                     )
                     val meta = listOf(item.meta, item.subtitle).filter { it.isNotBlank() }.joinToString(" · ")
                     if (meta.isNotBlank()) {
@@ -561,8 +566,7 @@ private fun LinkList(items: List<MediaItem>) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.link,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+
                 )
                 val domain = item.domain.ifBlank { item.url.substringAfter("://", "").substringBefore('/') }
                 if (domain.isNotBlank()) {
@@ -638,8 +642,7 @@ private fun SearchList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)?
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.link,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+
                 )
                 val domain = item.domain.ifBlank { item.url.substringAfter("://", "").substringBefore('/') }
                 if (domain.isNotBlank()) {
@@ -681,12 +684,11 @@ private fun EntityList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)?
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.textPrimary,
                         fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+
                     )
                     val sub = listOf(item.subtitle, item.meta).filter { it.isNotBlank() }.joinToString(" · ")
                     if (sub.isNotBlank()) {
-                        Text(sub, style = MaterialTheme.typography.labelSmall, color = c.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(sub, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
                     }
                 }
                 if (item.prompt.isNotBlank()) {
@@ -701,6 +703,7 @@ private fun EntityList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)?
 
 // --- product card -----------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProductList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)?) {
     val c = GsTheme.colors
@@ -723,11 +726,10 @@ private fun ProductList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)
                     item.title.ifBlank { "Product" },
                     style = MaterialTheme.typography.bodySmall,
                     color = c.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+
                     modifier = Modifier.padding(top = 3.dp)
                 )
-                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                FlowRow(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (item.price.isNotBlank()) {
                         Text(item.price, style = MaterialTheme.typography.labelMedium, color = c.textPrimary, fontWeight = FontWeight.SemiBold)
                     }
@@ -742,6 +744,7 @@ private fun ProductList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)
 
 // --- business listing -------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ListingList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)?) {
     val c = GsTheme.colors
@@ -761,13 +764,12 @@ private fun ListingList(items: List<MediaItem>, onSendPrompt: ((String) -> Unit)
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.textPrimary,
                         fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+
                     )
                     if (item.meta.isNotBlank()) {
-                        Text(item.meta, style = MaterialTheme.typography.labelSmall, color = c.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(item.meta, style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
                     }
-                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (item.rating.isNotBlank()) {
                             Text(item.rating, style = MaterialTheme.typography.labelSmall, color = c.warning)
                         }

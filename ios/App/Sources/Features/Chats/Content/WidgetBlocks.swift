@@ -851,9 +851,9 @@ struct WidgetBlockView: View {
                         )
                         if !cleanTitle.isEmpty {
                             Text(cleanTitle)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Aero.text)
-                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 4)
                     }
@@ -3982,6 +3982,8 @@ private struct CalcBodyView: View {
 }
 
 private struct MediaBodyView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var cardWidth: CGFloat = 220
     let obj: [String: Any]
     let accent: Color
 
@@ -4000,12 +4002,19 @@ private struct MediaBodyView: View {
         } else if items.count == 1 {
             WidgetMediaCardIOS(item: items[0], kind: kind)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        } else if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(items.prefix(12).enumerated()), id: \.offset) { _, item in
+                    WidgetMediaCardIOS(item: item, kind: kind)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(Array(items.prefix(12).enumerated()), id: \.offset) { _, item in
                         WidgetMediaCardIOS(item: item, kind: kind)
-                            .frame(width: 220, alignment: .leading)
+                            .frame(width: cardWidth, alignment: .leading)
                     }
                 }
                 .padding(.vertical, 4)
@@ -4027,7 +4036,8 @@ private struct WidgetSourceCardIOS: View {
             Text("\(ordinal)")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Aero.text)
-                .frame(width: 30, height: 30)
+                .padding(6)
+                .frame(minWidth: 30, minHeight: 30)
                 .gsCapsuleGlass(.inlineLabel)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title.isEmpty ? (domain.isEmpty ? "Source \(ordinal)" : domain) : title)

@@ -39,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -115,10 +117,11 @@ private fun yValues(w: ChartWidget): List<Float> =
 private fun chartMax(w: ChartWidget): Float =
     yValues(w).maxOrNull()?.takeIf { it > 0f } ?: 1f
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SeriesLegend(w: ChartWidget) {
     if (w.series.size <= 1) return
-    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         w.series.forEachIndexed { i, s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(

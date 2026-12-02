@@ -41,6 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -1372,7 +1375,10 @@ internal fun WidgetCardShell(
             }
             val defaultTone = remember(tag) { widgetTagGlassIcon(tag).second }
             if (cleanedTitle.isNotEmpty() || action != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                RefMeasuredTrailingRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    leading = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                     NexlyGlassGlyphTile(
                         name = leadingIcon,
                         toneName = defaultTone,
@@ -1386,17 +1392,15 @@ internal fun WidgetCardShell(
                             style = MaterialTheme.typography.labelLarge,
                             color = c.textPrimary,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                     } else {
                         Box(Modifier.weight(1f))
                     }
-                    if (action != null) {
-                        Box(Modifier.padding(end = 8.dp)) { action() }
                     }
-                }
+                    },
+                    trailing = { if (action != null) Box { action() } }
+                )
             }
             // Inset is a card inside a card: the content sits in its own
             // recessed panel, so a form never reads as a chart with fields.
@@ -1561,6 +1565,7 @@ internal fun sliceChartByRange(w: ChartWidget, rangeIndex: Int): Pair<ChartWidge
     return w.copy(labels = slicedLabels, series = slicedSeries) to label
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChartWidgetView(w: ChartWidget) {
     val isSwitchable = w.type in SWITCHABLE_CHART_TYPES && w.series.isNotEmpty()
@@ -1696,7 +1701,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                 "dendrogram", "depth", "contour"
             )
         ) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 slicedWidget.series.forEachIndexed { i, s ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(width = 12.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(seriesColor(i)))
