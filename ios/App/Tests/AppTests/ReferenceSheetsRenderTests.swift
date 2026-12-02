@@ -92,6 +92,13 @@ final class ReferenceSheetsRenderTests: XCTestCase {
             prefix: "nexly-model-ios")
     }
 
+    func testModelSelectionCompactLargeTextRenders() async throws {
+        try await capturePage(
+            view: { AiIntelligenceView().environment(\.dynamicTypeSize, .accessibility3) },
+            prefix: "nexly-model-ios-ax3",
+            size: CGSize(width: 320, height: 360))
+    }
+
     func testChatHistorySearchRenders() async throws {
         try await capturePage(
             view: { ChatSearchView() },
@@ -219,9 +226,9 @@ final class ReferenceSheetsRenderTests: XCTestCase {
 
     private func capturePage(
         view: @escaping () -> some View,
-        prefix: String
+        prefix: String,
+        size: CGSize = CGSize(width: 393, height: 852)
     ) async throws {
-        let size = CGSize(width: 393, height: 852)
         let dir = Self.outputDirectory()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let v = view()
@@ -238,7 +245,7 @@ final class ReferenceSheetsRenderTests: XCTestCase {
             return
         }
         XCTAssertGreaterThan(data.count, 20_000, "\(prefix) is suspiciously small")
-        let url = dir.appendingPathComponent("\(prefix)-393x852.png")
+        let url = dir.appendingPathComponent("\(prefix)-\(Int(size.width))x\(Int(size.height)).png")
         FileManager.default.createFile(atPath: url.path, contents: data)
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
     }
