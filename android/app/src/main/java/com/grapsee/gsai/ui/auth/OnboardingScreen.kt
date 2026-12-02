@@ -309,24 +309,25 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     textAlign = TextAlign.Center
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (stepIndex > 0) {
-                    RefQuietButton(
-                        label = "Back",
-                        onClick = { stepIndex-- },
-                        modifier = Modifier.width(104.dp)
-                    )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val label = if (currentStep == SetupStep.Ready) "Enter GS AI" else "Continue"
+                val stacked = maxWidth < 280.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RefPrimaryButton(label = label, onClick = { next() },
+                            enabled = canContinue, modifier = Modifier.fillMaxWidth())
+                        if (stepIndex > 0) RefQuietButton(label = "Back",
+                            onClick = { stepIndex-- }, modifier = Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (stepIndex > 0) RefQuietButton(label = "Back", onClick = { stepIndex-- },
+                            modifier = Modifier.width(104.dp))
+                        RefPrimaryButton(label = label, onClick = { next() },
+                            enabled = canContinue, modifier = Modifier.weight(1f))
+                    }
                 }
-                RefPrimaryButton(
-                    label = if (currentStep == SetupStep.Ready) "Enter GS AI" else "Continue",
-                    onClick = { next() },
-                    enabled = canContinue,
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
     }
@@ -647,23 +648,19 @@ private fun ReadyStep(
 
 @Composable
 private fun SummaryLine(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = GsTheme.colors.textTertiary,
-            modifier = Modifier.width(78.dp)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium,
-            color = GsTheme.colors.textPrimary,
-            modifier = Modifier.weight(1f)
-        )
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+        if (maxWidth < 250.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textTertiary)
+                Text(value, style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textPrimary)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(label, style = MaterialTheme.typography.labelMedium,
+                    color = GsTheme.colors.textTertiary, modifier = Modifier.width(78.dp))
+                Text(value, style = MaterialTheme.typography.labelMedium,
+                    color = GsTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            }
+        }
     }
 }

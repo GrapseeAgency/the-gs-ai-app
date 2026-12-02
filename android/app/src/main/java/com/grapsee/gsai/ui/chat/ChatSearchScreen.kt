@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -73,6 +74,7 @@ import com.grapsee.gsai.ui.components.RefSettingsPage
 import com.grapsee.gsai.ui.components.RefTextField
 import com.grapsee.gsai.ui.components.RefToggleRow
 import com.grapsee.gsai.ui.components.RefWellTile
+import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
 import com.grapsee.gsai.ui.components.gsConversationTitle
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.navigation.drawer.DrawerTopic
@@ -524,14 +526,14 @@ private fun HitRow(hit: ChatHit, onClick: () -> Unit) {
                 gsConversationTitle(hit.title),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = GsTheme.colors.textPrimary,
-                maxLines = 1,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 "${hit.snippet} · ${hit.moment}",
                 style = MaterialTheme.typography.labelMedium,
                 color = GsTheme.colors.textSecondary,
-                maxLines = 2,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -741,7 +743,7 @@ private fun HistoryStat(
                 value,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = GsTheme.colors.textPrimary,
-                maxLines = 1,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -750,7 +752,7 @@ private fun HistoryStat(
                 color = GsTheme.colors.textTertiary,
                 // The mock's copy is one line, but the real half-card is ~120dp
                 // wide; wrapping keeps every word instead of shipping "Ne…".
-                maxLines = 2,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -788,14 +790,14 @@ private fun HistoryAction(
                     title,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     color = GsTheme.colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = GsTheme.colors.textTertiary,
-                    maxLines = 1,
+                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -840,27 +842,24 @@ private fun RecentChatRow(
     ) {
         RefWellTile(icon, tone, 28.dp)
         Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = GsTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                previewLine(row.lastMessage),
-                style = MaterialTheme.typography.labelSmall,
-                color = GsTheme.colors.textTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            historyMoment(conversation.updatedAt),
-            style = MaterialTheme.typography.labelSmall,
-            color = GsTheme.colors.textTertiary,
-            maxLines = 1,
+        RefMeasuredTrailingRow(
+            modifier = Modifier.weight(1f),
+            leading = {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = GsTheme.colors.textPrimary,
+                        maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                        overflow = TextOverflow.Ellipsis)
+                    Text(previewLine(row.lastMessage), style = MaterialTheme.typography.labelSmall,
+                        color = GsTheme.colors.textTertiary,
+                        maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
+                        overflow = TextOverflow.Ellipsis)
+                }
+            },
+            trailing = {
+                Text(historyMoment(conversation.updatedAt), style = MaterialTheme.typography.labelSmall,
+                    color = GsTheme.colors.textTertiary)
+            }
         )
         Box(
             Modifier

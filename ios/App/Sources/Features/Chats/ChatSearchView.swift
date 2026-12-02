@@ -33,6 +33,8 @@ struct ChatSearchView: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var searchLabelWidth: CGFloat = 148
     @EnvironmentObject private var router: Router
     @ObservedObject private var store = ConversationStore.shared
 
@@ -372,12 +374,12 @@ struct ChatSearchView: View {
                 Text(value)
                     .font(Aero.specFont(15, .semibold, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     .minimumScaleFactor(0.8)
                 Text(caption)
                     .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
             }
             Spacer(minLength: 0)
         }
@@ -438,23 +440,25 @@ struct ChatSearchView: View {
         let tone: GsWellTone = conversation.pinned ? .mint : (hasFiles ? .blue : .lilac)
         return HStack(spacing: 0) {
             Button { router.path.append(.chat(conversation.id)) } label: {
-                HStack(spacing: 10) {
-                    GsWellTile(glyph: glyph, tone: tone, size: 28)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(title)
-                            .font(Aero.specFont(13.5, .medium, relativeTo: .body))
-                            .foregroundStyle(Aero.text)
-                            .lineLimit(1)
-                        Text(Self.previewLine(store.lastMessage(for: conversation.id)))
-                            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
-                            .foregroundStyle(Aero.textTertiary)
-                            .lineLimit(1)
+                GsMeasuredTrailingRow(minimumLabelWidth: searchLabelWidth, gap: 6) {
+                    HStack(spacing: 10) {
+                        GsWellTile(glyph: glyph, tone: tone, size: 28)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(title)
+                                .font(Aero.specFont(13.5, .medium, relativeTo: .body))
+                                .foregroundStyle(Aero.text)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                            Text(Self.previewLine(store.lastMessage(for: conversation.id)))
+                                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                                .foregroundStyle(Aero.textTertiary)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 6)
                     Text(Self.moment(conversation.updatedAt))
                         .font(Aero.specFont(9.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.leading, 12)
                 .padding(.vertical, 9)
@@ -555,11 +559,11 @@ struct ChatSearchView: View {
                     Text(action.title)
                         .font(Aero.specFont(12.5, .medium, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Text(action.detail)
                         .font(Aero.specFont(10, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 }
                 Spacer(minLength: 0)
             }
@@ -637,11 +641,11 @@ struct ChatSearchView: View {
                     Text(gsConversationTitle(hit.title))
                         .font(Aero.specFont(13.5, .medium, relativeTo: .body))
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Text("\(hit.snippet) · \(hit.moment)")
                         .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
                 }
                 Spacer(minLength: 0)
             }
