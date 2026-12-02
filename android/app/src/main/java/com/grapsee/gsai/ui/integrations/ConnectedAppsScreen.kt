@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -223,25 +225,23 @@ fun ConnectedAppsScreen(
         // IntrinsicSize.Min + fillMaxHeight: the mock's five tiles share one
         // height even when a caption wraps ("Design & files"), and the "+"
         // sits on that height's floor rather than under the shortest caption.
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            available.forEach { provider ->
-                RefSheetTile(
-                    title = provider.name,
-                    caption = provider.scope,
-                    brandGlyph = provider.glyph,
-                    brandTint = provider.tint,
-                    corner = TileCorner.Plus,
-                    centered = true,
-                    minHeight = 108.dp,
-                    pinCorner = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    onClick = { sheetProvider = provider },
-                )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val minCell = 64.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val columns = ((maxWidth + 7.dp) / (minCell + 7.dp)).toInt().coerceIn(1, available.size)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                available.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        row.forEach { provider ->
+                            RefSheetTile(title = provider.name, caption = provider.scope,
+                                brandGlyph = provider.glyph, brandTint = provider.tint,
+                                corner = TileCorner.Plus, centered = true, minHeight = 108.dp,
+                                pinCorner = true, modifier = Modifier.weight(1f).fillMaxHeight(),
+                                onClick = { sheetProvider = provider })
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
 

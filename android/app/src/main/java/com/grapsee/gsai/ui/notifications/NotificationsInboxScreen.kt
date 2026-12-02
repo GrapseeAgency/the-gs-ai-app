@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -160,20 +163,20 @@ fun NotificationsInboxScreen(
         },
     ) {
         // ---- Tabs with real counts ---------------------------------------
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            tabs.forEach { item ->
-                InboxChip(
-                    tab = item,
-                    count = counts[item.id] ?: 0,
-                    selected = tab == item.id,
-                    modifier = Modifier.weight(1f),
-                    onClick = { tab = item.id },
-                )
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            val minimum = 64.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val columns = ((maxWidth + 7.dp) / (minimum + 7.dp)).toInt().coerceIn(1, tabs.size)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                tabs.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        row.forEach { item ->
+                            InboxChip(tab = item, count = counts[item.id] ?: 0,
+                                selected = tab == item.id, modifier = Modifier.weight(1f),
+                                onClick = { tab = item.id })
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
 
@@ -321,6 +324,7 @@ private fun InboxChip(
     val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(
                 if (selected) {
@@ -344,8 +348,7 @@ private fun InboxChip(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(Modifier.height(2.dp))
         Box(

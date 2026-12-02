@@ -111,7 +111,7 @@ struct ConnectedAppsView: View {
             // One height for all five tiles even when a caption wraps, with
             // each "+" on that height's floor — `fixedSize` is what stops the
             // flexible frames from claiming the scroll view's height.
-            HStack(alignment: .top, spacing: 7) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(64, relativeTo: .caption2)), spacing: 7, alignment: .top)], spacing: 7) {
                 ForEach(available) { provider in
                     GsSheetTile(
                         title: provider.name,
@@ -124,9 +124,9 @@ struct ConnectedAppsView: View {
                         pinCorner: true,
                         action: { sheet = .provider(provider) })
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
 
             Spacer().frame(height: 14)
             Button {

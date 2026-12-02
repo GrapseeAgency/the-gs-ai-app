@@ -204,7 +204,7 @@ struct NotificationsView: View {
     // MARK: Chips
 
     private var chips: some View {
-        HStack(spacing: 7) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(64, relativeTo: .caption2)), spacing: 7)], spacing: 7) {
             ForEach(tabs) { item in
                 chip(item)
             }
@@ -223,8 +223,8 @@ struct NotificationsView: View {
                 Text(item.label)
                     .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer().frame(height: 2)
                 Text("\(count)")
                     .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
@@ -241,6 +241,7 @@ struct NotificationsView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
             .padding(.horizontal, 4)
+            .frame(minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: 14)
                     .fill(
