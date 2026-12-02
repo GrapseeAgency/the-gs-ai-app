@@ -7,6 +7,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Snackbar
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -120,6 +122,13 @@ fun GsModalSheet(
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Native sheet centering can place the controls on a separating hinge.
+    // In that posture use the same fold-safe, dismissible glass panel as the
+    // rest of the app. Keep the native sheet and drag behavior elsewhere.
+    if (gsHasSeparatedPane()) {
+        GsFloatingOverlay(onDismiss = onDismissRequest, modifier = modifier, content = content)
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier.gsOverlayGlass(shape),
@@ -129,7 +138,9 @@ fun GsModalSheet(
         contentColor = GsTheme.colors.textPrimary,
         tonalElevation = 0.dp,
         dragHandle = dragHandle,
-        content = content,
+        content = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), content = content)
+        },
     )
 }
 

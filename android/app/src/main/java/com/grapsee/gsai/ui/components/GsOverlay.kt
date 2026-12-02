@@ -114,7 +114,7 @@ fun GsFloatingOverlay(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind { drawRect(Color.Black.copy(alpha = 0.26f * progress)) }
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .windowInsetsPadding(gsFullWindowSafeInsets()),
             contentAlignment = Alignment.BottomCenter
         ) {
             // A sibling scrim keeps dismissal semantics out of the panel's
@@ -270,7 +270,7 @@ fun GsAnchoredPopover(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind { drawRect(Color.Black.copy(alpha = 0.12f * progress)) }
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .windowInsetsPadding(gsFullWindowSafeInsets()),
             contentAlignment = alignment
         ) {
             // A sibling scrim keeps dismissal semantics out of the panel's

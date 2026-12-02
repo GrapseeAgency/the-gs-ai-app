@@ -124,7 +124,7 @@ private fun GsModalFrame(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind { drawRect(Color.Black.copy(alpha = (if (dark) 0.52f else 0.26f) * progress)) }
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .windowInsetsPadding(gsFullWindowSafeInsets()),
             // Low on the page, not dead centre: a modal that covers the middle
             // hides the row that caused it.
             contentAlignment = Alignment.BottomCenter

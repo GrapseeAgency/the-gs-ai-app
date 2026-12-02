@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +28,21 @@ import androidx.window.layout.WindowInfoTracker
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
+
+// Physical exclusion margins from the activity window, also inherited by
+// separate full-window Compose dialogs. They must not center over a hinge.
+private data class FoldPaneMargins(val left: Int = 0, val top: Int = 0, val right: Int = 0, val bottom: Int = 0) {
+    val active: Boolean get() = left > 0 || top > 0 || right > 0 || bottom > 0
+    fun insets() = WindowInsets(left, top, right, bottom)
+}
+private val LocalFoldPaneMargins = staticCompositionLocalOf { FoldPaneMargins() }
+
+@Composable
+internal fun gsFullWindowSafeInsets(): WindowInsets =
+    WindowInsets.safeDrawing.union(LocalFoldPaneMargins.current.insets())
+
+@Composable
+internal fun gsHasSeparatedPane(): Boolean = LocalFoldPaneMargins.current.active
 
 /**
  * Keep the existing single-pane workspace usable on separating hinges.
@@ -71,7 +90,9 @@ internal fun FoldAwarePane(activity: Activity, content: @Composable () -> Unit) 
                 // time by descendants applying system-bar or IME insets.
                 .consumeWindowInsets(WindowInsets(left, top, right, bottom))
         ) {
-            content()
+            CompositionLocalProvider(LocalFoldPaneMargins provides FoldPaneMargins(left, top, right, bottom)) {
+                content()
+            }
         }
     }
 }

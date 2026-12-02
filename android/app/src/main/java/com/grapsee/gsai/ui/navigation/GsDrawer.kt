@@ -415,7 +415,6 @@ private fun DrawerNavSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp)
                 .padding(bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
