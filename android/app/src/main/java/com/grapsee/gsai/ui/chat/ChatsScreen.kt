@@ -486,7 +486,7 @@ private fun ChatRow(
                     gsConversationTitle(row.conversation.title),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     color = GsTheme.colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
@@ -504,7 +504,7 @@ private fun ChatRow(
                 previewLine(row),
                 style = MaterialTheme.typography.labelMedium,
                 color = GsTheme.colors.textSecondary,
-                maxLines = 2,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 4 else 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

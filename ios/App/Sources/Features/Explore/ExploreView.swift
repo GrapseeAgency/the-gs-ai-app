@@ -748,6 +748,7 @@ struct ExploreView: View {
     }
 
     @ScaledMetric(relativeTo: .body) private var toolCellWidth: CGFloat = 148
+    @ScaledMetric(relativeTo: .body) private var collectionCardWidth: CGFloat = 150
 
     private var toolsGrid: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: toolCellWidth), spacing: 10)], alignment: .leading, spacing: 10) {
@@ -776,12 +777,12 @@ struct ExploreView: View {
                     Text(tool.title)
                         .font(Aero.bodyMedium().weight(.semibold))
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(tool.subtitle)
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textMuted)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: 26, alignment: .top)
                 HStack {
                     Spacer()
@@ -815,19 +816,19 @@ struct ExploreView: View {
                                     Text(collection.title)
                                         .font(Aero.bodyMedium().weight(.semibold))
                                         .foregroundStyle(Aero.text)
-                                        .lineLimit(1)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     Spacer()
                                     NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textMuted)
                                 }
                                 Text(collection.subtitle)
                                     .font(Aero.caption())
                                     .foregroundStyle(Aero.textMuted)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
                         }
-                        .frame(width: 150)
+                        .frame(width: collectionCardWidth)
                         .clipShape(RoundedRectangle(cornerRadius: 18))
                         .modifier(ExploreGlass(corner: 18, elevation: 10))
                     }
@@ -1277,17 +1278,17 @@ struct DiscoverView: View {
                 Text(tool.title)
                     .font(Aero.bodyMedium().weight(.semibold))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 // The mock seats the arrow in a small glass well beside the
                 // subtitle, not on its own row below it.
                 HStack(alignment: .center, spacing: 5) {
                     Text(tool.subtitle)
                         .font(Aero.caption())
                         .foregroundStyle(Aero.textMuted)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         // SF is wider than the mock's face; shrink before
                         // ellipsizing (the first render cut "with AI." to "wit…").
-                        .minimumScaleFactor(0.85)
+
                         .frame(maxWidth: .infinity, alignment: .leading)
                     NexlyGlyph(name: "arrow-right", size: 15, color: Aero.text)
                         .frame(width: 26, height: 26)
@@ -1318,11 +1319,11 @@ struct DiscoverView: View {
                                 Text(tool.title)
                                     .font(Aero.bodyMedium().weight(.semibold))
                                     .foregroundStyle(Aero.text)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(tool.subtitle)
                                     .font(Aero.caption())
                                     .foregroundStyle(Aero.textMuted)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer()
                             NexlyGlyph(name: "chevron-right", size: 14, color: Aero.textMuted)

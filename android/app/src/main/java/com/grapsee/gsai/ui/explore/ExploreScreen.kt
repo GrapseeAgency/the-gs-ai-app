@@ -1037,8 +1037,7 @@ private fun ExploreToolCardHorizontal(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
                 color = inkStrong,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+
             )
         }
         Spacer(Modifier.height(7.dp))
@@ -1048,8 +1047,7 @@ private fun ExploreToolCardHorizontal(
             lineHeight = 13.sp,
             fontFamily = GsFonts.Product,
             color = inkMuted,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+
         )
         Spacer(Modifier.height(6.dp))
         Icon(
@@ -1072,7 +1070,7 @@ private fun ExploreCollectionCard(
 ) {
     Column(
         Modifier
-            .width(150.dp)
+            .width(150.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
             .clickable(role = Role.Button, onClickLabel = collection.title) { onOpen() },
     ) {
@@ -1111,8 +1109,7 @@ private fun ExploreCollectionCard(
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GsFonts.Product,
                     color = inkStrong,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(4.dp))
@@ -1124,8 +1121,7 @@ private fun ExploreCollectionCard(
                 fontSize = 11.sp,
                 fontFamily = GsFonts.Product,
                 color = inkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+
             )
         }
     }
@@ -1205,7 +1201,7 @@ private fun ExploreFeaturedCard(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .width(150.dp),
+                .width(150.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)),
         ) {
             Image(
                 painter = painterResource(journey.artRes),
@@ -1622,8 +1618,7 @@ private fun DiscoverToolCardVertical(
             fontWeight = FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = inkStrong,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+
         )
         Spacer(Modifier.height(3.dp))
         // the mock seats the arrow in a small glass well beside the subtitle,
@@ -1635,8 +1630,7 @@ private fun DiscoverToolCardVertical(
                 lineHeight = 13.sp,
                 fontFamily = GsFonts.Product,
                 color = inkMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(5.dp))
@@ -1667,6 +1661,7 @@ private fun ExplorePromptRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .exploreGlass(shape = RoundedCornerShape(16.dp), elevation = 9.dp)
             .kineticPress()
             .clickable(role = Role.Button, onClickLabel = tool.title) { onOpen() }
@@ -1682,8 +1677,7 @@ private fun ExplorePromptRow(
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
                 color = inkStrong,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -1691,8 +1685,7 @@ private fun ExplorePromptRow(
                 fontSize = 11.sp,
                 fontFamily = GsFonts.Product,
                 color = inkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+
             )
         }
         Spacer(Modifier.width(8.dp))
