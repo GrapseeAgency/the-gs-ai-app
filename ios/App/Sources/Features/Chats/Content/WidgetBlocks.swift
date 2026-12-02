@@ -2751,7 +2751,8 @@ private struct FlashcardsBodyView: View {
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(accent)
                         Text(flipped ? back : front)
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.system(.body, design: .default).weight(.medium))
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(Aero.text)
                     }
                     .padding(12)
@@ -2762,12 +2763,17 @@ private struct FlashcardsBodyView: View {
                 if cards.count > 1 {
                     HStack {
                         Button("← Prev") { index = (safeIdx - 1 + cards.count) % cards.count; flipped = false }
-                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(accent)
+                            .font(.caption.weight(.semibold)).foregroundStyle(accent)
+                            .frame(minWidth: 44, minHeight: 44)
                         Spacer()
-                        Text("\(safeIdx + 1) / \(cards.count)").font(Aero.mono(11)).foregroundStyle(Aero.textSecondary)
+                        Text("\(safeIdx + 1) / \(cards.count)")
+                            .font(.caption.monospacedDigit()).foregroundStyle(Aero.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button("Next →") { index = (safeIdx + 1) % cards.count; flipped = false }
-                            .font(.system(size: 11, weight: .semibold)).foregroundStyle(accent)
+                            .font(.caption.weight(.semibold)).foregroundStyle(accent)
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                 }
             }
@@ -4286,7 +4292,7 @@ private struct AppBodyView: View {
 
     @ViewBuilder
     private func kanbanView(cols: [[String: Any]]) -> some View {
-        let numCols = max(min(cols.count, 5), 1)
+        let numCols = min(cols.count, 5)
         let allCards: [KanbanCardItem] = cols.prefix(5).enumerated().flatMap { cIdx, col -> [KanbanCardItem] in
             let colItems = (col["items"] ?? col["cards"] ?? col["tasks"]) as? [Any] ?? []
             return colItems.prefix(12).enumerated().map { iIdx, it in
@@ -4338,7 +4344,7 @@ private struct AppBodyView: View {
                             }
                         }
                         .padding(8)
-                        .frame(width: 148, alignment: .leading)
+                        .frame(width: Aero.scaledLength(148, relativeTo: .caption), alignment: .leading)
                         .background(Color.white.opacity(0.42), in: RoundedRectangle(cornerRadius: 10))
                     }
                 }
@@ -4469,13 +4475,8 @@ private struct AppBodyView: View {
 
     @ViewBuilder
     private func kpiGridView(items: [[String: Any]]) -> some View {
-        let pairs = stride(from: 0, to: min(items.count, 8), by: 2).map { idx in
-            Array(items[idx..<min(idx + 2, min(items.count, 8))])
-        }
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
-                HStack(spacing: 8) {
-                    ForEach(Array(pair.enumerated()), id: \.offset) { _, item in
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(136, relativeTo: .caption), maximum: 400), spacing: 8, alignment: .top)], spacing: 8) {
+            ForEach(Array(items.prefix(8).enumerated()), id: \.offset) { _, item in
                         let title = NexlyIcons.cleanPlainText(str(item, "title", "label", "name"))
                         let sub = NexlyIcons.cleanPlainText(str(item, "value", "subtitle"))
                         let meta = NexlyIcons.cleanPlainText(str(item, "meta", "caption", "date"))
@@ -4484,18 +4485,18 @@ private struct AppBodyView: View {
                         let secondaryCap = (!sub.isEmpty && !meta.isEmpty) ? meta : ""
                         VStack(alignment: .leading, spacing: 3) {
                             Text(title)
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.caption.weight(.medium))
                                 .foregroundStyle(Aero.textSecondary)
-                                .lineLimit(1)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(primaryVal)
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.headline.weight(.bold))
                                 .foregroundStyle(Aero.text)
-                                .lineLimit(1)
+                                .fixedSize(horizontal: false, vertical: true)
                             if !secondaryCap.isEmpty {
                                 Text(secondaryCap)
-                                    .font(.system(size: 10.5))
+                                    .font(.caption2)
                                     .foregroundStyle(Aero.textSecondary)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             if !badge.isEmpty {
                                 Text(badge)
@@ -4506,17 +4507,15 @@ private struct AppBodyView: View {
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 10))
-                    }
-                    if pair.count == 1 {
-                        Spacer().frame(maxWidth: .infinity)
-                    }
-                }
             }
         }
     }
 }
 
 private struct EditorBodyView: View {
+    @ScaledMetric(relativeTo: .caption) private var cellWidth: CGFloat = 80
+    @ScaledMetric(relativeTo: .caption) private var rowLabelWidth: CGFloat = 30
+    @ScaledMetric(relativeTo: .caption) private var cellHeight: CGFloat = 44
     let obj: [String: Any]
     let accent: Color
     @State private var cellOverrides: [String: String] = [:]
@@ -4698,18 +4697,19 @@ private struct EditorBodyView: View {
                 .font(Aero.mono(11.5))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
+                .frame(minHeight: 44)
                 .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 6))
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 1) {
                         Text("")
-                            .frame(width: 24, height: 22)
+                            .frame(width: rowLabelWidth, height: cellHeight)
                         ForEach(0..<4, id: \.self) { (c: Int) in
                             Text(colName(c))
-                                .font(Aero.mono(10.5))
+                                .font(.caption2.monospaced())
                                 .foregroundStyle(Aero.textSecondary)
-                                .frame(width: 72, height: 22)
+                                .frame(width: cellWidth, height: cellHeight)
                                 .background(Color(red: 0.933, green: 0.910, blue: 1.0))
                         }
                     }
@@ -4717,9 +4717,9 @@ private struct EditorBodyView: View {
                         let r = rIdx + 1
                         HStack(spacing: 1) {
                             Text("\(r)")
-                                .font(Aero.mono(10))
+                                .font(.caption2.monospaced())
                                 .foregroundStyle(Aero.textSecondary)
-                                .frame(width: 24, height: 26)
+                                .frame(width: rowLabelWidth, height: cellHeight)
                                 .background(Color(red: 0.953, green: 0.937, blue: 1.0))
                             ForEach(0..<4, id: \.self) { (c: Int) in
                                 let ref = "\(colName(c))\(r)"
@@ -4730,16 +4730,18 @@ private struct EditorBodyView: View {
                                     selectedCell = ref
                                 } label: {
                                     Text(shown)
-                                        .font(Aero.mono(11))
+                                        .font(.caption.monospaced())
                                         .foregroundStyle(Aero.text)
                                         .lineLimit(1)
-                                        .frame(width: 72, height: 26)
+                                        .frame(width: cellWidth, height: cellHeight)
                                         .background(isSel ? accent.opacity(0.16) : Color.white.opacity(0.78))
                                         .overlay(
                                             Rectangle().stroke(isSel ? accent : Aero.outline.opacity(0.25), lineWidth: isSel ? 1.5 : 0.5)
                                         )
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel("\(ref), \(shown)")
+                                .accessibilityAddTraits(isSel ? .isSelected : [])
                             }
                         }
                     }
