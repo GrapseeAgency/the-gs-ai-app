@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -107,8 +108,9 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
 
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
     BoxWithConstraints(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-    val shortWindow = maxHeight < 480.dp
-    Column(Modifier.fillMaxSize()) {
+    val shortWindow = maxHeight < 480.dp || (maxHeight < 660.dp && LocalDensity.current.fontScale > 1.25f)
+    val pageWidth = maxWidth
+    Column(if (shortWindow) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()) {
         // Brand lockup on the left (the reference's welcome header), Skip on
         // the right in tertiary ink: present for the returning reader,
         // invisible to the first-timer.
@@ -165,10 +167,12 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
 
         HorizontalPager(
             state = pager,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = if (shortWindow) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) { index ->
-            BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (shortWindow) {
+                WelcomePageBody(WELCOME_PAGES[index], minOf(128.dp, pageWidth * 0.7f).coerceAtLeast(0.dp))
+            } else BoxWithConstraints(Modifier.fillMaxSize()) {
                 val artSize = minOf(250.dp, maxWidth * 0.70f,
                     if (shortWindow) 128.dp else maxHeight * 0.55f)
                     .coerceAtLeast(0.dp)
@@ -183,7 +187,7 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
             }
         }
 
-        if (!shortWindow) PageMarks(count = WELCOME_PAGES.size, selected = pager.currentPage)
+        PageMarks(count = WELCOME_PAGES.size, selected = pager.currentPage)
 
         Column(
             modifier = Modifier
@@ -201,7 +205,7 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
                     }
                 }
             )
-            if (last && !shortWindow) {
+            if (last) {
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = "You can change every choice later in Settings.",

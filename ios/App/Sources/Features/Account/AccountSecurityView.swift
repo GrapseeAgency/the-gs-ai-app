@@ -261,13 +261,13 @@ struct AccountSecurityView: View {
                         Text(account.displayName.isEmpty ? "Grapsee account" : account.displayName)
                             .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline))
                             .foregroundStyle(Aero.text)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                         NexlyGlyph(name: "rosette-discount-check", size: 12, color: GsWellTone.blue.ink)
                     }
                     Text(account.email.isEmpty ? "No Grapsee address on this device" : account.email)
                         .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer().frame(height: 3)
                     planPill
                 }
@@ -385,17 +385,25 @@ struct GsFactDialog: View {
 
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                        HStack(alignment: .top, spacing: 10) {
-                            Text(fact.0)
-                                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
-                                .foregroundStyle(Aero.textSecondary)
-                                .frame(width: 112, alignment: .leading)
-                            Text(fact.1)
-                                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
-                                .foregroundStyle(Aero.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                        let label = Text(fact.0)
+                            .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                            .foregroundStyle(Aero.textSecondary)
+                        let value = Text(fact.1)
+                            .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
+                            .foregroundStyle(Aero.text)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 10) {
+                                label.frame(minWidth: 112, alignment: .leading)
+                                value
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            VStack(alignment: .leading, spacing: 4) {
+                                label
+                                value.fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
                     }
                 }
 

@@ -148,20 +148,7 @@ struct PrivacyDataControlsView: View {
     // MARK: Pieces
 
     private var hero: some View {
-        ZStack(alignment: .leading) {
-            Image("GSHomeLotusNew")
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .opacity(lotusAlpha)
-            LinearGradient(
-                colors: [Aero.glassSurface,
-                         Aero.glassSurface.opacity(0.55),
-                         .clear],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            HStack(spacing: 12) {
+        HStack(spacing: 12) {
                 GsWellTile(glyph: "shield", tone: .peach, size: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your privacy matters")
@@ -173,10 +160,24 @@ struct PrivacyDataControlsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+        .background {
+            GeometryReader { geometry in
+                ZStack {
+                    Image("GSHomeLotusNew")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                        .opacity(lotusAlpha)
+                    LinearGradient(colors: [Aero.glassSurface, Aero.glassSurface.opacity(0.55), .clear],
+                        startPoint: .leading, endPoint: .trailing)
+                }
+            }
+            .accessibilityHidden(true)
         }
-        .frame(height: 96)
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .overlay(
             RoundedRectangle(cornerRadius: 22)
