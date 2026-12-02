@@ -72,9 +72,7 @@ struct AeroDrawer: View {
     /// Panel geometry: bounded width, leading-anchored — the panel must never
     /// span the full screen; the scrim beyond it stays tappable and
     /// VoiceOver-reachable.
-    private var panelWidth: CGFloat {
-        DrawerMetrics.panelWidth(in: UIScreen.main.bounds.width)
-    }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The panel's surface. Measured on the sheet: body 239.5 L, a lit leading
     /// edge, and NO structure from the page behind it (HF p90 1.0 L) — so this
@@ -104,9 +102,12 @@ struct AeroDrawer: View {
     }
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            scrimLayer
-            panelLayer
+        GeometryReader { viewport in
+            let width = DrawerMetrics.panelWidth(in: viewport.size.width)
+            ZStack(alignment: .leading) {
+                scrimLayer
+                panelLayer(width: width, compactHeight: viewport.size.height < 400 || dynamicTypeSize.isAccessibilitySize)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Navigation menu")
@@ -139,18 +140,25 @@ struct AeroDrawer: View {
     private var scrimLayer: some View {
         DrawerMetrics.scrim
             .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onClose)
+            .accessibilityLabel("Close navigation menu")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onClose() }
     }
 
-    private var panelLayer: some View {
+    private func panelLayer(width: CGFloat, compactHeight: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            brandHeader
+            if !compactHeight { brandHeader }
             ScrollView(showsIndicators: false) {
+                if compactHeight { brandHeader }
                 panelList
+                if compactHeight { footer }
             }
             .frame(maxHeight: .infinity)
-            footer
+            if !compactHeight { footer }
         }
-        .frame(width: panelWidth, alignment: .top)
+        .frame(width: width, alignment: .top)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(panelSurface)
         .overlay(alignment: .leading) {
@@ -160,7 +168,7 @@ struct AeroDrawer: View {
         .gsArgentComponentRim(UnevenRoundedRectangle(bottomTrailingRadius: DrawerMetrics.cornerRadius),
                               overlayPanel: true)
         .offset(x: entryOffset + closeOffset)
-        .gesture(closeDragGesture)
+        .gesture(closeDragGesture(width: width))
         .transition(reduceMotion || settings.animationReduced ? .identity : .move(edge: .leading).combined(with: .opacity))
         .onAppear {
             // A stale tracked offset must never survive a fresh presentation.
@@ -574,9 +582,9 @@ struct AeroDrawer: View {
 
     /// Leftward tracking is clamped at one screen; a rightward pull against
     /// the resting edge rubber-bands (damped to 12%).
-    private static func trackedOffset(_ raw: CGFloat) -> CGFloat {
+    private static func trackedOffset(_ raw: CGFloat, width: CGFloat) -> CGFloat {
         if raw < 0 {
-            return max(raw, -UIScreen.main.bounds.width)
+            return max(raw, -width)
         }
         return raw * 0.12
     }
@@ -585,10 +593,11 @@ struct AeroDrawer: View {
     /// committed drags and leftward flings dismiss, everything else springs
     /// back. `predictedEndTranslation` is SwiftUI's built-in velocity signal
     /// (DragGesture.Value exposes no raw velocity).
-    private var closeDragGesture: some Gesture {
+    private func closeDragGesture(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 20)
             .onChanged { value in
-                closeOffset = Self.trackedOffset(value.translation.width)
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                closeOffset = Self.trackedOffset(value.translation.width, width: width)
             }
             .onEnded { value in
                 let raw = value.translation.width

@@ -68,7 +68,11 @@ enum DrawerMetrics {
     static let heroOrbTop = Color(red: 1.000, green: 0.847, blue: 0.659)
     static let heroOrbBottom = Color(red: 0.996, green: 0.671, blue: 0.424)
 
-    static func panelWidth(in width: CGFloat) -> CGFloat { width * panelRatio }
+    static func panelWidth(in width: CGFloat) -> CGFloat {
+        // A readable sidebar on wide windows; leave an outside dismiss area
+        // where the window is wide enough, without starving a small phone.
+        min(360, max(0, width - min(44, width * 0.1)))
+    }
 
     static func sectionLabelStyle() -> Font {
         .system(size: sectionLabel, weight: .medium)

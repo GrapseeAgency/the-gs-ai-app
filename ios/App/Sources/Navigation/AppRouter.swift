@@ -209,7 +209,6 @@ struct RootView: View {
                 // keeps the 30 pt clearance the capture measures. Without this the
                 // panel stops at the safe area and the device frame differs from
                 // every render the gate approves.
-                .ignoresSafeArea()
                 .transition(.opacity)
             }
 
@@ -244,6 +243,7 @@ struct RootView: View {
                             router.path.append(route)
                         }
                     }
+                    .frame(maxWidth: 540)
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
