@@ -28,9 +28,12 @@ struct BillingView: View {
         ZStack {
             Aero.background.ignoresSafeArea()
 
+            GeometryReader { viewport in
+            let compact = viewport.size.height < 440
             VStack(alignment: .leading, spacing: Aero.Spacing.l) {
-                header
+                if !compact { header }
                 ScrollView {
+                    if compact { header }
                     VStack(alignment: .leading, spacing: 14) {
                         planCard
                         factsCard
@@ -58,6 +61,9 @@ struct BillingView: View {
                 }
             }
             .padding(.horizontal, Aero.Spacing.m)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
         }
     }
 
@@ -143,17 +149,24 @@ struct BillingView: View {
     }
 
     private func factRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text(label)
-                .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
-                .foregroundStyle(Aero.textSecondary)
-                .frame(width: 120, alignment: .leading)
-            Text(value)
-                .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
-                .foregroundStyle(Aero.text)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+        let labelText = Text(label)
+            .font(.custom(Aero.productName(.regular), size: 12, relativeTo: .caption))
+            .foregroundStyle(Aero.textSecondary)
+        let valueText = Text(value)
+            .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .caption))
+            .foregroundStyle(Aero.text)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 10) {
+                labelText.frame(minWidth: 120, alignment: .leading)
+                valueText
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 4) {
+                labelText
+                valueText.fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 9)
     }
 

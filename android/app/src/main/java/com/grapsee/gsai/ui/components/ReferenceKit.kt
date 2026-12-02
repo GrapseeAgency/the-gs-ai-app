@@ -345,16 +345,14 @@ fun RefRow(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                softWrap = true
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    softWrap = true
                 )
             }
         }
@@ -550,14 +548,17 @@ fun RefEmptyState(
 
 @Composable
 fun RefValueRow(title: String, value: String, icon: ImageVector? = null) {
-    RefRow(title = title, icon = icon) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelMedium,
-            color = GsTheme.colors.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        if (maxWidth < 320.dp * scale || value.length > 28) {
+            RefRow(title = title, subtitle = value, icon = icon)
+        } else {
+            RefRow(title = title, icon = icon) {
+                Text(text = value, style = MaterialTheme.typography.labelMedium,
+                    color = GsTheme.colors.textSecondary,
+                    modifier = Modifier.widthIn(max = maxWidth * 0.45f))
+            }
+        }
     }
 }
 

@@ -40,6 +40,7 @@ import com.grapsee.gsai.ui.components.GsGlassRole
 import com.grapsee.gsai.ui.components.GsTextSizeControl
 import com.grapsee.gsai.ui.components.RefAccentRow
 import com.grapsee.gsai.ui.components.RefCard
+import com.grapsee.gsai.ui.components.RefAdaptiveTiles
 import com.grapsee.gsai.ui.components.RefFootnote
 import com.grapsee.gsai.ui.components.RefRow
 import com.grapsee.gsai.ui.components.RefSection
@@ -96,31 +97,11 @@ fun AppearanceSettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         }
 
         RefSection(label = "Theme", role = GsGlassRole.CardLight) {
-            Row(
-                Modifier.padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ThemeTile(
-                    label = "Light",
-                    icon = GsIcons.Lightbulb,
-                    selected = theme == "Light",
-                    onClick = { SettingsStore.updateThemeMode("Light") },
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeTile(
-                    label = "Dark",
-                    icon = GsIcons.Eye,
-                    selected = theme == "Dark",
-                    onClick = { SettingsStore.updateThemeMode("Dark") },
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeTile(
-                    label = "System",
-                    icon = GsIcons.Smartphone,
-                    selected = theme == "System",
-                    onClick = { SettingsStore.updateThemeMode("System") },
-                    modifier = Modifier.weight(1f)
-                )
+            RefAdaptiveTiles(listOf("Light" to GsIcons.Lightbulb, "Dark" to GsIcons.Eye,
+                "System" to GsIcons.Smartphone), minimum = 88.dp, gap = 10.dp,
+                modifier = Modifier.padding(14.dp)) { (label, icon), cell ->
+                ThemeTile(label = label, icon = icon, selected = theme == label,
+                    onClick = { SettingsStore.updateThemeMode(label) }, modifier = cell)
             }
         }
 
