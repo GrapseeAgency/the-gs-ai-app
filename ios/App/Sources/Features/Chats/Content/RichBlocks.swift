@@ -3054,56 +3054,66 @@ struct CodeBlockCardView: View {
         }))
     }
 
-    @ViewBuilder
     private var codeHeaderBar: some View {
-        HStack(spacing: 8) {
-            NexlyGlyph(
-                name: "code",
-                size: 14,
-                color: Color(red: 0.620, green: 0.525, blue: 1.0)
-            )
-            Text(NexlyIcons.cleanPlainText((language ?? "code").capitalized))
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color(red: 0.902, green: 0.882, blue: 1.0))
-            Spacer()
-            if !open && isCollapsible && !editing {
-                Button(expanded ? "Collapse" : "Expand (\(allLines.count))") {
-                    withAnimation(.easeOut(duration: 0.18)) { expanded.toggle() }
-                }
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1.0))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
-                .buttonStyle(.plain)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                NexlyGlyph(name: "code", size: 19, color: Color(red: 0.773, green: 0.737, blue: 1))
+                Text(NexlyIcons.cleanPlainText((language ?? "code").capitalized))
+                    .font(.system(.subheadline, weight: .bold))
+                    .foregroundStyle(Color(red: 0.902, green: 0.882, blue: 1))
+                Spacer(minLength: 4)
+                CodeCopyButton(text: currentCode, darkChrome: true)
+                    .disabled(currentCode.isEmpty || editorError != nil)
             }
-            if !open && !code.isEmpty {
-                Button(editing ? "Done" : "Edit") {
-                    if editing && editorError != nil { return }
-                    if !editing {
-                        editorEncoded = CodeDisplayIOS.requiresEncoding(currentCode)
-                        editorDraft = editorEncoded ? CodeDisplayIOS.encodeEditor(currentCode) : currentCode
-                        editorError = nil
+            if !open && (isCollapsible || !currentCode.isEmpty || editing || currentCode != code || editorError != nil) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        if isCollapsible && !editing {
+                            codeToolbarAction(expanded ? "Collapse" : "Expand (\(allLines.count))") {
+                                expanded.toggle()
+                            }
+                        }
+                        if !currentCode.isEmpty || editing {
+                            codeToolbarAction(editing ? "Done" : "Edit", enabled: editorError == nil) {
+                                if !editing {
+                                    editorEncoded = CodeDisplayIOS.requiresEncoding(currentCode)
+                                    editorDraft = editorEncoded ? CodeDisplayIOS.encodeEditor(currentCode) : currentCode
+                                    editorError = nil
+                                }
+                                editing.toggle()
+                                if !editing { sourceFocused = false }
+                            }
+                        }
+                        if currentCode != code || editorError != nil {
+                            codeToolbarAction("Reset") { resetCodeState() }
+                        }
                     }
-                    editing.toggle()
                 }
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1.0))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
-                .buttonStyle(.plain)
             }
-            if currentCode != code || editorError != nil {
-                Button("Reset") { resetCodeState() }.buttonStyle(.plain).font(.caption)
-            }
-            CodeCopyButton(text: currentCode)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 7)
+        .padding(.vertical, 5)
         .background(Color(red: 0.106, green: 0.094, blue: 0.188))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Code block\(language.map { ", " + $0 } ?? "")")
+    }
+
+    private func codeToolbarAction(_ label: String, enabled: Bool = true, primary: Bool = false,
+                                   action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(enabled ? Color.white : Color.white.opacity(0.5))
+                .padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 10).fill(
+                    primary && enabled ? Color(red: 0.357, green: 0.239, blue: 0.843) :
+                        Color(red: 0.361, green: 0.318, blue: 0.490).opacity(0.28)))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(KineticPressStyle())
+        .disabled(!enabled)
     }
 
     @ViewBuilder
@@ -3119,6 +3129,9 @@ struct CodeBlockCardView: View {
             TextEditor(text: Binding(
                 get: { editorDraft },
                 set: { draft in
+                    // Discard output from the old source, including invalid drafts.
+                    workerDocument = nil; browserDocument = nil
+                    runOutput = nil; errorOutput = nil
                     if !editorEncoded && CodeDisplayIOS.requiresEncoding(draft) {
                         editorEncoded = true
                         editorDraft = CodeDisplayIOS.encodeEditor(draft)
@@ -3166,62 +3179,30 @@ struct CodeBlockCardView: View {
     @ViewBuilder
     private var codeExecutionBar: some View {
         if !open && !currentCode.isEmpty {
-            HStack(spacing: 8) {
-                Button {
-                    GSHaptics.select()
-                    executeCode()
-                } label: {
-                    HStack(spacing: 5) {
-                        NexlyGlyph(name: "player-play", size: 12, color: .white)
-                        Text(!supportsExecution ? "Source only" : isBrowserLang ? "Run in Browser" : (lang == "json" ? "Validate JSON" : "Run Code"))
-                            .font(.system(size: 11.5, weight: .bold))
-                    }
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.424, green: 0.298, blue: 0.965)))
-                }
-                .buttonStyle(.plain)
-                .disabled(!supportsExecution)
-                .opacity(supportsExecution ? 1 : 0.65)
-
-                Spacer()
-
-                if runOutput != nil || errorOutput != nil {
-                    let hasError = errorOutput != nil
-                    Text(hasError ? "● Error" : "● Success")
-                        .font(.system(size: 10.5, weight: .bold))
-                        .foregroundStyle(hasError ? Color(red: 0.988, green: 0.647, blue: 0.647) : Color(red: 0.525, green: 0.937, blue: 0.675))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(
-                            Capsule().fill(
-                                hasError ? Color.red.opacity(0.2) : Color.green.opacity(0.2)
-                            )
-                        )
-                    Button {
-                        GSHaptics.select()
-                        executeCode()
-                    } label: {
-                        HStack(spacing: 4) {
-                            NexlyGlyph(name: "refresh", size: 11, color: Color(red: 0.773, green: 0.737, blue: 1.0))
-                            Text("Rerun")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1.0))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if supportsExecution {
+                        codeToolbarAction(isBrowserLang ? "Run in Browser" : (lang == "json" ? "Validate JSON" : "Run Code"),
+                                          enabled: editorError == nil, primary: true) {
+                            executeCode()
                         }
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
                     }
-                    .buttonStyle(.plain)
+                    if runOutput != nil || errorOutput != nil {
+                        Text(errorOutput != nil ? "Error" : "Success")
+                            .font(.system(.caption, weight: .bold))
+                            .foregroundStyle(errorOutput != nil ? Color(red: 0.988, green: 0.647, blue: 0.647) :
+                                Color(red: 0.525, green: 0.937, blue: 0.675))
+                        codeToolbarAction("Rerun", enabled: supportsExecution && editorError == nil) {
+                            executeCode()
+                        }
+                    }
+                    Text("\(allLines.count) lines")
+                        .font(.caption)
+                        .foregroundStyle(Color(red: 0.773, green: 0.737, blue: 1))
                 }
-
-                Text("\(allLines.count) lines")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color(red: 0.557, green: 0.537, blue: 0.706))
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 7)
+            .padding(.vertical, 6)
             .background(Color(red: 0.106, green: 0.094, blue: 0.188))
         }
     }
@@ -3274,15 +3255,15 @@ struct CodeBlockCardView: View {
 
     @ViewBuilder
     private var codeSeriesPreview: some View {
-        if let seriesPreview = extractCodeSeriesPreview(currentCode) {
+        if !open, editorError == nil, let seriesPreview = extractCodeSeriesPreview(currentCode) {
             let maxVal = max(1.0, seriesPreview.points.map { $0.1 }.max() ?? 1.0)
             VStack(alignment: .leading, spacing: 8) {
-                Text(seriesPreview.title)
+                Text("\(seriesPreview.title) · source data (not execution)")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(Array(seriesPreview.points.enumerated()), id: \.offset) { _, pt in
-                        let frac = min(max(CGFloat(pt.1 / maxVal), 0.15), 1.0)
+                        let frac = min(max(CGFloat(pt.1 / maxVal), 0), 1.0)
                         VStack(spacing: 4) {
                             RoundedRectangle(cornerRadius: 5)
                                 .fill(Color(red: 0.424, green: 0.298, blue: 0.965))
@@ -3313,8 +3294,8 @@ struct CodeBlockCardView: View {
             HtmlBlockView(kind: "html", source: workerDocument, open: false)
                 .id(runCount)
                 .padding(8)
-        } else if !open && ["jsx", "tsx", "react"].contains(lang), browserDocument != nil {
-            ReactPreviewIOS(source: currentCode, scope: "\(reactScope ?? localSourceID.uuidString):\(sourceStart ?? 0)")
+        } else if !open && ["jsx", "tsx", "react"].contains(lang), let browserDocument {
+            ReactPreviewIOS(source: browserDocument, scope: "\(reactScope ?? localSourceID.uuidString):\(sourceStart ?? 0)")
                 .id(runCount)
                 .frame(height: 420)
                 .padding(8)
@@ -3337,15 +3318,15 @@ struct CodeBlockCardView: View {
               let lr = Range(lm.range(at: 1), in: src),
               let vrName = Range(vm.range(at: 1), in: src),
               let vrVals = Range(vm.range(at: 2), in: src) else { return nil }
-        let labels = src[lr].split(separator: ",").map {
+        let labels = src[lr].split(separator: ",", omittingEmptySubsequences: false).map {
             $0.trimmingCharacters(in: CharacterSet(charactersIn: " '\""))
-        }.filter { !$0.isEmpty }
-        let vals = src[vrVals].split(separator: ",").compactMap {
-            Double($0.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        guard labels.count >= 2 && vals.count >= 2 else { return nil }
-        let count = min(labels.count, vals.count)
-        let pts = (0..<count).map { (labels[$0], vals[$0]) }
+        let rawValues = src[vrVals].split(separator: ",", omittingEmptySubsequences: false)
+        let vals = rawValues.compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        guard (2...20).contains(labels.count), labels.count == rawValues.count,
+              vals.count == rawValues.count, labels.allSatisfy({ !$0.isEmpty }),
+              vals.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
+        let pts = Array(zip(labels, vals))
         return ("\(src[vrName].capitalized) Trend", pts)
     }
 
@@ -3438,22 +3419,42 @@ struct CodeBlockCardView: View {
 /// ChatDetailView — same behaviour, now shared by code and diagram cards).
 struct CodeCopyButton: View {
     let text: String
+    var darkChrome = false
     @State private var copied = false
+    @State private var receipt = 0
 
     var body: some View {
         Button {
             UIPasteboard.general.string = text
             GSHaptics.success()
-            withAnimation(.easeOut(duration: 0.15)) { copied = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                withAnimation(.easeIn(duration: 0.2)) { copied = false }
-            }
+            copied = true
+            receipt += 1
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .foregroundStyle(copied ? Aero.accent : Aero.textMuted)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(darkChrome ? (copied ? Color.green : Color.white.opacity(0.9)) :
+                    (copied ? Aero.accentStrong : Aero.text))
+                .frame(width: 44, height: 44)
+                .background {
+                    if darkChrome {
+                        Circle().fill(LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.04)],
+                                                     startPoint: .top, endPoint: .bottom))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 1))
+                    } else {
+                        Color.clear.gsCapsuleGlass(.compactControl)
+                    }
+                }
+                .contentShape(Circle())
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(copied ? "Copied" : "Copy code")
+        .task(id: receipt) {
+            guard copied else { return }
+            do { try await Task.sleep(nanoseconds: 1_400_000_000) }
+            catch { return }
+            copied = false
+        }
+        .onChange(of: text) { _ in copied = false }
     }
 }
 
