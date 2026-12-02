@@ -35,7 +35,7 @@ jobs:
           python3 - <<'PYTEST'
           import subprocess
           from pathlib import Path
-          result = subprocess.run(['gradle', ':app:testDebugUnitTest', '--tests', 'com.grapsee.gsai.ui.chat.content.CalcHonestyTest', '--tests', 'com.grapsee.gsai.ui.chat.content.FluidTextMotionTest', '--tests', 'com.grapsee.gsai.ui.chat.ComposerToolbarTest', '--no-daemon', '--stacktrace'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+          result = subprocess.run(['gradle', ':app:testDebugUnitTest', '--tests', 'com.grapsee.gsai.ui.chat.content.CalcHonestyTest', '--tests', 'com.grapsee.gsai.ui.chat.content.FluidTextMotionTest', '--tests', 'com.grapsee.gsai.ui.chat.ComposerToolbarTest', '--tests', 'com.grapsee.gsai.ui.explore.ExploreReachabilityTest', '--no-daemon', '--stacktrace'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
           print(result.stdout)
           Path('../calculator-tests.log').write_text(result.stdout)
           if result.returncode:

@@ -16,6 +16,8 @@ import SwiftUI
 struct AiIntelligenceView: View {
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var effortWidth: CGFloat = 330
     @ObservedObject private var settings = SettingsStore.shared
 
     @State private var confirmReset = false
@@ -250,21 +252,32 @@ struct AiIntelligenceView: View {
     /// on one baseline; without that the High tile's longer copy pushed its
     /// radio below the other three.
     private var effortRow: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(Self.efforts.enumerated()), id: \.element.id) { index, effort in
-                if index > 0 {
-                    Rectangle()
-                        .fill(Aero.divider)
-                        .frame(width: 1)
+        let minimum = Aero.scaledLength(75, relativeTo: .caption)
+        let columns = effortWidth >= 4 * minimum ? 4 : effortWidth >= 2 * minimum ? 2 : 1
+        return VStack(spacing: 6) {
+            ForEach(0..<(Self.efforts.count / columns), id: \.self) { row in
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(0..<columns, id: \.self) { column in
+                        if column > 0 {
+                            Rectangle().fill(Aero.divider).frame(width: 1)
+                        }
+                        effortTile(Self.efforts[row * columns + column], expandedCopy: columns < 4)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
-                effortTile(effort)
-                    .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .background {
+            GeometryReader { geometry in
+                Color.clear
+                    .onAppear { effortWidth = geometry.size.width }
+                    .onChange(of: geometry.size.width) { _, width in effortWidth = width }
+            }
+        }
     }
 
-    private func effortTile(_ effort: ReasoningEffort) -> some View {
+    private func effortTile(_ effort: ReasoningEffort, expandedCopy: Bool) -> some View {
         let selected = ModelRouter.matchesEffort(settings.reasoningEffort, effort.id)
         return Button {
             settings.applyReasoningEffort(effort.id)
@@ -276,19 +289,19 @@ struct AiIntelligenceView: View {
                 Text(effort.label)
                     .font(.custom(Aero.productName(.semibold), size: 11.5, relativeTo: .caption))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .lineLimit(expandedCopy ? nil : 1)
                 Spacer().frame(height: 3)
                 Text(effort.detail)
                     .font(.custom(Aero.productName(.regular), size: 9.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
+                    .lineLimit(expandedCopy ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Text(effort.timing)
                     .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(1)
+                    .lineLimit(expandedCopy ? nil : 1)
                 Spacer().frame(height: 6)
                 ZStack {
                     Circle()

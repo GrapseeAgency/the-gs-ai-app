@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -550,34 +552,35 @@ fun AiIntelligenceScreen(
         // deriving from chatMode would light two tiles at once).
         RefGroupHeader("Reasoning Effort", "Control how much Nexly thinks")
         RefCard(role = GsGlassRole.CardLight) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                REASONING_EFFORTS.forEachIndexed { index, effort ->
-                    if (index > 0) {
-                        // The mock separates the four tiles with hairlines, not
-                        // just gaps.
-                        Box(
-                            Modifier
-                                .width(1.dp)
-                                .fillMaxHeight()
-                                .background(colors.glassBorder)
-                        )
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
+                val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val columns = when {
+                    maxWidth >= 300.dp * scale -> 4
+                    maxWidth >= 180.dp * scale -> 2
+                    else -> 1
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    REASONING_EFFORTS.chunked(columns).forEach { row ->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEachIndexed { index, effort ->
+                                if (index > 0) {
+                                    Box(Modifier.width(1.dp).fillMaxHeight().background(colors.glassBorder))
+                                }
+                                ReasoningTile(
+                                    title = effort.label,
+                                    description = effort.description,
+                                    timing = effort.timing,
+                                    icon = effort.icon,
+                                    tone = effort.tone,
+                                    isSelected = com.grapsee.gsai.data.ModelRouter.matchesEffort(SettingsStore.reasoningEffort, effort.id),
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    expandedCopy = columns < 4,
+                                    onClick = { SettingsStore.updateReasoningEffort(effort.id) },
+                                )
+                            }
+                        }
                     }
-                    ReasoningTile(
-                        title = effort.label,
-                        description = effort.description,
-                        timing = effort.timing,
-                        icon = effort.icon,
-                        tone = effort.tone,
-                        isSelected = com.grapsee.gsai.data.ModelRouter.matchesEffort(SettingsStore.reasoningEffort, effort.id),
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onClick = { SettingsStore.updateReasoningEffort(effort.id) },
-                    )
                 }
             }
         }
@@ -777,6 +780,7 @@ private fun ReasoningTile(
     tone: GsWellTone,
     isSelected: Boolean,
     modifier: Modifier = Modifier,
+    expandedCopy: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = GsTheme.colors
@@ -811,7 +815,7 @@ private fun ReasoningTile(
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = colors.textPrimary,
-            maxLines = 1,
+            maxLines = if (expandedCopy) Int.MAX_VALUE else 1,
         )
         Text(
             description,
@@ -822,7 +826,7 @@ private fun ReasoningTile(
             textAlign = TextAlign.Center,
             // The mock's tiles carry a 2-line description; the smaller size
             // and 2dp side padding are what keep the whole copy inside them.
-            maxLines = 2,
+            maxLines = if (expandedCopy) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis,
         )
         // Equal-height tiles put every timing line and radio on one baseline,
@@ -835,7 +839,7 @@ private fun ReasoningTile(
             fontSize = 10.5.sp,
             fontFamily = GsFonts.Product,
             color = colors.textTertiary,
-            maxLines = 1,
+            maxLines = if (expandedCopy) Int.MAX_VALUE else 1,
         )
         Spacer(Modifier.height(6.dp))
         Box(
