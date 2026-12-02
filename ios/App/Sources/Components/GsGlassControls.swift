@@ -196,7 +196,16 @@ struct GsTextSizeLadder: View {
 
     private var rungs: Int { min(max(steps, 0), 30) + 2 }
     private var span: Double { range.upperBound - range.lowerBound }
-    private var interactive: Bool { enabled && span.isFinite && span > 0 }
+    private var validRange: Bool { range.lowerBound.isFinite && range.upperBound.isFinite && span.isFinite && span > 0 }
+    private var interactive: Bool { enabled && validRange }
+    private var safeValue: Double {
+        guard validRange else { return 1 }
+        return value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : range.lowerBound
+    }
+    private func percentage(_ number: Double) -> String {
+        let scaled = number * 100
+        return validRange && scaled.isFinite ? String(format: "%.0f%%", scaled) : "—"
+    }
     private var highContrast: Bool { settings.highContrast || contrast == .increased }
     private var motion: Animation? {
         (reduceMotion || settings.reduceMotion || settings.animationReduced)
@@ -205,12 +214,12 @@ struct GsTextSizeLadder: View {
 
     private func valueAt(_ index: Int) -> Double {
         let t = Double(index) / Double(rungs - 1)
-        return range.lowerBound + (range.upperBound - range.lowerBound) * t
+        return validRange ? range.lowerBound + span * t : 1
     }
 
     private var activeIndex: Int {
-        guard span.isFinite, span > 0, value.isFinite else { return 0 }
-        let progress = min(max((value - range.lowerBound) / span, 0), 1)
+        guard validRange else { return 0 }
+        let progress = min(max((safeValue - range.lowerBound) / span, 0), 1)
         return min(rungs - 1, max(0, Int((progress * Double(rungs - 1)).rounded())))
     }
 
@@ -235,13 +244,12 @@ struct GsTextSizeLadder: View {
                 Spacer()
                 // The readout is a glass chip, not a coloured label: it belongs
                 // to the same material as the control it reports on.
-                Text("\(Int(((value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : range.lowerBound) * 100).rounded()))%")
+                Text(percentage(safeValue))
                     .font(.custom(Aero.productName(.semibold), size: 12, relativeTo: .caption))
                     .foregroundStyle(Aero.accentStrong)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(Aero.accent.opacity(0.12)))
-                    .overlay(Capsule().strokeBorder(Aero.accent.opacity(0.34), lineWidth: 1))
+                    .gsCapsuleGlass(.inlineLabel)
             }
             .padding(.horizontal, 14)
             .padding(.top, 14)
@@ -266,7 +274,7 @@ struct GsTextSizeLadder: View {
             .frame(height: 66)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
-            .accessibilityValue("\(Int((valueAt(activeIndex) * 100).rounded()))%")
+            .accessibilityValue(percentage(safeValue))
             .accessibilityAdjustableAction { direction in
                 guard interactive else { return }
                 let next: Int
@@ -280,7 +288,7 @@ struct GsTextSizeLadder: View {
                 onCommit?()
             }
             .disabled(!interactive)
-            .opacity(enabled ? 1 : 0.45)
+            .opacity(interactive ? 1 : 0.45)
             .padding(.horizontal, 14)
             .padding(.top, 12)
 

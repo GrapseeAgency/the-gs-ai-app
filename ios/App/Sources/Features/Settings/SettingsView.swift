@@ -410,10 +410,9 @@ struct SettingsView: View {
             Text("The quick brown fox jumps over the lazy dog.")
                 .font(Aero.body())
                 .foregroundStyle(Aero.text)
-                .scaleEffect(settings.fontScale)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, Aero.Spacing.s)
-                .animation(Aero.gentle, value: settings.fontScale)
             toggleRow("High contrast", isOn: $settings.highContrast)
             toggleRow("Reduce motion", isOn: $settings.reduceMotion)
             toggleRow("Screen reader hints", isOn: $settings.screenReaderHints)
@@ -516,30 +515,32 @@ struct SettingsView: View {
     /// a third again as tall as everything else on the page and the one piece of
     /// chrome that was not made of light. The tap target is the whole row.
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 12) {
-            Text(title)
-                .font(Aero.body())
-                .foregroundStyle(Aero.text)
-            Spacer(minLength: 8)
-            GsGlassSwitch(isOn: isOn)
-        }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            withAnimation(.spring(response: 0.28, dampingFraction: 0.62)) {
-                isOn.wrappedValue.toggle()
-            }
-            // Inline state flip — the selection tick (Task 85-e I10).
+        Button {
+            isOn.wrappedValue.toggle()
             GSHaptics.select()
+        } label: {
+            HStack(spacing: 12) {
+                Text(title).font(Aero.body()).foregroundStyle(Aero.text)
+                Spacer(minLength: 8)
+                GsGlassSwitch(isOn: isOn)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(KineticPressStyle())
+        .accessibilityRepresentation {
+            Toggle(title, isOn: isOn).toggleStyle(.switch)
         }
     }
 
     private func leadingIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 14))
-            .foregroundStyle(Aero.accent)
-            .frame(width: 34, height: 34)
-            .background(Circle().fill(Aero.container))
+            .font(.system(size: 20, weight: .medium))
+            .foregroundStyle(Aero.text)
+            .frame(width: 36, height: 36)
+            .gsCapsuleGlass(.inlineLabel)
     }
 }
 

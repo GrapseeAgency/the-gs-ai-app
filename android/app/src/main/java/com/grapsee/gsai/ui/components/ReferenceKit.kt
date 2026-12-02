@@ -25,6 +25,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -616,6 +622,7 @@ fun RefToggleRow(
 // ---------------------------------------------------------------------------
 
 /** Reference segmented control: a glass track with one lifted white pill. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RefSegmented(
     options: List<String>,
@@ -624,52 +631,28 @@ fun RefSegmented(
     modifier: Modifier = Modifier,
 ) {
     val colors = GsTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(999.dp))
-            .background(colors.accentSoft)
-            .argentComponentBorder(RoundedCornerShape(999.dp), colors.glassBorder)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    val shape = RoundedCornerShape(14.dp)
+    FlowRow(
+        modifier = modifier.fillMaxWidth()
+            .gsGlass(GsGlassRole.Sunken, shape).padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        options.forEach { option ->
+        options.distinct().forEach { option ->
             val active = option == selected
-            val bg by animateColorAsState(
-                targetValue = if (active) colors.elevatedSurface else Color.Transparent,
-                label = "seg-bg"
-            )
-            val fg by animateColorAsState(
-                targetValue = if (active) colors.accentStrong else colors.textSecondary,
-                label = "seg-fg"
-            )
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(bg)
-                    .then(
-                        if (active) Modifier.border(1.dp, colors.accent.copy(alpha = 0.26f), RoundedCornerShape(999.dp))
-                        else Modifier
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Tab,
-                        onClickLabel = option,
-                        onClick = { onSelect(option) }
-                    )
-                    .padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.widthIn(min = 76.dp)
+                    .heightIn(min = 44.dp)
+                    .kineticPress()
+                    .then(if (active) Modifier.gsGlass(GsGlassRole.CompactControl, shape)
+                        .border(1.dp, colors.accentStrong, shape) else Modifier)
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(option) })
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
-                    ),
-                    color = fg,
-                    maxLines = 1
-                )
+                Text(option, style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium),
+                    color = colors.textPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
@@ -946,6 +929,7 @@ fun RefAvatar(
 }
 
 /** Accent swatch row used by Appearance and Theme customisation. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RefAccentRow(
     selectedId: String,
@@ -953,34 +937,24 @@ fun RefAccentRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = GsTheme.colors
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    FlowRow(modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
         GsAccents.all.forEach { family: GsAccentFamily ->
             val selected = family.id == selectedId
             Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(family.base)
-                    .border(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = if (selected) colors.textPrimary else Color.White.copy(alpha = 0.7f),
-                        shape = CircleShape
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.RadioButton,
-                        onClickLabel = family.label,
-                        onClick = { onSelect(family.id) }
-                    ),
-                contentAlignment = Alignment.Center
+                Modifier.size(48.dp).kineticPress()
+                    .gsGlass(GsGlassRole.CompactControl, CircleShape)
+                    .then(if (selected) Modifier.border(2.dp, colors.textPrimary, CircleShape) else Modifier)
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(family.id) })
+                    .semantics { contentDescription = family.label },
+                contentAlignment = Alignment.Center,
             ) {
-                if (selected) {
-                    Icon(GsIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                Box(Modifier.size(30.dp).background(family.base, CircleShape)
+                    .border(1.dp, colors.borderStrong, CircleShape), contentAlignment = Alignment.Center) {
+                    if (selected) Icon(GsIcons.Check, contentDescription = null,
+                        tint = if (family.base.luminance() > 0.45f) Color.Black else Color.White,
+                        modifier = Modifier.size(19.dp))
                 }
             }
         }

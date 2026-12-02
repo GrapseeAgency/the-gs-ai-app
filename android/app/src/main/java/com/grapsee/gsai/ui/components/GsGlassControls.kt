@@ -275,17 +275,21 @@ fun GsTextSizeControl(
     val dark = LocalGsIsDark.current
     val reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion
     val rungCount = steps.coerceIn(0, 30) + 2
-    val span = valueRange.endInclusive - valueRange.start
-    val interactive = enabled && span.isFinite() && span > 0f
-    val safeValue = if (value.isFinite() && span > 0f) value.coerceIn(valueRange) else valueRange.start
-    val progress = if (span > 0f) ((safeValue - valueRange.start) / span).coerceIn(0f, 1f) else 0f
+    val suppliedSpan = valueRange.endInclusive - valueRange.start
+    val validRange = valueRange.start.isFinite() && valueRange.endInclusive.isFinite() &&
+        suppliedSpan.isFinite() && suppliedSpan > 0f
+    val safeRange = if (validRange) valueRange else 0.85f..1.30f
+    val span = safeRange.endInclusive - safeRange.start
+    val interactive = enabled && validRange
+    val safeValue = if (value.isFinite()) value.coerceIn(safeRange) else safeRange.start
+    val progress = ((safeValue - safeRange.start) / span).coerceIn(0f, 1f)
     val rungs = rungCount
     val activeIndex = (progress * (rungs - 1)).roundToInt().coerceIn(0, rungs - 1)
     val currentChange by rememberUpdatedState(onValueChange)
     val currentCommit by rememberUpdatedState(onValueChangeFinished)
 
     fun valueAt(index: Int): Float =
-        valueRange.start + span * (index.toFloat() / (rungs - 1))
+        safeRange.start + span * (index.toFloat() / (rungs - 1))
 
     var trackWidth by remember { mutableFloatStateOf(1f) }
 
@@ -301,13 +305,11 @@ fun GsTextSizeControl(
             // the same material as the control it reports on.
             Box(
                 modifier = Modifier
-                    .clip(PillShape)
-                    .background(colors.accent.copy(alpha = 0.12f))
-                    .border(1.dp, colors.accent.copy(alpha = 0.34f), PillShape)
+                    .gsGlass(GsGlassRole.InlineLabel, PillShape)
                     .padding(horizontal = 10.dp, vertical = 3.dp),
             ) {
                 Text(
-                    text = "${(safeValue * 100).roundToInt()}%",
+                    text = if (validRange) String.format(java.util.Locale.US, "%.0f%%", safeValue.toDouble() * 100.0) else "—",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = GsFonts.Product,
@@ -349,13 +351,13 @@ fun GsTextSizeControl(
                 }
                 .semantics {
                     contentDescription = title
-                    progressBarRangeInfo = ProgressBarRangeInfo(safeValue, valueRange, rungs - 2)
+                    progressBarRangeInfo = ProgressBarRangeInfo(safeValue, safeRange, rungs - 2)
                     if (!interactive) {
                         disabled()
                     } else {
                         setProgress { target ->
                             if (!target.isFinite()) false else {
-                                val snapped = ((target - valueRange.start) / span * (rungs - 1))
+                                val snapped = ((target.coerceIn(safeRange) - safeRange.start) / span * (rungs - 1))
                                     .roundToInt().coerceIn(0, rungs - 1)
                                 currentChange(valueAt(snapped))
                                 currentCommit()
