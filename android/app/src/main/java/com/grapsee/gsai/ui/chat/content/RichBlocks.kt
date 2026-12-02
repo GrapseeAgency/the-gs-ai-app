@@ -348,7 +348,7 @@ private fun NexlyAssistantBlocks(
     // underneath ran wider than the card it belonged to. A card is as wide as
     // the reading column; only a tablet needs a cap.
     val cardMax = 520.dp
-    val planMax = 540.dp
+    val planMax = 720.dp
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         groups.forEach { group ->
             // ONE identity mark per turn, not two. This row used to draw its own
@@ -357,7 +357,11 @@ private fun NexlyAssistantBlocks(
             // offsets — the clearest "assembled by two people" tell on the page.
             // The transcript owns identity (it knows the turn grouping); the
             // blocks own content.
-            Box(modifier = Modifier.fillMaxWidth()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val compactPadding = if (maxWidth < 340.dp) 7.dp else 13.dp
+                    val hasVisual = (group as? NexlyGroup.Prose)?.blocks?.any { block ->
+                        block is Block.WidgetBlock || block is Block.HtmlBlock || block is Block.MermaidBlock || block is Block.TableBlock || block is Block.CodeBlock
+                    } == true
                     when (group) {
                         is NexlyGroup.Plan -> NexlyPlanCard(
                             plan = group.block.plan,
@@ -377,10 +381,10 @@ private fun NexlyAssistantBlocks(
                         ) {
                         Column(
                             modifier = Modifier
-                                .widthIn(max = cardMax)
+                                .widthIn(max = if (hasVisual) 800.dp else cardMax)
                                 .fillMaxWidth()
                                 .nexlyGlassCard(20.dp)
-                                .padding(horizontal = 13.dp, vertical = 10.dp),
+                                .padding(horizontal = compactPadding, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             if (group.blocks.isEmpty() && isStreaming) {

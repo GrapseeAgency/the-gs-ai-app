@@ -1366,7 +1366,9 @@ internal fun WidgetCardShell(
                     .background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.10f))))
             )
         }
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val inset = if (maxWidth < 300.dp) 6.dp else if (maxWidth < 380.dp) 10.dp else 14.dp
+        Column(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 12.dp)) {
             val (leadingIcon, cleanedTitle) = remember(title, tag) {
                 val pair = NexlyIcons.extractLeadingIcon(title)
                 val clean = NexlyIcons.cleanPlainText(pair.second)
@@ -1413,13 +1415,14 @@ internal fun WidgetCardShell(
                         .clip(insetInnerShape)
                         .background(c.raisedSurface)
                         .border(1.dp, c.border.copy(alpha = 0.45f), insetInnerShape)
-                        .padding(10.dp)
+                        .padding(if (maxWidth < 300.dp) 5.dp else 10.dp)
                 ) { content() }
             } else {
                 content()
             }
             }
         }
+    }
     }
 }
 

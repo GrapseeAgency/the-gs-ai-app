@@ -1402,6 +1402,8 @@ struct MessageBubble: View, Equatable {
     @State private var lastReasoningHint: String? = nil
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var bubbleWidth: CGFloat = 320
+    @Environment(\.dynamicTypeSize) private var bubbleDynamicType
 
     /**
      * Deep-perf pass 80-b: equality covers the body's visible inputs only —
@@ -1594,7 +1596,10 @@ struct MessageBubble: View, Equatable {
     }
 
     private var assistantBubble: some View {
-        HStack(alignment: .top, spacing: 8) {
+        let layout = bubbleWidth < 340 || bubbleDynamicType.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return layout {
             GsNativeBotAvatar(
                 style: assistantAvatarStyle,
                 state: message.isStreaming ? .working : .default,
@@ -1653,6 +1658,10 @@ struct MessageBubble: View, Equatable {
                     }
                 }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            if width.isFinite, width > 0 { bubbleWidth = width }
         }
     }
     /// True once the turn carries (or is streaming) a `plan` fence. The

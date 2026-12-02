@@ -3145,7 +3145,6 @@ internal fun AssistantMessage(
             // received/not-received signal can affect the status label.
             Column(
                 modifier = Modifier
-                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     // BlocksContent owns each prose/plan card and its inset.
                     // Do not wrap the real answer in a second padded glass card.

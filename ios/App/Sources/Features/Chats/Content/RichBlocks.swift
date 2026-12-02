@@ -47,6 +47,7 @@ struct BlocksView: View {
 /// that planning happened), exactly like the reference.
 struct NexlyAssistantBlocksView: View {
     @Environment(\.reactPreviewScope) private var fluidTurnScope
+    @State private var availableWidth: CGFloat = 320
     // A reference cursor is deliberately not an ObservableObject: updating
     // the previous source must not invalidate the whole response a second
     // time after every actual token publication.
@@ -113,7 +114,7 @@ struct NexlyAssistantBlocksView: View {
         }
         // A card is as wide as the reading column; only a regular/tablet layout caps it.
         let cardMax: CGFloat = 520
-        let planMax: CGFloat = 540
+        let planMax: CGFloat = 720
         VStack(alignment: .leading, spacing: 12) {
             if groups.isEmpty {
                 HStack(alignment: .top, spacing: 9) {
@@ -153,7 +154,7 @@ struct NexlyAssistantBlocksView: View {
                                 isStatusHost: index == statusIndex,
                                 isFirst: index == 0
                             )
-                            .frame(maxWidth: cardMax, alignment: .leading)
+                            .frame(maxWidth: prose.contains(where: isVisualBlock) ? 800 : cardMax, alignment: .leading)
                             .layoutPriority(1)
                         }
                     }
@@ -162,6 +163,9 @@ struct NexlyAssistantBlocksView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            if width > 0, width.isFinite { availableWidth = width }
+        }
         .environment(\.fluidFreshMount, sourceDidAppend)
         .environment(\.fluidNewBlockFloor, sourceDidAppend
                      ? (sourceCursor.text?.count ?? sourceCursor.blocks?.last.map { $0.sourceStart + 1 } ?? 0) : Int.max)
@@ -174,6 +178,13 @@ struct NexlyAssistantBlocksView: View {
             if next.streaming, let scope = fluidTurnScope {
                 FluidFirstAttachIOS.shared.mark(scope)
             }
+        }
+    }
+
+    private func isVisualBlock(_ block: Block) -> Bool {
+        switch block {
+        case .widget, .html, .mermaid, .table, .codeBlock: return true
+        default: return false
         }
     }
 
@@ -203,7 +214,7 @@ struct NexlyAssistantBlocksView: View {
                     .foregroundStyle(Aero.text)
             }
         }
-        .padding(.horizontal, 13)
+        .padding(.horizontal, availableWidth < 340 ? 7 : 13)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nexlyGlassCard(corner: 20)

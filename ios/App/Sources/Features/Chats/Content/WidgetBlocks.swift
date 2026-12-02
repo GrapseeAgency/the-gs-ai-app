@@ -855,6 +855,7 @@ func validatedWidgetKindIOS(kind: String, json: String) -> String? {
 }
 
 struct WidgetBlockView: View {
+    @State private var measuredWidth: CGFloat = 320
     let kind: String
     let json: String
     let open: Bool
@@ -899,9 +900,13 @@ struct WidgetBlockView: View {
                 WidgetBodyView(kind: effectiveKind, obj: obj, accent: accent)
                     .id(effectiveKind + ":" + json)
             }
-            .padding(14)
+            .padding(.horizontal, measuredWidth < 300 ? 6 : measuredWidth < 380 ? 10 : 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .nexlyGlassCard(corner: 18)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if width > 0, width.isFinite { measuredWidth = width }
+            }
         } else {
             CodeBlockCardView(language: kind, code: json, open: false)
         }
