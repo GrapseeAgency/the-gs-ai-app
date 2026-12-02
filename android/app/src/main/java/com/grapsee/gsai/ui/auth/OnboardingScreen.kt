@@ -13,6 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -35,6 +38,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -175,12 +181,12 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         if (stepIndex < SetupStep.entries.lastIndex) stepIndex++ else commitAndFinish()
     }
 
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+        val short = maxHeight < 440.dp || (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.5f)
+        CompositionLocalProvider(LocalSetupScrollWholePage provides short) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
+        modifier = Modifier.widthIn(max = 600.dp).fillMaxSize()
+            .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier)
     ) {
         // Bare top bar: back, the step's position, and one honest escape.
         Row(
@@ -250,7 +256,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
         AnimatedContent(
             targetState = stepIndex,
-            modifier = Modifier.weight(1f),
+            modifier = if (short) Modifier.fillMaxWidth() else Modifier.weight(1f),
             transitionSpec = { setupTransition(forward = targetState > initialState) },
             label = "setupStep"
         ) { index ->
@@ -324,14 +330,18 @@ fun OnboardingScreen(onFinished: () -> Unit) {
             }
         }
     }
+        }
+    }
 }
+
+private val LocalSetupScrollWholePage = staticCompositionLocalOf { false }
 
 @Composable
 private fun StepBody(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .fillMaxWidth()
+            .then(if (LocalSetupScrollWholePage.current) Modifier else Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
             .padding(horizontal = 16.dp)
     ) {
         Spacer(Modifier.height(6.dp))

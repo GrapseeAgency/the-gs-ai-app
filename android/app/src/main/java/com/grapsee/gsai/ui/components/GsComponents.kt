@@ -25,6 +25,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -608,12 +609,9 @@ fun GsSkeleton(height: Int, modifier: Modifier = Modifier) {
  *  · Root-level pages that want a more spacious large-title presentation
  *    opt in with [largeTitle] — same content contract, stronger hierarchy.
  *
- * The scaffold owns the system-bar insets: statusBarsPadding keeps the title
- * clear of the status bar and navigationBarsPadding keeps content clear of the
- * gesture bar on every screen that composes it (callers must NOT add their
- * own — the padding would double). IME insets stay a per-screen concern:
- * screens with text input layer imePadding() on their scroll/content region,
- * which composes cleanly on top of the consumed navigation-bar inset.
+ * The scaffold owns safe drawing insets, including side cutouts in landscape,
+ * system bars and the keyboard. Descendant inset modifiers consume only the
+ * remaining inset; do not add independent hard-coded system-bar padding.
  *
  * The whole column (header + content) is clamped to the readable maximum
  * width ([GsLayout.contentMaxWidth]) and centered — phones are unaffected,
@@ -637,9 +635,8 @@ fun GsScreenScaffold(
     Column(
         Modifier
             .fillMaxWidth()
+            .safeDrawingPadding()
             .gsContentWidth()
-            .statusBarsPadding()
-            .navigationBarsPadding()
             .padding(top = GsMotion.spaceM)
     ) {
         Row(

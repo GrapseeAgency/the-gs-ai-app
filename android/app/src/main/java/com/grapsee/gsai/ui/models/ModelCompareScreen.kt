@@ -3,6 +3,8 @@ package com.grapsee.gsai.ui.models
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -80,13 +82,18 @@ fun ModelCompareScreen(onBack: () -> Unit) {
             }
 
             GsCard {
-                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val labelWidth = 88.dp * scale
+                    val tableWidth = maxOf(maxWidth, labelWidth + 112.dp * scale * models.size)
+                    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                Column(Modifier.width(tableWidth), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     // Header — three model columns
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = GsMotion.spaceS),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Spacer(modifier = Modifier.width(76.dp))
+                        Spacer(modifier = Modifier.width(labelWidth))
                         models.forEach { model ->
                             Box(
                                 modifier = Modifier.weight(1f),
@@ -104,31 +111,31 @@ fun ModelCompareScreen(onBack: () -> Unit) {
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                    CompareRow(label = "Context", models = models) { model ->
+                    CompareRow(label = "Context", models = models, labelWidth = labelWidth) { model ->
                         Text(
                             text = "${model.contextK}K",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    CompareRow(label = "Speed", models = models) { model ->
+                    CompareRow(label = "Speed", models = models, labelWidth = labelWidth) { model ->
                         SpeedDots(model.speedTier)
                     }
-                    CompareRow(label = "Tools", models = models) { model ->
+                    CompareRow(label = "Tools", models = models, labelWidth = labelWidth) { model ->
                         CapCell("tools" in model.capabilities)
                     }
-                    CompareRow(label = "Reasoning", models = models) { model ->
+                    CompareRow(label = "Reasoning", models = models, labelWidth = labelWidth) { model ->
                         CapCell("reasoning" in model.capabilities)
                     }
-                    CompareRow(label = "Vision", models = models) { model ->
+                    CompareRow(label = "Vision", models = models, labelWidth = labelWidth) { model ->
                         CapCell("vision" in model.capabilities)
                     }
-                    CompareRow(label = "Voice", models = models) { model ->
+                    CompareRow(label = "Voice", models = models, labelWidth = labelWidth) { model ->
                         CapCell("voice" in model.capabilities)
                     }
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    CompareRow(label = "Default", models = models) { model ->
+                    CompareRow(label = "Default", models = models, labelWidth = labelWidth) { model ->
                         val isDefault = model.id == defaultId
                         GsChip(
                             text = if (isDefault) "In use" else "Set default",
@@ -142,6 +149,8 @@ fun ModelCompareScreen(onBack: () -> Unit) {
                         )
                     }
                 }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(GsMotion.spaceL))
@@ -153,6 +162,7 @@ fun ModelCompareScreen(onBack: () -> Unit) {
 private fun CompareRow(
     label: String,
     models: List<ModelInfo>,
+    labelWidth: androidx.compose.ui.unit.Dp,
     cell: @Composable (ModelInfo) -> Unit
 ) {
     Row(
@@ -163,7 +173,7 @@ private fun CompareRow(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(76.dp)
+            modifier = Modifier.width(labelWidth)
         )
         models.forEach { model ->
             Box(
