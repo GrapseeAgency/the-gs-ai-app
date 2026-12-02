@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import com.grapsee.gsai.ui.components.GsIconButton
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1360,8 +1361,10 @@ fun ChatScreen(
                 .fillMaxSize()
         ) {
         val compactHeight = maxHeight < 400.dp || (maxHeight < 520.dp && LocalDensity.current.fontScale > 1.4f)
+        val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val editingOwnsViewport = maxHeight < 260.dp && (searchOpen || imeVisible)
         Column(Modifier.fillMaxSize()) {
-        NexlyChatHeader(
+        if (!editingOwnsViewport) NexlyChatHeader(
             sparkleLabel = if (newChatAction != null) "New chat" else "Search in chat",
             onSparkle = {
                 if (newChatAction != null) newChatAction()
@@ -1498,7 +1501,7 @@ fun ChatScreen(
                     }
                 )
             }
-        Spacer(Modifier.height(10.dp))
+        if (!editingOwnsViewport) Spacer(Modifier.height(10.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1530,7 +1533,7 @@ fun ChatScreen(
                             singleLine = true,
                             placeholder = { Text("Search in chat") },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { stepSearch(1) })
+                            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); stepSearch(1) })
                         )
                     }
                     val controls: @Composable () -> Unit = {
@@ -1547,34 +1550,31 @@ fun ChatScreen(
                                 enabled = matchIndices.isNotEmpty())
                             GsIconButton(GsIcons.ChevronDown, "Next match", { stepSearch(1) },
                                 enabled = matchIndices.isNotEmpty())
-                            if (!compact) GsIconButton(GsIcons.X, "Close search", {
-                                keyboard?.hide()
-                                searchOpen = false
-                                searchQuery = ""
-                                searchActiveIndex = 0
-                            })
+                            // Close is mounted beside the query, not inside the scrolling match controls.
                         }
+                    }
+                    val closeSearch: @Composable () -> Unit = {
+                        GsIconButton(GsIcons.X, "Close search", {
+                            keyboard?.hide()
+                            searchOpen = false
+                            searchQuery = ""
+                            searchActiveIndex = 0
+                        })
                     }
                     if (compact) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            field(Modifier.fillMaxWidth())
-                            // Controls remain reachable even in a very narrow
-                            // split window or with enlarged accessibility text.
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { controls() }
-                                GsIconButton(GsIcons.X, "Close search", {
-                                    keyboard?.hide()
-                                    searchOpen = false
-                                    searchQuery = ""
-                                    searchActiveIndex = 0
-                                })
+                                field(Modifier.weight(1f))
+                                closeSearch()
                             }
+                            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { controls() }
                         }
                     } else {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             field(Modifier.weight(1f))
                             controls()
+                            closeSearch()
                         }
                     }
                 }

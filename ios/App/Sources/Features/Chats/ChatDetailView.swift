@@ -115,8 +115,11 @@ struct ChatDetailView: View {
             NexlyChatBackdrop()
             GeometryReader { viewport in
             let compactHeight = viewport.size.height < 400 || (viewport.size.height < 560 && dynamicTypeSize.isAccessibilitySize)
+            let editingOwnsViewport = viewport.size.height < 260 && (searchActive || composerFocused)
+            let compactSearch = viewport.size.width < 430 || dynamicTypeSize.isAccessibilitySize ||
+                GSAccessibilityFlags.shared.fontScale > 1.2
             VStack(spacing: 0) {
-                brandHeader
+                if !editingOwnsViewport { brandHeader }
 
                 if let error = vm.errorMessage {
                     ErrorStateView(message: error, retry: {
@@ -131,7 +134,7 @@ struct ChatDetailView: View {
                     offlinePill
                 }
 
-                transcript
+                transcript(compactSearch: compactSearch)
 
                 if compactHeight && searchActive {
                     if vm.isStreaming {
@@ -443,11 +446,11 @@ struct ChatDetailView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 
-    private var transcript: some View {
+    private func transcript(compactSearch: Bool) -> some View {
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 if searchActive {
-                    searchBar(proxy)
+                    searchBar(proxy, compact: compactSearch)
                         .transition(.opacity)
                 }
                 ScrollView {
@@ -1075,27 +1078,26 @@ struct ChatDetailView: View {
         }
     }
 
-    private func searchBar(_ proxy: ScrollViewProxy) -> some View {
-        // ViewThatFits measures the actual proposed width, including iPad
-        // multitasking, rather than guessing from the device family.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                searchField(proxy).frame(minWidth: 160)
-                searchControls(proxy)
+    private func searchBar(_ proxy: ScrollViewProxy, compact: Bool) -> some View {
+        // One field identity across keyboard and width changes, so adapting the
+        // match toolbar never steals the reader's text selection or focus.
+        let layout = compact
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(spacing: 4) {
+                searchField(proxy)
                 closeSearchButton
             }
-            VStack(alignment: .leading, spacing: 4) {
-                searchField(proxy)
-                HStack(spacing: 4) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        searchControls(proxy)
-                    }
-                    closeSearchButton
-                }
+            .frame(maxWidth: .infinity)
+            ScrollView(.horizontal, showsIndicators: false) {
+                searchControls(proxy)
             }
+            .frame(maxWidth: compact ? .infinity : 210)
         }
         .padding(8)
         .gsGlass(.floatingControl, corner: Aero.Radius.md)
+        .onAppear { searchFocused = true }
     }
 
     private func searchField(_ proxy: ScrollViewProxy) -> some View {
@@ -1110,7 +1112,10 @@ struct ChatDetailView: View {
                 .submitLabel(.search)
                 .focused($searchFocused)
                 .gsKeyboardDoneBar()
-                .onSubmit { stepSearch(1, proxy: proxy) }
+                .onSubmit {
+                    searchFocused = false
+                    stepSearch(1, proxy: proxy)
+                }
                 .onChange(of: searchQuery) { _ in
                     searchIndex = 0
                     guard let first = searchMatches.first else { return }
