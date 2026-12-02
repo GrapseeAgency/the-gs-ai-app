@@ -277,7 +277,7 @@ struct GsTagPill: View {
         Text(text)
             .font(.custom(Aero.productName(.medium), size: 8.5, relativeTo: .caption2))
             .foregroundStyle(tone)
-            .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 7)
             .padding(.vertical, 2.5)
             .background(Capsule().fill(tone.opacity(0.13)))
@@ -378,7 +378,11 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
     }
 
     private var row: some View {
-        HStack(spacing: 11) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(spacing: 11) {
             leading()
             VStack(alignment: .leading, spacing: 1) {
                 let titleLayout = dynamicTypeSize.isAccessibilitySize
@@ -404,7 +408,8 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
                     detailTrailing
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 0)
+            }
             trailing()
         }
         .padding(.horizontal, 12)

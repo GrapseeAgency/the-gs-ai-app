@@ -237,6 +237,7 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     var detail: String?
     var showDivider: Bool = true
     var action: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing
 
@@ -253,7 +254,11 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     }
 
     private var row: some View {
-        HStack(spacing: 11) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(spacing: 11) {
             leading()
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -267,7 +272,8 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 0)
+            }
             trailing()
         }
         .padding(.horizontal, 12)

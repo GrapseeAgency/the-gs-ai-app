@@ -271,10 +271,13 @@ fun RefNavRow(
         // 3.9 while the type was 15/12.5 — the number moves with the type, and
         // both were measured off the render, not guessed.
         .padding(horizontal = 12.dp, vertical = 9.7.dp)
-    Row(
-        modifier = modifier.then(base),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    BoxWithConstraints(modifier.then(base)) {
+        val compact = maxWidth < 220.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         if (leading != null) {
             leading()
             Spacer(Modifier.width(11.dp))
@@ -301,8 +304,15 @@ fun RefNavRow(
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        trailing()
+        if (!compact) {
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.widthIn(max = maxWidth * 0.45f)) { trailing() }
+        }
+        }
+        if (compact) {
+            Box(Modifier.align(Alignment.End).padding(top = 4.dp)) { trailing() }
+        }
+        }
     }
 }
 
@@ -314,7 +324,6 @@ fun RefRowValue(text: String) {
         fontSize = 10.5.sp,
         fontFamily = GsFonts.Product,
         color = GsTheme.colors.textTertiary,
-        maxLines = 1,
     )
 }
 

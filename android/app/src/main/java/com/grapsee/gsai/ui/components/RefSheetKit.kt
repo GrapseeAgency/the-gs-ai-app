@@ -29,6 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -122,7 +125,6 @@ fun RefTagPill(
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = tone,
-            maxLines = 1,
         )
     }
 }
@@ -372,20 +374,13 @@ fun RefSheetRow(
     trailing: @Composable () -> Unit = { DefaultChevron() },
 ) {
     val colors = GsTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .then(
-                if (onClick != null) {
-                    Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
-                } else {
-                    Modifier
-                }
-            )
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (onClick != null) Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 11.dp)) {
+        val compact = maxWidth < 220.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         if (leading != null) {
             leading()
             Spacer(Modifier.width(11.dp))
@@ -416,8 +411,15 @@ fun RefSheetRow(
                 extra()
             }
         }
-        Spacer(Modifier.width(8.dp))
-        trailing()
+        if (!compact) {
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.widthIn(max = maxWidth * 0.45f)) { trailing() }
+        }
+        }
+        if (compact) {
+            Box(Modifier.align(Alignment.End).padding(top = 4.dp)) { trailing() }
+        }
+        }
     }
 }
 
