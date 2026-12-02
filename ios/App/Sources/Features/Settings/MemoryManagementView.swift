@@ -213,13 +213,13 @@ struct MemoryManagementView: View {
                         .foregroundStyle(Aero.text)
                         .lineLimit(1)
                     Text("“\(String(item.content.prefix(48)))…”")
-                        .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                        .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Text(dateLabel(item.createdAt))
-                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
             }
             .padding(.horizontal, 12)
@@ -305,7 +305,7 @@ private struct MemoryItemsDialog: View {
                 Text(items.isEmpty
                      ? "Nothing saved yet."
                      : "\(items.count) \(items.count == 1 ? "memory" : "memories") on this device")
-                    .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                    .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textSecondary)
                 Spacer().frame(height: 12)
 
@@ -327,7 +327,7 @@ private struct MemoryItemsDialog: View {
                                             .lineLimit(1)
                                         Text(item.content.replacingOccurrences(of: "\n", with: " ")
                                                 .trimmingCharacters(in: .whitespacesAndNewlines))
-                                            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                                             .foregroundStyle(Aero.textTertiary)
                                             .lineLimit(2)
                                     }

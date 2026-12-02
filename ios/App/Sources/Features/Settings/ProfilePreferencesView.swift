@@ -122,7 +122,7 @@ struct ProfilePreferencesView: View {
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(PlanStore.shared.planName)
-                        .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                        .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                         .foregroundStyle(Aero.text)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3)

@@ -265,7 +265,7 @@ struct DataExportAccountDeletionView: View {
                 .font(Aero.specFont(12.5, .semibold, relativeTo: .subheadline))
                 .foregroundStyle(Aero.text)
             Text("Choose your preferred file format for export.")
-                .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.top, 1)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Aero.scaledLength(92, relativeTo: .caption2)), spacing: 6, alignment: .top)], spacing: 6) {
@@ -288,7 +288,7 @@ struct DataExportAccountDeletionView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(option.label)
-                        .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                        .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                         .foregroundStyle(Aero.text)
                     Spacer(minLength: 0)
                     if selected {
@@ -298,7 +298,7 @@ struct DataExportAccountDeletionView: View {
                     }
                 }
                 Text(option.caption)
-                    .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
+                    .font(Aero.specFont(8, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 3)
@@ -335,7 +335,7 @@ struct DataExportAccountDeletionView: View {
     private func actionPill(_ label: String) -> some View {
         HStack(spacing: 3) {
             Text(label)
-                .font(.custom(Aero.productName(.semibold), size: 9.5, relativeTo: .caption2))
+                .font(Aero.specFont(9.5, .semibold, relativeTo: .caption2))
                 .foregroundStyle(Aero.refAccentStrong)
                 .lineLimit(1)
             NexlyGlyph(name: "chevron-right", size: 10, color: Aero.refAccentStrong.opacity(0.70))
@@ -392,7 +392,7 @@ struct DataExportAccountDeletionView: View {
                         .font(Aero.specFont(11.5, .semibold, relativeTo: .caption))
                         .foregroundStyle(Aero.danger)
                     Text("This will remove your conversations, saved items, files and account details from this device, and sign you out. This action cannot be undone.")
-                        .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
+                        .font(Aero.specFont(8, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -419,7 +419,7 @@ struct DataExportAccountDeletionView: View {
                         }
                         .frame(width: 14, height: 14)
                         Text("I understand that this action is permanent and I want to delete my account.")
-                            .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
+                            .font(Aero.specFont(8, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
@@ -440,7 +440,7 @@ struct DataExportAccountDeletionView: View {
                     HStack(spacing: 6) {
                         NexlyGlyph(name: "trash", size: 14, color: .white.opacity(0.92))
                         Text("Delete Account")
-                            .font(.custom(Aero.productName(.semibold), size: 10, relativeTo: .caption2))
+                            .font(Aero.specFont(10, .semibold, relativeTo: .caption2))
                             .foregroundStyle(.white.opacity(0.92))
                     }
                     .frame(maxWidth: .infinity)

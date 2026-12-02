@@ -108,7 +108,7 @@ struct VoiceSpeechView: View {
 
     private func footnote(_ text: String) -> some View {
         Text(text)
-            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
             .foregroundStyle(Aero.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)

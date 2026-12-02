@@ -136,7 +136,7 @@ struct SavedLibraryView: View {
                     .font(Aero.specFont(12, selected ? .semibold : .medium, relativeTo: .caption))
                     .foregroundStyle(selected ? Aero.onAccent : Aero.text)
                 Text("\(count)")
-                    .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                    .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                     .foregroundStyle(selected ? Aero.onAccent : Aero.textSecondary)
             }
             .padding(.horizontal, 11)
@@ -167,7 +167,7 @@ struct SavedLibraryView: View {
             Text(dayLabel == "Today" || dayLabel == "Yesterday"
                  ? ""
                  : SavedLibraryModel.shortDate(item.createdAt))
-                .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
         }
     }

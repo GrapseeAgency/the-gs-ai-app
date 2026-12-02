@@ -56,7 +56,7 @@ struct ProfilePersonalizationView: View {
                 }
                 if onboarding.interests.isEmpty {
                     Text("With nothing picked, Home leads with the six starting tools rather than a guess.")
-                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                         .lineSpacing(3)
                         .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -95,7 +95,7 @@ struct ProfilePersonalizationView: View {
                                     .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                                     .foregroundStyle(Aero.text)
                                 Text(option.caption)
-                                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                                     .foregroundStyle(Aero.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .multilineTextAlignment(.leading)
@@ -130,7 +130,7 @@ struct ProfilePersonalizationView: View {
 
             Spacer().frame(height: 14)
             Text("These shape the first suggestions and the quick actions on Home. They are not a hidden instruction to the model, and they never override an answer.")
-                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                 .lineSpacing(3)
                 .foregroundStyle(Aero.textSecondary)
                 .padding(.horizontal, 6)

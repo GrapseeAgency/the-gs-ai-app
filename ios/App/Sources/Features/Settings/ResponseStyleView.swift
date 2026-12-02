@@ -71,7 +71,7 @@ struct ResponseStyleView: View {
             HStack(alignment: .top, spacing: 8) {
                 NexlyGlyph(name: "sparkles", size: 13, color: Aero.accentStrong)
                 Text("This is sent with every new message as hidden context: tone \(ResponseStyle.summary). It changes how an answer is written, never what it says — facts, sources and structure are untouched.")
-                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                     .lineSpacing(3)
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -89,7 +89,7 @@ struct ResponseStyleView: View {
 
             Spacer().frame(height: 10)
             Text("Interests and content preferences still live in Profile & Preferences, and re-running setup overwrites this page's two choices.")
-                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)
         }

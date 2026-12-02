@@ -190,10 +190,10 @@ struct PrivacyDataControlsView: View {
             GsWellTile(glyph: "lock", tone: .lilac, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text("We respect your privacy")
-                    .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
                 Text("Your data is private to this app, never sold, and only used to improve your experience.")
-                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }

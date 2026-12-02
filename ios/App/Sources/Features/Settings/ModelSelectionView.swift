@@ -185,7 +185,7 @@ struct ModelSelectionView: View {
 
     private var recommendedPill: some View {
         Text("Recommended")
-            .font(.custom(Aero.productName(.medium), size: 10, relativeTo: .caption2))
+            .font(Aero.specFont(10, .medium, relativeTo: .caption2))
             .foregroundStyle(Aero.accentStrong)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
@@ -194,7 +194,7 @@ struct ModelSelectionView: View {
 
     private func modelTag(_ tag: String) -> some View {
         Text(tag)
-            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
             .foregroundStyle(Aero.textSecondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)

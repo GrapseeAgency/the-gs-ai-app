@@ -87,7 +87,7 @@ struct LibraryItemView: View {
                     // repeats the date only when it is missing up there.
                     if savedOn.isEmpty {
                         Text("Date unreadable")
-                            .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                            .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                     }
                 }
@@ -167,7 +167,7 @@ struct LibraryItemView: View {
         HStack(spacing: 4) {
             NexlyGlyph(name: SavedLibraryModel.glyph(kind), size: 15, color: Aero.accentStrong)
             Text(SavedLibraryModel.kindLabel(kind))
-                .font(.custom(Aero.productName(.medium), size: 11, relativeTo: .caption2))
+                .font(Aero.specFont(11, .medium, relativeTo: .caption2))
                 .foregroundStyle(Aero.text)
         }
         .padding(.horizontal, 9)

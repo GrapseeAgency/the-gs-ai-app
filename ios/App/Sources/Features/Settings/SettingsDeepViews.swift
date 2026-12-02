@@ -147,7 +147,7 @@ struct SpeechEngineView: View {
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(voice == nil ? "Unavailable" : "Ready")
-                    .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                     .foregroundStyle(voice == nil ? Aero.danger : Aero.success)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -241,7 +241,7 @@ struct SpeechEngineView: View {
 
     private func footnote(_ text: String) -> some View {
         Text(text)
-            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
             .foregroundStyle(Aero.textTertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
@@ -324,8 +324,7 @@ struct LicencesView: View {
                                         .foregroundStyle(Aero.text)
                                     Spacer(minLength: 8)
                                     Text(entry.licence)
-                                        .font(.custom(Aero.productName(.medium), size: 10.5,
-                                                      relativeTo: .caption2))
+                                        .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                                         .foregroundStyle(Aero.accentStrong)
                                         .multilineTextAlignment(.trailing)
                                 }
@@ -363,7 +362,7 @@ struct LicencesView: View {
 
             Text("Model weights carry their own licences, shown before any download. " +
                  "Nothing here is modified from its published form.")
-                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)

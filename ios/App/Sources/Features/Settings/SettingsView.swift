@@ -233,7 +233,7 @@ struct SettingsView: View {
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(plan.planName)
-                    .font(.custom(Aero.productName(.medium), size: 10, relativeTo: .caption2))
+                    .font(Aero.specFont(10, .medium, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2.5)
