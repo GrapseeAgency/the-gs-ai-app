@@ -581,7 +581,7 @@ struct ExploreView: View {
             ExploreBackdrop()
                 .allowsHitTesting(false)
             GeometryReader { viewport in
-            let short = viewport.size.height < 400
+            let short = viewport.size.height < 400 || searchOpen
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
                     if !short {
@@ -1068,7 +1068,7 @@ struct DiscoverView: View {
             ExploreBackdrop()
                 .allowsHitTesting(false)
             GeometryReader { viewport in
-            let short = viewport.size.height < 400
+            let short = viewport.size.height < 400 || searchOpen
             VStack(spacing: 0) {
                 if !short {
                     header

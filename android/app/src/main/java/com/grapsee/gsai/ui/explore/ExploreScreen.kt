@@ -822,9 +822,11 @@ fun ExploreScreen(
                 ExploreSearchField(query, { query = it }, inkBody, inkMuted)
             }
         }
-        if (!short) chrome()
+        // Keep the focused search field at one composition location when IME insets change.
+        val scrollChrome = short || searchOpen
+        if (!scrollChrome) chrome()
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            if (short) chrome()
+            if (scrollChrome) chrome()
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(10.dp))
 
@@ -1340,9 +1342,11 @@ fun DiscoverScreen(
                 ExploreSearchField(query, { query = it }, inkBody, inkMuted)
             }
         }
-        if (!short) chrome()
+        // Keep the focused search field at one composition location when IME insets change.
+        val scrollChrome = short || searchOpen
+        if (!scrollChrome) chrome()
         Column(Modifier.weight(1f).verticalScroll(scroll)) {
-            if (short) chrome()
+            if (scrollChrome) chrome()
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(10.dp))
 
