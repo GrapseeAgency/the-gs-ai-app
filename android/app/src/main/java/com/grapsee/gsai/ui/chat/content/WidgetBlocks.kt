@@ -1372,6 +1372,7 @@ internal fun WidgetCardShell(
             )
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val innerPadding = if (maxWidth < 300.dp) 5.dp else 10.dp
         val inset = if (maxWidth < 300.dp) 6.dp else if (maxWidth < 380.dp) 10.dp else 14.dp
         Column(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 12.dp)) {
             val (leadingIcon, cleanedTitle) = remember(title, tag) {
@@ -1420,7 +1421,7 @@ internal fun WidgetCardShell(
                         .clip(insetInnerShape)
                         .background(c.raisedSurface)
                         .border(1.dp, c.border.copy(alpha = 0.45f), insetInnerShape)
-                        .padding(if (maxWidth < 300.dp) 5.dp else 10.dp)
+                        .padding(innerPadding)
                 ) { content() }
             } else {
                 content()

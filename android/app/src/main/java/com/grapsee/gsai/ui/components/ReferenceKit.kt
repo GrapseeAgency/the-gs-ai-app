@@ -550,13 +550,14 @@ fun RefEmptyState(
 fun RefValueRow(title: String, value: String, icon: ImageVector? = null) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val trailingWidth = maxWidth * 0.45f
         if (maxWidth < 320.dp * scale || value.length > 28) {
             RefRow(title = title, subtitle = value, icon = icon)
         } else {
             RefRow(title = title, icon = icon) {
                 Text(text = value, style = MaterialTheme.typography.labelMedium,
                     color = GsTheme.colors.textSecondary,
-                    modifier = Modifier.widthIn(max = maxWidth * 0.45f))
+                    modifier = Modifier.widthIn(max = trailingWidth))
             }
         }
     }
