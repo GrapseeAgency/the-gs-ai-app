@@ -94,11 +94,11 @@ private val BRIDGE_SCRIPT = """
     if(v>0&&Math.abs(Math.ceil(v)-last)>=2){
       last=Math.ceil(v);
       window.__gsReportedHeight=last;
-      try{GsHost.setHeight(Math.ceil(v));window.__gsHeightBridgeError=null;}
+      try{GsHost.setHeight(Math.ceil(v));window.__gsNativeBridgeReceived=last;window.__gsHeightBridgeError=null;}
       catch(error){window.__gsHeightBridgeError=String(error);throw error;}
     }
   }
-  function h(){if(!pending){pending=true;requestAnimationFrame(measure);}}
+  function h(){if(!pending){pending=true;setTimeout(function(){requestAnimationFrame(measure);},80);}}
   document.addEventListener('submit',function(e){e.preventDefault();},true);
   document.addEventListener('click',function(e){
     var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
@@ -259,8 +259,10 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     var expanded by remember(doc) { mutableStateOf(false) }
     val textZoom = (LocalDensity.current.fontScale * 100).toInt().coerceIn(80, 200)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val inlineCap = (maxWidth * 1.8f).coerceIn(320.dp, 760.dp)
-    val expandedCap = (maxWidth * 4f).coerceIn(600.dp, 2400.dp)
+    val viewportWidth = if (constraints.hasBoundedWidth) maxWidth else 320.dp
+    val physicalCap = with(LocalDensity.current) { 4096.toDp() }
+    val inlineCap = (viewportWidth * 1.8f).coerceIn(320.dp, 760.dp).coerceAtMost(physicalCap)
+    val expandedCap = (viewportWidth * 4f).coerceIn(600.dp, 2400.dp).coerceAtMost(physicalCap)
     val measured = if (heightCss <= 0) DEFAULT_HEIGHT_DP.dp else heightCss.coerceIn(120, 6000).dp
     val heightDp = minOf(measured, if (expanded) expandedCap else inlineCap)
     Column(Modifier.fillMaxWidth()) {
@@ -272,12 +274,7 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
     val reportHeight by rememberUpdatedState<(Int) -> Unit> { h -> if (h > 0 && kotlin.math.abs(heightCss - h) >= 2) heightCss = h }
     AndroidView(
         factory = { ctx ->
-            lateinit var web: WebView
-            web = createHarnessWebView(ctx, serveAssets = fileBase) { h ->
-                reportHeight(h)
-                web.evaluateJavascript("window.__gsNativeBridgeReceived=$h;window.__gsNativeMeasuredHeight=" + web.height, null)
-            }
-            web
+            createHarnessWebView(ctx, serveAssets = fileBase) { h -> reportHeight(h) }
         },
         onReset = null,
         onRelease = { view ->
@@ -288,7 +285,6 @@ internal fun HarnessWebView(doc: String, fileBase: Boolean) {
         },
         update = { view ->
             if (view.settings.textZoom != textZoom) view.settings.textZoom = textZoom
-            view.evaluateJavascript("window.__gsComposeHeight=" + heightCss + ";window.__gsNativeMeasuredHeight=" + view.height, null)
             if (view.tag != protectedDoc) {
                 view.tag = protectedDoc
                 // Always an https origin: map/mermaid assets are intercepted
@@ -911,13 +907,30 @@ fun CodeSandboxView(code: String, language: String, title: String = "") {
 
 internal class HeightBridge(val onHeight: (Int) -> Unit) {
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val latest = java.util.concurrent.atomic.AtomicInteger(0)
+    private val scheduled = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var delivered = 0
 
     @JavascriptInterface
     fun setHeight(px: Int) {
-        val v = if (px < 0) 0 else px.coerceAtMost(6000)
-        // JavascriptInterface invokes on WebView's bridge thread, not the UI
-        // thread. Publish layout changes through the main Compose snapshot.
-        main.post { onHeight(v) }
+        if (px <= 0) return
+        latest.set(px.coerceAtMost(6000))
+        enqueue()
+    }
+
+    // Even if an authored document calls the bridge directly on every
+    // animation frame, it cannot enqueue an unbounded stream of UI work.
+    private fun enqueue() {
+        if (!scheduled.compareAndSet(false, true)) return
+        main.postDelayed({
+            val next = latest.get()
+            if (kotlin.math.abs(next - delivered) >= 2) {
+                delivered = next
+                onHeight(next)
+            }
+            scheduled.set(false)
+            if (kotlin.math.abs(latest.get() - delivered) >= 2) enqueue()
+        }, 80L)
     }
 }
 

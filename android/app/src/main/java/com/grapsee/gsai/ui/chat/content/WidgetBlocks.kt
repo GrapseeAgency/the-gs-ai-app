@@ -1689,9 +1689,10 @@ private fun ChartWidgetView(w: ChartWidget) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val density = LocalDensity.current
             val fontScale = density.fontScale.coerceIn(1f, 2f)
+            val viewportWidth = if (constraints.hasBoundedWidth) maxWidth else 320.dp
             // Bound physical pixels as well as dp to keep packed width/height
             // constraints representable even on unusually dense screens.
-            val plotCap = with(density) { 4096.toDp() }.coerceAtLeast(maxWidth)
+            val plotCap = with(density) { 4096.toDp() }.coerceAtLeast(viewportWidth)
             val pageSize = (plotCap.value / (perCategory * fontScale)).toInt().coerceIn(1, 24)
             val pageCount = if (pageable) ((observations + pageSize - 1) / pageSize).coerceAtLeast(1) else 1
             var requestedPage by remember(effectiveWidget, pageSize) { mutableStateOf(0) }
@@ -1706,8 +1707,8 @@ private fun ChartWidgetView(w: ChartWidget) {
             }
             val categories = plotWidget.series.maxOfOrNull { it.data.size } ?: 0
             val minimumPlotWidth = if (denseCategories) maxOf(280, categories * perCategory) else 280
-            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut", "wordcloud", "hbar", "gantt", "bullet")) maxWidth else (minimumPlotWidth.dp * fontScale).coerceAtMost(plotCap)
-            val plotWidth = maxOf(readableWidth, maxWidth)
+            val readableWidth = if (effectiveWidget.type in setOf("pie", "donut", "wordcloud", "hbar", "gantt", "bullet")) viewportWidth else (minimumPlotWidth.dp * fontScale).coerceAtMost(plotCap)
+            val plotWidth = maxOf(readableWidth, viewportWidth)
             if (pageCount > 1) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(enabled = page > 0, onClick = { requestedPage = page - 1 }) { Text("Previous") }
@@ -1717,7 +1718,7 @@ private fun ChartWidgetView(w: ChartWidget) {
             }
             val plotScroll = rememberScrollState()
             LaunchedEffect(page, effectiveWidget.type) { plotScroll.scrollTo(0) }
-            Column(Modifier.fillMaxWidth().horizontalScroll(plotScroll, enabled = readableWidth > maxWidth)) {
+            Column(Modifier.width(viewportWidth).horizontalScroll(plotScroll, enabled = readableWidth > viewportWidth)) {
             Column(Modifier.width(plotWidth)) {
         when (plotWidget.type) {
             "bar", "histogram" -> BarChart(plotWidget)

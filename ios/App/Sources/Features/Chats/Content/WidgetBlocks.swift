@@ -805,7 +805,7 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
         }
       }
       function schedule() {
-        if (!pending) { pending = true; requestAnimationFrame(reportHeight); }
+        if (!pending) { pending = true; setTimeout(function(){ requestAnimationFrame(reportHeight); }, 80); }
       }
       window.addEventListener('load', schedule);
       window.addEventListener('resize', schedule);
@@ -826,24 +826,25 @@ private struct HtmlSandboxWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var parent: HtmlSandboxWebView
         var lastLoaded: String = ""
+        private var pendingHeight: CGFloat = 180
+        private var heightUpdateScheduled = false
 
         init(_ parent: HtmlSandboxWebView) {
             self.parent = parent
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-            if let h = message.body as? CGFloat {
-                DispatchQueue.main.async {
-                    guard h.isFinite, h > 0 else { return }
-                    let next = min(max(h, 90), 2400)
-                    if abs(self.parent.dynamicHeight - next) >= 2 { self.parent.dynamicHeight = next }
-                }
-            } else if let n = message.body as? NSNumber {
-                DispatchQueue.main.async {
-                    let h = CGFloat(truncating: n)
-                    guard h.isFinite, h > 0 else { return }
-                    let next = min(max(h, 90), 2400)
-                    if abs(self.parent.dynamicHeight - next) >= 2 { self.parent.dynamicHeight = next }
+            guard message.frameInfo.isMainFrame, let n = message.body as? NSNumber else { return }
+            let h = CGFloat(truncating: n)
+            guard h.isFinite, h > 0 else { return }
+            pendingHeight = min(max(h, 90), 2400)
+            guard !heightUpdateScheduled else { return }
+            heightUpdateScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                guard let self else { return }
+                self.heightUpdateScheduled = false
+                if abs(self.parent.dynamicHeight - self.pendingHeight) >= 2 {
+                    self.parent.dynamicHeight = self.pendingHeight
                 }
             }
         }
