@@ -52,3 +52,8 @@
 - Previous native head before launcher: 6177303dc99f8932a429704c975b8c497ebf2713. Native work is unfinished. Read existing objectives and prior checkpoints.
 - Do not treat scheduled chat runs as actual coding sessions. The new `.autonomous/host.py` must run on an authorized durable computer outside the checkout. Follow `.autonomous/HOST.md`, run `doctor`, then actual `live-smoke`, then `start --detach`. The six-hour native execution budget remains uninitialized. No live agent or repository checkout is available in the temporary delivery host.
 - Keep native Android/iOS scope; no web/CI modifications or paid API fallback. No automatic remote publication is enabled. Preserve all prior source changes and review actual verification evidence.
+
+## Android calculator continuation — 2026-12-02
+
+- Source commit: 68a14ee1421093076d80127b945f3b87f5f2d841. Bounded expression length and recursion, validate preset and choice values, suppress follow-up submission for invalid inputs or unresolved outputs, preserve numeric precision in prompts.
+- Next: inspect iOS calculator parity and Android slider float-range handling; then poll/quiz interactions. Native build and runtime verification not performed. Web and CI unchanged.
