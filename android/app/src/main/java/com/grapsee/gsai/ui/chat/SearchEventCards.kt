@@ -49,6 +49,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -155,6 +159,7 @@ fun SearchTraceCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clickable(enabled = expandable) { expanded = !expanded }
             ) {
                 Icon(
@@ -169,8 +174,7 @@ fun SearchTraceCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (expanded) FontWeight.Normal else FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+
                     modifier = Modifier.weight(1f)
                 )
                 if (expandable) {
@@ -263,8 +267,7 @@ private fun TraceLine(item: SearchTraceItem) {
             text = item.text,
             style = MaterialTheme.typography.bodySmall,
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+
             modifier = Modifier.weight(1f)
         )
     }
@@ -306,8 +309,7 @@ private fun EngineLine(round: Int, outcome: EngineOutcome, showRound: Boolean) {
             text = prefix + name + detail,
             style = MaterialTheme.typography.bodySmall,
             color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+
             modifier = Modifier.weight(1f)
         )
     }
@@ -347,8 +349,7 @@ private fun BranchLine(branch: ResearchBranchRow) {
             text = detail,
             style = MaterialTheme.typography.bodySmall,
             color = color,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+
             modifier = Modifier.weight(1f)
         )
     }
@@ -392,8 +393,7 @@ private fun ResearchDetailsSection(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+
                 modifier = Modifier.weight(1f)
             )
             Icon(
@@ -496,8 +496,7 @@ private fun DetailLine(text: String) {
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis
+
     )
 }
 
@@ -550,7 +549,7 @@ fun SourceCardsRow(sources: List<SourceCard>, onOpenUrl: (String) -> Unit) {
             modifier = Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(50))
                 .clickable(onClickLabel = if (expanded) "Hide sources" else "Show sources") { expanded = !expanded }
         ) {
-            Row(Modifier.padding(horizontal = 12.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.padding(horizontal = 12.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 com.grapsee.gsai.ui.chat.content.NexlyGlyph("world-search", 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${sources.size} source${if (sources.size == 1) "" else "s"}", style = MaterialTheme.typography.labelMedium,
@@ -560,9 +559,20 @@ fun SourceCardsRow(sources: List<SourceCard>, onOpenUrl: (String) -> Unit) {
             }
         }
         if (expanded) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                sources.sortedBy { it.ordinal }.forEach { card -> SourceCardView(card, onOpenUrl) }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val scale = LocalDensity.current.fontScale
+                val ordered = sources.sortedBy { it.ordinal }
+                if (maxWidth < 220.dp || scale > 1.3f) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ordered.forEach { card -> SourceCardView(card, onOpenUrl, Modifier.fillMaxWidth()) }
+                    }
+                } else {
+                    val cardWidth = minOf(maxWidth, 184.dp * scale.coerceAtLeast(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                        ordered.forEach { card -> SourceCardView(card, onOpenUrl, Modifier.width(cardWidth)) }
+                    }
+                }
             }
         }
     }
@@ -570,14 +580,14 @@ fun SourceCardsRow(sources: List<SourceCard>, onOpenUrl: (String) -> Unit) {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun SourceCardView(card: SourceCard, onOpenUrl: (String) -> Unit) {
+private fun SourceCardView(card: SourceCard, onOpenUrl: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier
-            .width(184.dp)
+        modifier = modifier
+            .heightIn(min = 48.dp)
             .combinedClickable(
                 enabled = card.url.startsWith("https://") || card.url.startsWith("http://"),
                 // TASK 1 contract: tap = in-app browser (onOpenUrl → GsLinks);
@@ -615,9 +625,11 @@ private fun SourceCardView(card: SourceCard, onOpenUrl: (String) -> Unit) {
                 // Citation ordinal badge — the same N the answer's [N] chips use.
                 Box(
                     modifier = Modifier
-                        .size(18.dp)
+                        .heightIn(min = 18.dp)
+                        .widthIn(min = 18.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .padding(horizontal = 3.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -632,8 +644,7 @@ private fun SourceCardView(card: SourceCard, onOpenUrl: (String) -> Unit) {
                 text = card.title.ifBlank { card.domain },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(2.dp))
@@ -641,8 +652,7 @@ private fun SourceCardView(card: SourceCard, onOpenUrl: (String) -> Unit) {
                 text = card.domain,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+
             )
             // Honest retrieval state — only what the reader needs: a failure,
             // a skip, or the honest "headline only" (never fetched). A read or
@@ -663,8 +673,7 @@ private fun SourceCardStatusLine(text: String, color: Color) {
         text = text,
         style = MaterialTheme.typography.labelSmall,
         color = color,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+
     )
 }
 

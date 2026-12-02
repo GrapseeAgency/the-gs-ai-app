@@ -99,7 +99,7 @@ private struct SourceCardRow: View {
                     Text(headline)
                         .font(Aero.bodyMedium())
                         .foregroundStyle(Aero.text)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                     metaRow
                 }
@@ -112,6 +112,7 @@ private struct SourceCardRow: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
+            .frame(minHeight: 44)
             .background(RoundedRectangle(cornerRadius: Aero.Radius.sm).fill(Aero.raisedSurface))
             .contentShape(Rectangle())
         }
@@ -123,7 +124,15 @@ private struct SourceCardRow: View {
 
     @ViewBuilder
     private var metaRow: some View {
-        HStack(spacing: 6) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { metaItems }
+                .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 4) { metaItems }
+        }
+    }
+
+    @ViewBuilder
+    private var metaItems: some View {
             Text("\(source.ordinal)")
                 .font(Aero.metadata())
                 .foregroundStyle(Aero.text)
@@ -135,7 +144,7 @@ private struct SourceCardRow: View {
                 Text(source.domain)
                     .font(Aero.metadata())
                     .foregroundStyle(Aero.textTertiary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let dateLabel {
                 Text(dateLabel)
@@ -148,7 +157,6 @@ private struct SourceCardRow: View {
                     .font(Aero.metadata())
                     .foregroundStyle(Aero.textMuted)
             }
-        }
     }
 
     /// Live fetch status — a spinner only while the page is genuinely being
