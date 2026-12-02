@@ -176,7 +176,7 @@ struct HomeDashboardView: View {
                     .font(Aero.responsive(10, .medium, relativeTo: .subheadline))
                     .foregroundStyle(Aero.textMuted)
             }
-            Spacer()
+            Spacer(minLength: 0)
             GlassCircleButton(icon: GsIcons.sparkles, label: "Assistant", action: onOpenVoice)
             GlassCircleButton(icon: GsIcons.menu, label: "Open menu", action: onOpenDrawer)
         }
@@ -590,15 +590,10 @@ private struct GlassCircleButton: View {
     var body: some View {
         Button(action: action) {
             GsIconView(icon,
-                       size: Aero.scaledLength(17, relativeTo: .body),
+                       size: 17,
                        color: Aero.text)
-                .frame(width: Aero.scaledLength(46, relativeTo: .body),
-                       height: Aero.scaledLength(46, relativeTo: .body))
-                // Half the button, whatever size it scaled to. The literal 23 it
-                // used to carry is 46/2 at the default font scale only: at 1.4x
-                // the frame grows to 64pt and the "circle" became a rounded
-                // square, which is a defect the corner can cause alone.
-                .gsGlass(.floatingControl, corner: Aero.scaledLength(46, relativeTo: .body) / 2)
+                .frame(width: 46, height: 46)
+                .gsGlass(.floatingControl, corner: 23)
         }
         .buttonStyle(KineticPressStyle())
         .accessibilityLabel(label)

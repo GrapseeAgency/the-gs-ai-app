@@ -440,7 +440,7 @@ private fun ExplorePageHeader(
             modifier = Modifier.size(34.dp),
         )
         Spacer(Modifier.width(10.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(
                 "Nexly",
                 fontSize = 15.sp,
@@ -455,7 +455,6 @@ private fun ExplorePageHeader(
                 color = inkMuted,
             )
         }
-        Spacer(Modifier.weight(1f))
         Box(
             Modifier
                 .size(44.dp)
@@ -468,7 +467,7 @@ private fun ExplorePageHeader(
         ) {
             Icon(
                 if (searchOpen) GsIcons.X else GsIcons.Search,
-                contentDescription = null,
+                contentDescription = if (searchOpen) "Close search" else "Open search",
                 tint = inkStrong,
                 modifier = Modifier.size(20.dp),
             )

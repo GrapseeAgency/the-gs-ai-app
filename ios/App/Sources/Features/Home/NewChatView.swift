@@ -127,6 +127,8 @@ struct NewChatView: View {
                 }
                 .frame(width: 36, height: 36)
                 .gsArgentComponentBorder(Circle(), fallback: Color.white.opacity(scheme == .dark ? 0.14 : 0.75))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Open menu")

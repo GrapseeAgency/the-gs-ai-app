@@ -358,7 +358,7 @@ private fun HomeHeader(onAssistant: () -> Unit, onMenu: () -> Unit) {
             )
         }
         Spacer(Modifier.width(12.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(
                 text = "Nexly",
                 // 15: measured over the whole string, the sheet's "Nexly" band is
@@ -381,7 +381,6 @@ private fun HomeHeader(onAssistant: () -> Unit, onMenu: () -> Unit) {
                 color = colors.textSecondary
             )
         }
-        Spacer(Modifier.weight(1f))
         GlassCircleButton(GsIcons.Sparkles, "Assistant", onAssistant)
         Spacer(Modifier.width(8.dp))
         GlassCircleButton(GsIcons.Menu, "Open menu", onMenu)

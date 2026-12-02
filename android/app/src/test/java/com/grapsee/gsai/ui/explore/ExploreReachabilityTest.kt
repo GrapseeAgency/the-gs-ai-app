@@ -2,6 +2,13 @@ package com.grapsee.gsai.ui.explore
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.grapsee.gsai.ui.theme.TheGsAiTheme
@@ -46,6 +53,26 @@ class ExploreReachabilityTest {
             }
         }
         compose.waitForIdle()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h300dp-xxhdpi")
+    fun compactDiscoverSearchAndComposerRemainReachable() {
+        var opened: String? = null
+        compose.setContent {
+            TheGsAiTheme(darkTheme = false) {
+                DiscoverScreen(onOpenChat = { _, _ -> }, onOpenTravelAgent = {},
+                    onOpenTool = { opened = it }, initialSearchOpen = true)
+            }
+        }
+        val search = compose.onNodeWithTag("explore-search-input")
+        search.performScrollTo().assertIsDisplayed()
+        search.performTextReplacement("study")
+        compose.onNodeWithText("Create a study plan").performScrollTo().performClick()
+        assertEquals("study-plan", opened)
+        compose.onNodeWithTag("explore-composer-input").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close search").performScrollTo()
+            .assertWidthIsAtLeast(44.dp).assertHeightIsAtLeast(44.dp)
     }
 
     @Test

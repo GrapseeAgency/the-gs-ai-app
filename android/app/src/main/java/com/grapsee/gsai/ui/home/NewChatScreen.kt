@@ -298,7 +298,7 @@ private fun CompanionHeader(onOpenMenu: () -> Unit) {
             )
         }
         Spacer(Modifier.width(10.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             androidx.compose.material3.Text(
                 "Nexly",
                 fontSize = 17.sp,
@@ -314,7 +314,6 @@ private fun CompanionHeader(onOpenMenu: () -> Unit) {
                 color = colors.textSecondary,
             )
         }
-        Spacer(Modifier.weight(1f))
         Box(
             Modifier
                 .size(44.dp)
