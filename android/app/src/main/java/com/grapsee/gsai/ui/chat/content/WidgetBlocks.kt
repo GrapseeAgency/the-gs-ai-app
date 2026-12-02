@@ -1746,12 +1746,15 @@ private fun ChartWidgetView(w: ChartWidget) {
                     slicedWidget.labels.firstOrNull()?.let { first -> slicedWidget.labels.getOrNull(summaryPointCount - 1)?.let { last -> "$first–$last" } } ?: "First–last point"
                 val pillBg = if (pct == null) Color(0xFFF0EDF5) else if (pos) Color(0xFFE6F9F0) else Color(0xFFFDECEC)
                 val pillFg = if (pct == null) Color(0xFF655E70) else if (pos) Color(0xFF129A5A) else Color(0xFFE04F5F)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    val minCell = 124.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val columns = ((maxWidth + 7.dp) / (minCell + 7.dp)).toInt().coerceIn(1, 3)
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        maxItemsInEachRow = columns,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -1799,7 +1802,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                             glyphSize = 14.dp
                         )
                         Text(peakPair.second, fontSize = 14.sp, color = GsTheme.colors.textPrimary, fontWeight = FontWeight.Bold)
-                        Text("Peak (${peakPair.first})", fontSize = 10.sp, color = GsTheme.colors.textTertiary, fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text("Peak (${peakPair.first})", fontSize = 10.sp, color = GsTheme.colors.textTertiary, fontWeight = FontWeight.Medium)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -1852,6 +1855,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                             )
                         }
                     }
+                }
                 }
                 // Key Insights Box (Screenshot 6)
                 Row(

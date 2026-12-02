@@ -25,6 +25,7 @@ struct SubscriptionUsageView: View {
     @ObservedObject private var settings = SettingsStore.shared
     @EnvironmentObject private var router: Router
     @Environment(\.dismiss) private var dismiss
+    @ScaledMetric(relativeTo: .body) private var planLabelWidth: CGFloat = 148
 
     @State private var usage = GSUsageMeter.unknown
     @State private var usageDetail: UsageRowKind?
@@ -139,7 +140,8 @@ struct SubscriptionUsageView: View {
 
             GsSheetGroupHeader("Upgrade Options", caption: "Your plan")
             GsHeroCard(quiet: true) {
-                HStack(spacing: 11) {
+                GsMeasuredTrailingRow(minimumLabelWidth: planLabelWidth) {
+                    HStack(spacing: 11) {
                     GsWellTile(glyph: "sparkles", tone: .lilac, size: 44)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Nexly Pro — everything included")
@@ -148,10 +150,10 @@ struct SubscriptionUsageView: View {
                         Text("One plan, $12.99/month: more usage, advanced models, exclusive features and priority support.")
                             .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
-                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 6)
+                    Spacer(minLength: 0)
+                    }
                     planButton(label: "View Plan", sourceFrame: $viewPlanFrame)
                 }
             }
@@ -201,10 +203,11 @@ struct SubscriptionUsageView: View {
 
     private var hero: some View {
         GsHeroCard {
-            HStack(spacing: 12) {
+            GsMeasuredTrailingRow(minimumLabelWidth: planLabelWidth) {
+                HStack(spacing: 12) {
                 GsWellTile(glyph: "crown", tone: .peach, size: 44)
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 7) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(plan.planName)
                             .font(Aero.specFont(12, .semibold, relativeTo: .caption))
                             .foregroundStyle(Aero.text)
@@ -217,10 +220,10 @@ struct SubscriptionUsageView: View {
                     Text("Unlock more limits, advanced models, and premium features.")
                         .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 6)
+                Spacer(minLength: 0)
+                }
                 planButton(label: "Manage Plan", sourceFrame: $managePlanFrame)
             }
         }

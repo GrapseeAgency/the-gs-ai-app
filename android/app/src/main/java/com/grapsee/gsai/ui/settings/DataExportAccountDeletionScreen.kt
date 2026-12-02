@@ -385,8 +385,7 @@ private fun RefActionPill(label: String, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.SemiBold,
             fontFamily = GsFonts.Product,
             color = colors.accentStrong,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = true,
         )
         Spacer(Modifier.width(3.dp))
         Icon(

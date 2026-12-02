@@ -337,7 +337,7 @@ struct DataExportAccountDeletionView: View {
             Text(label)
                 .font(Aero.specFont(9.5, .semibold, relativeTo: .caption2))
                 .foregroundStyle(Aero.refAccentStrong)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             NexlyGlyph(name: "chevron-right", size: 10, color: Aero.refAccentStrong.opacity(0.70))
         }
         .padding(.horizontal, 10)
