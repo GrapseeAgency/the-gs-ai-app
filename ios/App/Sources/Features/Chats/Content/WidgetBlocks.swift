@@ -1343,30 +1343,30 @@ private struct ChartBodyView: View {
                         HStack(spacing: 4) {
                             NexlyGlyph(
                                 name: tab.icon,
-                                size: 12,
-                                color: isSel ? .white : Color(red: 0.243, green: 0.212, blue: 0.400)
+                                size: 18,
+                                color: isSel ? Aero.onAccent : Aero.text
                             )
                             Text(tab.label)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(isSel ? Color.white : Color(red: 0.243, green: 0.212, blue: 0.400))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(isSel ? Aero.onAccent : Aero.text)
                         }
                         .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7)
-                                .fill(isSel ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.clear)
-                        )
+                        .frame(minHeight: 44)
+                        .background {
+                            if isSel { RoundedRectangle(cornerRadius: 8).fill(Aero.accent) }
+                            else { Color.clear.gsGlass(.compactControl, corner: 8) }
+                        }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KineticPressStyle())
+                    .accessibilityAddTraits(isSel ? .isSelected : [])
                 }
             }
             .padding(3)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.929, green: 0.902, blue: 1.0)))
+            .gsGlass(.sunken, corner: 10)
             }
             .frame(minWidth: 0, maxWidth: .infinity)
-            .frame(height: 34)
             .accessibilityIdentifier("chart.type.controls")
 
             Button {
@@ -1378,19 +1378,18 @@ private struct ChartBodyView: View {
                     NexlyGlyph(
                         name: "calendar",
                         size: 12,
-                        color: Color(red: 0.263, green: 0.231, blue: 0.420)
+                        color: Aero.text
                     )
                     Text("\(rangeLabel) ▾")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.263, green: 0.231, blue: 0.420))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Aero.text)
                 }
                 .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.82)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.875, green: 0.843, blue: 0.980), lineWidth: 1))
+                .frame(minHeight: 44)
+                .gsGlass(.compactControl, corner: 10)
             }
-            .buttonStyle(.plain)
-            .fixedSize(horizontal: true, vertical: false)
+            .buttonStyle(KineticPressStyle())
+            .accessibilityLabel("Change chart range: \(rangeLabel)")
         }
     }
 
@@ -1814,24 +1813,20 @@ private struct ChartBodyView: View {
 private struct StatBodyView: View {
     let obj: [String: Any]
     let accent: Color
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var cellWidth: CGFloat = 156
 
     var body: some View {
         let cards = ((obj["cards"] ?? obj["items"] ?? obj["metrics"] ?? obj["kpis"] ?? obj["stats"]) as? [[String: Any]]) ?? []
         // A metric is not a drill-down button unless there is a real drill-down.
         // Preserve all supplied cards and units, with no invented trend arrows.
-        let compactMetrics = cards.count == 4 && dynamicTypeSize <= .large && cards.allSatisfy {
-            str($0, "value", "val", "number", "amount").count + str($0, "unit").count <= 7 &&
-                str($0, "label", "title", "name", "metric").count <= 28
-        }
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: compactMetrics ? 5 : 8), count: compactMetrics ? 4 : 2), spacing: 8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: cellWidth), spacing: 8)], spacing: 8) {
             ForEach(Array(cards.enumerated()), id: \.offset) { _, card in
-                metricCard(card, compact: compactMetrics)
+                metricCard(card)
             }
         }
     }
 
-    private func metricCard(_ card: [String: Any], compact: Bool) -> some View {
+    private func metricCard(_ card: [String: Any]) -> some View {
         let label = NexlyIcons.cleanPlainText(str(card, "label", "title", "name", "metric"))
         let value = NexlyIcons.cleanPlainText(str(card, "value", "val", "number", "amount"))
         let unit = NexlyIcons.cleanPlainText(str(card, "unit"))
@@ -1842,19 +1837,17 @@ private struct StatBodyView: View {
         let tone = direction == "up" ? Color(red: 0.071, green: 0.604, blue: 0.353) : direction == "down" ? Color(red: 0.878, green: 0.310, blue: 0.373) : Aero.textSecondary
         return VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: compact ? 9.5 : 11, weight: .medium))
-                .foregroundStyle(NexlyInk.label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Aero.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: compact ? 24 : 0, alignment: .topLeading)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(value)
-                    .font(.system(size: compact ? 13 : 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(NexlyInk.row)
-                    .lineLimit(compact ? 1 : nil)
-                    .minimumScaleFactor(compact ? 0.75 : 1)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(Aero.text)
+                    .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
                 if !unit.isEmpty {
-                    Text(unit).font(.system(size: 10, weight: .medium)).foregroundStyle(Aero.textSecondary)
+                    Text(unit).font(.caption).foregroundStyle(Aero.textSecondary)
                 }
             }
             if !delta.isEmpty {
@@ -1862,16 +1855,15 @@ private struct StatBodyView: View {
                     if direction == "up" || direction == "down" {
                         NexlyGlyph(name: direction == "up" ? "trending-up" : "trending-down", size: 12, color: tone)
                     }
-                    Text(delta).font(.system(size: 10, weight: .bold)).foregroundStyle(tone)
+                    Text(delta).font(.caption.weight(.semibold)).foregroundStyle(tone)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, compact ? 4 : 10)
+        .padding(.horizontal, 10)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.46), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.886, green: 0.859, blue: 0.980), lineWidth: 1))
+        .gsGlass(.cardLight, corner: 12)
     }
 }
 
@@ -4194,12 +4186,19 @@ private struct CountdownBodyView: View {
                 ZStack {
                     Circle().stroke(accent.opacity(0.12), lineWidth: 11)
                     Circle().trim(from: 0, to: fraction).stroke(accent, style: StrokeStyle(lineWidth: 11, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
-                        .font(.system(size: 26, weight: .bold, design: .monospaced))
-                        .accessibilityIdentifier("timer.remaining")
-                }.frame(width: 150, height: 150)
+                }
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: 150)
+                .padding(6)
+                .accessibilityHidden(true)
+                Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+                    .font(.title2.monospacedDigit().weight(.bold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("timer.remaining")
                 TextField("Duration (seconds)", text: $durationText)
-                    .keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                    .keyboardType(.numberPad).textFieldStyle(.plain)
+                    .padding(12).frame(minHeight: 48).gsGlass(.sunken, corner: 12)
                     .accessibilityIdentifier("timer.duration")
                     .disabled(running || started)
                 if duration == nil {

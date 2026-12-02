@@ -3,6 +3,9 @@ package com.grapsee.gsai.ui.chat.content
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import com.grapsee.gsai.ui.components.GsGlassRole
+import com.grapsee.gsai.ui.components.gsGlass
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1592,8 +1595,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFEDE6FF))
+                        .gsGlass(GsGlassRole.Sunken, RoundedCornerShape(10.dp))
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -1604,21 +1606,22 @@ private fun ChartWidgetView(w: ChartWidget) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(if (selected) Color(0xFF6C4CF6) else Color.Transparent)
-                                .clickable { activeType = id }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .heightIn(min = 48.dp)
+                                .then(if (selected) Modifier.background(GsTheme.colors.accent, RoundedCornerShape(8.dp))
+                                    else Modifier.gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(8.dp)))
+                                .selectable(selected = selected, role = Role.Tab, onClick = { activeType = id })
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
                             NexlyGlyph(
                                 name = iconName,
-                                size = 12.dp,
-                                color = if (selected) Color.White else Color(0xFF3E3666)
+                                size = 18.dp,
+                                color = if (selected) GsTheme.colors.onAccent else GsTheme.colors.textPrimary
                             )
                             Text(
                                 text = label,
-                                fontSize = 11.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (selected) Color.White else Color(0xFF3E3666)
+                                color = if (selected) GsTheme.colors.onAccent else GsTheme.colors.textPrimary
                             )
                         }
                     }
@@ -1628,24 +1631,21 @@ private fun ChartWidgetView(w: ChartWidget) {
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .padding(start = 6.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.8f))
-                        .border(1.dp, Color(0xFFDFD7FA), RoundedCornerShape(8.dp))
-                        .clickable { rangeIndex = (rangeIndex + 1) % 4 }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .heightIn(min = 48.dp)
+                        .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Change chart range") { rangeIndex = (rangeIndex + 1) % 4 }
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     NexlyGlyph(
                         name = "calendar",
                         size = 12.dp,
-                        color = Color(0xFF433B6B)
+                        color = GsTheme.colors.textPrimary
                     )
                     Text(
                         text = "$rangeLabel ▾",
-                        maxLines = 1,
-                        softWrap = false,
-                        fontSize = 10.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF433B6B)
+                        color = GsTheme.colors.textPrimary
                     )
                 }
             }
@@ -2495,9 +2495,11 @@ private fun StatWidgetView(w: StatWidget) {
     WidgetCardShell(NexlyIcons.cleanPlainText(w.title), "stat") {
         // The reference presents four short KPIs in one row. Preserve readable
         // two-column cards for larger type or lengthy source values and units.
-        val compactMetrics = w.cards.size == 4 && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.1f &&
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val compactMetrics = maxWidth >= 540.dp && w.cards.size == 4 && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.1f &&
             w.cards.all { it.value.length + it.unit.length <= 7 && it.label.length <= 28 }
-        val columns = if (compactMetrics) 4 else 2
+        val columns = if (compactMetrics) 4 else ((maxWidth + 8.dp) / (156.dp * fontScale + 8.dp)).toInt().coerceIn(1, 3)
         Column(Modifier.fillMaxWidth().padding(top = if (w.title.isBlank()) 0.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             w.cards.chunked(columns).forEachIndexed { rowIndex, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compactMetrics) 5.dp else 8.dp)) {
@@ -2505,17 +2507,16 @@ private fun StatWidgetView(w: StatWidget) {
                         val accent = WidgetPalette.legible(WidgetPalette.at(rowIndex * columns + columnIndex), dark)
                         Column(
                             Modifier.weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Brush.verticalGradient(listOf(accent.copy(alpha = if (dark) 0.20f else 0.04f), c.surface)))
+                                .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(12.dp))
                                 .border(1.dp, accent.copy(alpha = if (dark) 0.34f else 0.22f), RoundedCornerShape(12.dp))
                                 .padding(horizontal = if (compactMetrics) 6.dp else 10.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(NexlyIcons.cleanPlainText(card.label), style = MaterialTheme.typography.labelSmall.copy(fontSize = if (compactMetrics) 9.5.sp else 11.sp, lineHeight = if (compactMetrics) 12.sp else 14.sp), minLines = if (compactMetrics) 2 else 1, color = NexlyInk.label)
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(NexlyIcons.cleanPlainText(card.value), style = MaterialTheme.typography.titleMedium.copy(fontSize = if (compactMetrics) 13.sp else 16.sp), color = NexlyInk.row, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
+                            Text(NexlyIcons.cleanPlainText(card.label), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp), minLines = if (compactMetrics) 2 else 1, color = c.textSecondary)
+                            Column {
+                                Text(NexlyIcons.cleanPlainText(card.value), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), color = c.textPrimary, fontWeight = FontWeight.Bold)
                                 if (card.unit.isNotEmpty()) {
-                                    Text(NexlyIcons.cleanPlainText(card.unit), style = MaterialTheme.typography.labelSmall, color = c.textSecondary, modifier = Modifier.padding(start = 3.dp, bottom = 2.dp))
+                                    Text(NexlyIcons.cleanPlainText(card.unit), style = MaterialTheme.typography.labelSmall, color = c.textSecondary, modifier = Modifier.padding(top = 2.dp))
                                 }
                             }
                             if (card.delta.isNotEmpty()) {
@@ -2537,6 +2538,7 @@ private fun StatWidgetView(w: StatWidget) {
             }
         }
     }
+}
 }
 
 // --- table ------------------------------------------------------------------

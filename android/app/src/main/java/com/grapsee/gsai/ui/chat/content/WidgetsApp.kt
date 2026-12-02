@@ -1,6 +1,11 @@
 package com.grapsee.gsai.ui.chat.content
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -32,11 +37,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
@@ -754,10 +755,10 @@ private fun TimerLayout(w: AppWidget) {
     // once, outside it, instead of calling seriesColor() per frame.
     val accent = seriesColor(0)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(max = 150.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val strokeW = 11f
-            val r = (min(size.width, size.height) - strokeW) / 2f
+            val strokeW = 6.dp.toPx().coerceAtMost(min(size.width, size.height) / 4f)
+            val r = ((min(size.width, size.height) - strokeW) / 2f).coerceAtLeast(0f)
             val rect = androidx.compose.ui.geometry.Rect(
                 size.width / 2f - r, size.height / 2f - r,
                 size.width / 2f + r, size.height / 2f + r
@@ -773,14 +774,15 @@ private fun TimerLayout(w: AppWidget) {
                 topLeft = rect.topLeft, size = rect.size, style = Stroke(strokeW)
             )
         }
+        }
         Text(
             "$mm:$ss",
             modifier = Modifier.testTag("timer.remaining"),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = c.textPrimary
+            color = c.textPrimary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
-        }
         OutlinedTextField(
             value = durationText,
             onValueChange = { durationText = it; leftMillis = (it.toLongOrNull()?.takeIf { value -> value in 1L..604800L } ?: 0L) * 1000L },
@@ -790,8 +792,9 @@ private fun TimerLayout(w: AppWidget) {
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
         )
         if (duration == null) Text("Enter whole seconds from 1 through 604800 to configure this local countdown.", color = c.textSecondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(enabled = duration != null && leftMillis > 0L, onClick = {
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), enabled = duration != null && leftMillis > 0L, onClick = {
                 val now = android.os.SystemClock.elapsedRealtime()
                 if (running) {
                     leftMillis = ((deadline ?: now) - now).coerceAtLeast(0L)
@@ -800,7 +803,7 @@ private fun TimerLayout(w: AppWidget) {
                     deadline = now + leftMillis; started = true; running = true
                 }
             }) { Text(if (running) "Pause" else "Start") }
-            TextButton(onClick = { running = false; started = false; deadline = null; leftMillis = (duration ?: 0L) * 1000L }) { Text("Reset") }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { running = false; started = false; deadline = null; leftMillis = (duration ?: 0L) * 1000L }) { Text("Reset") }
         }
         Text("Local countdown only. No background alarm or notification is scheduled.", style = MaterialTheme.typography.labelSmall, color = c.textTertiary)
         if (started && leftMillis == 0L) Text("Done — countdown completed.", color = accent)
