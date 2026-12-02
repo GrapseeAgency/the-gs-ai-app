@@ -130,13 +130,14 @@ struct NexlyComposerBar: View {
 
     var selectedMode: String = "auto"
     var onModeSelected: (String) -> Void = { _ in }
+    var compactHeight: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("Ask anything...", text: $text, axis: .vertical)
-                .font(.system(size: 14))
+                .font(Aero.responsive(14, .regular, relativeTo: .body))
                 .foregroundStyle(Aero.text)
-                .lineLimit(1...6)
+                .lineLimit(1...(compactHeight ? 2 : 6))
                 .focused(focused)
                 .submitLabel(.send)
                 .onSubmit(onSubmit)
@@ -149,6 +150,24 @@ struct NexlyComposerBar: View {
                 .frame(minHeight: 24, alignment: .topLeading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
+            if compactHeight {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        attachControl
+                        Spacer(minLength: 0)
+                        modeControls.fixedSize(horizontal: true, vertical: false)
+                        trailingControl
+                    }
+                    HStack(spacing: 4) {
+                        attachControl
+                        ScrollView(.horizontal, showsIndicators: false) { modeControls }
+                        trailingControl
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) { attachControl; trailingControl; modeControls }
+                    }
+                }
+            } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) {
                     attachControl
@@ -159,14 +178,14 @@ struct NexlyComposerBar: View {
                 VStack(spacing: 4) {
                     HStack(spacing: 6) {
                         attachControl
-                        Spacer(minLength: 0)
-                        modeControls
+                        ScrollView(.horizontal, showsIndicators: false) { modeControls }
                     }
                     HStack {
                         Spacer(minLength: 0)
                         trailingControl
                     }
                 }
+            }
             }
         }
         .padding(.horizontal, 12)

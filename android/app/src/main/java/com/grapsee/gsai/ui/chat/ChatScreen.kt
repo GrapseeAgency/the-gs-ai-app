@@ -1352,13 +1352,15 @@ fun ChatScreen(
         Box(Modifier.matchParentSize()
             .graphicsLayer { clip = true }
             .nexlyPearlBackdrop())
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .safeDrawingPadding()
                 .widthIn(max = 800.dp)
                 .fillMaxSize()
         ) {
+        val compactHeight = maxHeight < 400.dp || (maxHeight < 520.dp && LocalDensity.current.fontScale > 1.4f)
+        Column(Modifier.fillMaxSize()) {
         NexlyChatHeader(
             sparkleLabel = if (newChatAction != null) "New chat" else "Search in chat",
             onSparkle = {
@@ -1794,9 +1796,11 @@ fun ChatScreen(
                     }
                 },
                 onVoice = onNavigateVoice,
+                compactHeight = compactHeight,
             )
 
             GsSnackbarHost(hostState = snackbarHostState)
+        }
         }
         }
     }
@@ -1883,7 +1887,7 @@ internal fun NexlyChatHeader(
     /** The reference shows a back arrow at the far left inside a conversation. */
     onBack: (() -> Unit)? = null
 ) {
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
         // NO BACKGROUND AT ALL. Three passes tried to make this band
@@ -1895,10 +1899,11 @@ internal fun NexlyChatHeader(
         // needs to separate itself from. The page shows through; the icons and
         // the title sit on it directly.
     ) {
+        val narrow = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.4f
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = GsMotion.spaceM, vertical = 5.dp),
+                .padding(horizontal = if (narrow) 6.dp else GsMotion.spaceM, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // The reference leads with a back arrow in a glass circle, then the
@@ -1910,7 +1915,7 @@ internal fun NexlyChatHeader(
                     label = "Back",
                     onClick = onBack
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(if (narrow) 2.dp else 8.dp))
             }
             // THE REFERENCE BRAND MARK, exactly: a lilac sparkle inside a
             // glass disc. It is not a bare glyph and it is not a white plate —
@@ -1923,7 +1928,7 @@ internal fun NexlyChatHeader(
             // a peach sparkle in a peach disc is the product losing its one
             // fixed mark. Same two values the mark has always had.
             val brandInk = if (headerDark) Color(0xFFB9A9FF) else Color(0xFF8E7BFF)
-            Box(
+            if (!narrow) Box(
                 modifier = Modifier
                     .size(44.dp)
                     .gsGlass(GsGlassRole.Elevated, CircleShape)
@@ -1938,11 +1943,11 @@ internal fun NexlyChatHeader(
                     modifier = Modifier.size(21.dp),
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            if (!narrow) Spacer(Modifier.width(10.dp))
             // Both brand lines are present in the supplied response references.
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Nexly", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), color = NexlyInk.header, maxLines = 1)
-                Text("Your AI companion", fontSize = 10.5.sp, lineHeight = 13.sp, color = NexlyInk.headerMeta, maxLines = 1)
+                Text("Nexly", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), color = NexlyInk.header, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!narrow) Text("Your AI companion", fontSize = 10.5.sp, lineHeight = 13.sp, color = NexlyInk.headerMeta, maxLines = 1)
             }
             ChatTopIconButton(
                 icon = GsIcons.Sparkles,
@@ -2283,7 +2288,8 @@ internal fun ComposerRow(
     selectedMode: String = "auto",
     onModeSelected: (String) -> Unit = {},
     // The reference composer's trailing mic: opens the real voice screen.
-    onVoice: (() -> Unit)? = null
+    onVoice: (() -> Unit)? = null,
+    compactHeight: Boolean = false,
 ) {
     Column {
         AttachmentChipRow(
@@ -2327,7 +2333,7 @@ internal fun ComposerRow(
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences
                 ),
-                maxLines = 6,
+                maxLines = if (compactHeight) 2 else 6,
                 decorationBox = { inner ->
                     Box(Modifier.fillMaxWidth()) {
                         if (draftText().isEmpty()) {
@@ -2417,13 +2423,31 @@ internal fun ComposerRow(
                         }
                     }
                 }
-                if (split) {
+                if (compactHeight || maxWidth < 180.dp) {
+                    // Keep send/stop visible even with a short keyboard viewport.
+                    // Very narrow windows scroll the entire toolbar rather than clipping a hit target.
+                    if (maxWidth < (if (canQueue) 160.dp else 112.dp)) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            attachControl()
+                            trailingControls()
+                            modeControls()
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            attachControl()
+                            Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) { modeControls() }
+                            trailingControls()
+                        }
+                    }
+                } else if (split) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             attachControl()
-                            Spacer(Modifier.weight(1f))
-                            modeControls()
+                            Box(Modifier.weight(1f).horizontalScroll(rememberScrollState()), contentAlignment = Alignment.CenterEnd) { modeControls() }
                         }
                         Box(Modifier.align(Alignment.End)) { trailingControls() }
                     }
@@ -3586,7 +3610,7 @@ internal fun TurnFooter(
             }
         } else {
             Column(Modifier.fillMaxWidth()) {
-                actions()
+                Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { actions() }
                 Box(Modifier.align(Alignment.End)) { metadata() }
             }
         }

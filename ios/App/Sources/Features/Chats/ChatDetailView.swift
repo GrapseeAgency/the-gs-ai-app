@@ -110,6 +110,8 @@ struct ChatDetailView: View {
     var body: some View {
         ZStack {
             NexlyChatBackdrop()
+            GeometryReader { viewport in
+            let compactHeight = viewport.size.height < 400
             VStack(spacing: 0) {
                 brandHeader
 
@@ -128,13 +130,14 @@ struct ChatDetailView: View {
 
                 transcript
 
-                composerZone
+                composerZone(compactHeight: compactHeight)
             }
             // Pin the column to the proposed height so the transcript absorbs
             // the slack. Without this the VStack can keep its content height
             // and push the composer past the bottom edge in landscape.
             .frame(maxWidth: 800, maxHeight: .infinity, alignment: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
         }
         .toolbar(.hidden, for: .navigationBar)
         .gsDialog(isPresented: showRename) {
@@ -672,7 +675,7 @@ struct ChatDetailView: View {
     /// edge. Attach, mode, and voice all remain reachable from the sparkle
     /// (tap = attachments/modes sheet, long-press = voice/search/new chat), so
     /// no capability was traded for the single-pill composition.
-    private var composerZone: some View {
+    private func composerZone(compactHeight: Bool) -> some View {
         VStack(spacing: 6) {
             if let message = toast {
                 HStack(spacing: Aero.Spacing.xs) {
@@ -721,7 +724,8 @@ struct ChatDetailView: View {
                 onStop: { vm.stop() },
                 onSubmit: submitComposer,
                 selectedMode: vm.chatMode,
-                onModeSelected: { vm.setChatMode($0) }
+                onModeSelected: { vm.setChatMode($0) },
+                compactHeight: compactHeight
             )
         }
         .padding(.horizontal, Aero.Spacing.m)
