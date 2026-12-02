@@ -19,6 +19,8 @@ struct ChatDetailView: View {
 
     // Attach + local toasts (added 8-d; streaming/VM logic untouched)
     @State private var showingAttachments = false
+    @State private var managingAttachments = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var toast: String?
 
     // Translate — the tapped turn streams its translation in a bottom sheet.
@@ -111,7 +113,7 @@ struct ChatDetailView: View {
         ZStack {
             NexlyChatBackdrop()
             GeometryReader { viewport in
-            let compactHeight = viewport.size.height < 400
+            let compactHeight = viewport.size.height < 400 || (viewport.size.height < 560 && dynamicTypeSize.isAccessibilitySize)
             VStack(spacing: 0) {
                 brandHeader
 
@@ -140,6 +142,26 @@ struct ChatDetailView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .gsDialog(isPresented: managingAttachments) {
+            GsDialogFrame(onDismiss: { managingAttachments = false }) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Attachments").font(Aero.body().weight(.semibold))
+                    if let reason = attachments.sendBlockReason {
+                        Text(reason).font(Aero.label()).foregroundStyle(Aero.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    AttachmentChipRow(drafts: attachments.drafts,
+                        onRetry: { attachments.retry(id: $0) },
+                        onRemove: { attachments.remove(id: $0) })
+                    Button("Done") { managingAttachments = false }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .padding(16)
+            }
+        }
+        .onChange(of: attachments.drafts.isEmpty) { _, empty in
+            if empty { managingAttachments = false }
+        }
         .gsDialog(isPresented: showRename) {
             GsPromptDialog(
                 title: "Rename chat",
@@ -692,12 +714,33 @@ struct ChatDetailView: View {
                 .accessibilityElement(children: .combine)
             }
             if !attachments.drafts.isEmpty {
-                AttachmentChipRow(
-                    drafts: attachments.drafts,
-                    onRetry: { attachments.retry(id: $0) },
-                    onRemove: { attachments.remove(id: $0) })
+                if compactHeight {
+                    Button { managingAttachments = true } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "paperclip")
+                            Text("\(attachments.drafts.count) attachment\(attachments.drafts.count == 1 ? "" : "s")" +
+                                 (attachments.sendBlockReason == nil ? "" : " · Check status"))
+                                .font(Aero.label())
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                        }
+                        .foregroundStyle(Aero.text)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .frame(minHeight: 44)
+                        .gsGlass(.compactControl, corner: 14)
+                    }
+                    .buttonStyle(KineticPressStyle())
+                    .accessibilityLabel("Manage attachments")
+                } else {
+                    AttachmentChipRow(
+                        drafts: attachments.drafts,
+                        onRetry: { attachments.retry(id: $0) },
+                        onRemove: { attachments.remove(id: $0) })
+                }
             }
-            if let reason = attachments.sendBlockReason {
+            if let reason = attachments.sendBlockReason, !compactHeight {
                 HStack(spacing: Aero.Spacing.xs) {
                     GsIconView(GsIcons.info, size: 12, color: Aero.textMuted)
                     Text(reason)

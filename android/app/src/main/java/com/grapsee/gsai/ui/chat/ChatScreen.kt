@@ -2291,12 +2291,43 @@ internal fun ComposerRow(
     onVoice: (() -> Unit)? = null,
     compactHeight: Boolean = false,
 ) {
+    var manageAttachments by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(drafts.isEmpty()) {
+        if (drafts.isEmpty()) manageAttachments = false
+    }
     Column {
-        AttachmentChipRow(
-            drafts = drafts,
-            onRemove = onRemoveAttachment,
-            onRetry = onRetryAttachment
-        )
+        if (compactHeight && drafts.isNotEmpty()) {
+            val blocked = drafts.any { it.phase != AttachmentPhase.Ready }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                    .gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(14.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Manage attachments") { manageAttachments = true }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(GsIcons.Paperclip, contentDescription = null, modifier = Modifier.size(18.dp),
+                    tint = GsTheme.colors.textSecondary)
+                Text("${drafts.size} attachment${if (drafts.size == 1) "" else "s"}" +
+                    if (blocked) " · Check status" else "",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textPrimary)
+                Icon(GsIcons.ChevronRight, contentDescription = null,
+                    tint = GsTheme.colors.textSecondary, modifier = Modifier.size(18.dp))
+            }
+        } else {
+            AttachmentChipRow(drafts = drafts, onRemove = onRemoveAttachment, onRetry = onRetryAttachment)
+        }
+        if (manageAttachments && drafts.isNotEmpty()) {
+            GsFloatingOverlay(onDismiss = { manageAttachments = false }, maxHeightFraction = 0.92f) {
+                Text("Attachments", style = MaterialTheme.typography.titleMedium,
+                    color = GsTheme.colors.textPrimary, modifier = Modifier.padding(8.dp))
+                AttachmentChipRow(drafts = drafts, onRemove = onRemoveAttachment, onRetry = onRetryAttachment)
+                Text("Done", modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { manageAttachments = false }
+                    .padding(12.dp), color = GsTheme.colors.accentStrong)
+            }
+        }
         // A queued message is a REAL pending message: parking it must never
         // look like the text vanished. One quiet line while the turn runs,
         // with an X that hands the draft straight back to the composer.
