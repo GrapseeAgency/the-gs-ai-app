@@ -8,16 +8,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.grapsee.gsai.ui.components.gsGlass
+import com.grapsee.gsai.ui.components.GsGlassRole
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -99,19 +105,17 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == WELCOME_PAGES.lastIndex
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+    val shortWindow = maxHeight < 480.dp
+    Column(Modifier.fillMaxSize()) {
         // Brand lockup on the left (the reference's welcome header), Skip on
         // the right in tertiary ink: present for the returning reader,
         // invisible to the first-timer.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(horizontal = if (shortWindow) 8.dp else 20.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -128,7 +132,7 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
                 RefArtwork(art = RefArt.Bloom, size = 32.dp, contentDescription = "")
             }
             Spacer(Modifier.width(9.dp))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = "Nexly",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -140,13 +144,14 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
                     color = colors.textSecondary
                 )
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = "Skip",
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.textTertiary,
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .heightIn(min = 48.dp)
+                    .gsGlass(GsGlassRole.CompactControl, CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -160,19 +165,31 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
 
         HorizontalPager(
             state = pager,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) { index ->
-            WelcomePageBody(WELCOME_PAGES[index])
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val artSize = minOf(250.dp, maxWidth * 0.70f,
+                    if (shortWindow) 128.dp else maxHeight * 0.55f)
+                    .coerceAtLeast(0.dp)
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    WelcomePageBody(WELCOME_PAGES[index], artSize)
+                }
+            }
         }
 
-        PageMarks(count = WELCOME_PAGES.size, selected = pager.currentPage)
+        if (!shortWindow) PageMarks(count = WELCOME_PAGES.size, selected = pager.currentPage)
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(top = 18.dp, bottom = 20.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = if (shortWindow) 4.dp else 18.dp, bottom = if (shortWindow) 4.dp else 20.dp)
         ) {
             RefPrimaryButton(
                 label = if (last) "Get Started" else "Next",
@@ -184,7 +201,7 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
                     }
                 }
             )
-            if (last) {
+            if (last && !shortWindow) {
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = "You can change every choice later in Settings.",
@@ -196,15 +213,17 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
             }
         }
     }
+    }
+    }
 }
 
 @Composable
-private fun WelcomePageBody(page: WelcomePage) {
+private fun WelcomePageBody(page: WelcomePage, artSize: androidx.compose.ui.unit.Dp) {
     val colors = GsTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 28.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // The illustration sits on its own halo rather than in a card — a
@@ -212,7 +231,7 @@ private fun WelcomePageBody(page: WelcomePage) {
         Box(contentAlignment = Alignment.Center) {
             Box(
                 Modifier
-                    .size(250.dp)
+                    .size(artSize)
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
@@ -226,14 +245,14 @@ private fun WelcomePageBody(page: WelcomePage) {
             )
             Box(
                 Modifier
-                    .size(206.dp)
+                    .size(artSize * 0.824f)
                     .clip(CircleShape)
                     .border(1.dp, colors.glassBorder.copy(alpha = 0.7f), CircleShape)
                     .background(colors.glassSurface.copy(alpha = 0.35f))
             )
             RefArtwork(
                 art = page.art,
-                size = 170.dp,
+                size = artSize * 0.68f,
                 contentDescription = page.title
             )
         }

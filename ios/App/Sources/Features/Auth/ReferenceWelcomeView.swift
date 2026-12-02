@@ -5,53 +5,68 @@ struct ReferenceWelcomeView: View {
     let onSkip: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                Button("Skip", action: onSkip)
-                    .font(Aero.label())
-                    .foregroundStyle(Aero.text)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 10)
-                    .background(Capsule().fill(Color.white.opacity(0.42)))
-            }
-            .padding(.top, Aero.Spacing.s)
-            Spacer()
-            VStack(spacing: Aero.Spacing.l) {
-                Label("Smarter digital assistant", systemImage: "wand.and.stars")
-                    .font(Aero.label())
-                    .foregroundStyle(Aero.text)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .background(Capsule().fill(Color.white.opacity(0.46)))
-                AnimatedGsIllustration(imageName: "GSCompanionOrb", size: 168, breathDuration: 2.9, rotationDegrees: 1.1, lift: -2, startDelay: 0.12)
-                    .accessibilityLabel("Nexly companion")
-                VStack(spacing: Aero.Spacing.s) {
-                    Text("Your ideas.\nOur support.")
-                        .font(Aero.display())
+        GeometryReader { viewport in
+            let compact = viewport.size.height < 480
+            let artSize = min(168, max(0, viewport.size.width - 48), compact ? 100 : 168)
+            ScrollView {
+                VStack(spacing: compact ? 12 : Aero.Spacing.l) {
+                    HStack {
+                        Spacer()
+                        Button(action: onSkip) {
+                            Text("Skip")
+                                .font(Aero.label())
+                                .foregroundStyle(Aero.text)
+                                .padding(.horizontal, 18)
+                                .frame(minHeight: 44)
+                                .gsCapsuleGlass(.compactControl)
+                        }
+                        .buttonStyle(KineticPressStyle())
+                    }
+                    Label("Smarter digital assistant", systemImage: "wand.and.stars")
+                        .font(Aero.label())
                         .foregroundStyle(Aero.text)
                         .multilineTextAlignment(.center)
-                    Text("Plan, create, learn, and explore — with an AI that truly understands you.")
-                        .font(Aero.body())
-                        .foregroundStyle(Aero.textMuted)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .gsCapsuleGlass(.inlineLabel)
+                    AnimatedGsIllustration(imageName: "GSCompanionOrb", size: artSize,
+                        breathDuration: 2.9, rotationDegrees: 1.1, lift: -2, startDelay: 0.12)
+                        .accessibilityLabel("Nexly companion")
+                    VStack(spacing: Aero.Spacing.s) {
+                        Text("Your ideas.\nOur support.")
+                            .font(Aero.display())
+                            .foregroundStyle(Aero.text)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Plan, create, learn, and explore — with an AI that truly understands you.")
+                            .font(Aero.body())
+                            .foregroundStyle(Aero.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text("A smarter tomorrow starts with a conversation.")
+                        .font(Aero.label())
+                        .foregroundStyle(Aero.text)
                         .multilineTextAlignment(.center)
-                }
-            }
-            Spacer()
-            VStack(spacing: Aero.Spacing.m) {
-                Text("A smarter tomorrow starts with a conversation.").font(Aero.label()).foregroundStyle(Aero.text)
-                Button("Explore now", action: onExplore)
-                    .font(Aero.button())
-                    .foregroundStyle(Aero.onAccent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 17)
-                    .background(Capsule().fill(Aero.accent))
-                    .shadow(color: Aero.accent.opacity(0.24), radius: 14, y: 7)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: onExplore) {
+                        Text("Explore now")
+                            .font(Aero.button())
+                            .foregroundStyle(Aero.onAccent)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(Capsule().fill(Aero.accent))
+                    }
                     .buttonStyle(KineticPressStyle())
+                }
+                .padding(Aero.Spacing.m)
+                .frame(maxWidth: 600)
+                .frame(minHeight: max(0, viewport.size.height), alignment: .center)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.bottom, Aero.Spacing.l)
         }
-        .padding(.horizontal, Aero.Spacing.m)
         .background(LinearGradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background], startPoint: .topLeading, endPoint: .center).ignoresSafeArea())
     }
 }
