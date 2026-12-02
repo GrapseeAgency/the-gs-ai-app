@@ -238,7 +238,6 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     var showDivider: Bool = true
     var action: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.layoutDirection) private var layoutDirection
     @ScaledMetric(relativeTo: .body) private var minimumLabelWidth: CGFloat = 148
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var trailing: () -> Trailing
@@ -256,8 +255,7 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
     }
 
     private var row: some View {
-        GsMeasuredTrailingRow(minimumLabelWidth: minimumLabelWidth * max(1, GSAccessibilityFlags.shared.fontScale),
-            direction: layoutDirection) {
+        GsMeasuredTrailingRow(minimumLabelWidth: minimumLabelWidth * max(1, GSAccessibilityFlags.shared.fontScale)) {
             HStack(spacing: 11) {
             leading()
             VStack(alignment: .leading, spacing: 1) {
@@ -553,7 +551,6 @@ struct SettingsDetailPage<Content: View>: View {
 struct GsMeasuredTrailingRow: Layout {
     var minimumLabelWidth: CGFloat = 148
     var gap: CGFloat = 8
-    var direction: LayoutDirection = .leftToRight
 
     private struct Plan {
         let head: CGSize
@@ -587,8 +584,9 @@ struct GsMeasuredTrailingRow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 2 else { return }
         let p = plan(ProposedViewSize(width: bounds.width, height: nil), subviews)
-        let headX = direction == .leftToRight ? bounds.minX : bounds.maxX - p.head.width
-        let tailX = direction == .leftToRight ? bounds.maxX - p.tail.width : bounds.minX
+        // SwiftUI mirrors the placement coordinates in right-to-left environments.
+        let headX = bounds.minX
+        let tailX = bounds.maxX - p.tail.width
         let headY = p.stacked ? bounds.minY : bounds.midY - p.head.height / 2
         let tailY = p.stacked ? bounds.minY + p.head.height + p.spacing : bounds.midY - p.tail.height / 2
         subviews[0].place(at: CGPoint(x: headX, y: headY), anchor: .topLeading,
