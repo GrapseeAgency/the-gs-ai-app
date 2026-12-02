@@ -158,7 +158,7 @@ struct GsDialog: View {
                 }
                 if let footnote {
                     Text(footnote)
-                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 2)
@@ -198,7 +198,7 @@ struct GsChoiceDialog: View {
                             .foregroundStyle(Aero.text)
                         if let subtitle {
                             Text(subtitle)
-                                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                                 .foregroundStyle(Aero.textTertiary)
                         }
                     }
@@ -237,7 +237,7 @@ struct GsChoiceDialog: View {
                                             .foregroundStyle(Aero.text)
                                         if let detail = option.detail {
                                             Text(detail)
-                                                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                                                 .foregroundStyle(Aero.textTertiary)
                                                 .lineLimit(2)
                                         }

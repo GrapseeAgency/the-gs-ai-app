@@ -140,7 +140,7 @@ struct AccountSecurityView: View {
                 }
                 if let biometricError {
                     Text(biometricError)
-                        .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                        .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.danger)
                         .padding(.horizontal, 14)
                         .padding(.bottom, 8)
@@ -159,7 +159,7 @@ struct AccountSecurityView: View {
                     HStack(spacing: 6) {
                         Circle().fill(GsWellTone.mint.ink).frame(width: 5, height: 5)
                         Text("This device")
-                            .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
+                            .font(Aero.specFont(8, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                         GsSheetChevron()
                     }
@@ -265,7 +265,7 @@ struct AccountSecurityView: View {
                         NexlyGlyph(name: "rosette-discount-check", size: 12, color: GsWellTone.blue.ink)
                     }
                     Text(account.email.isEmpty ? "No Grapsee address on this device" : account.email)
-                        .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                        .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer().frame(height: 3)
@@ -422,7 +422,7 @@ struct GsFactDialog: View {
 
                 if let footnote {
                     Text(footnote)
-                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)

@@ -275,7 +275,7 @@ struct GsTagPill: View {
 
     var body: some View {
         Text(text)
-            .font(.custom(Aero.productName(.medium), size: 8.5, relativeTo: .caption2))
+            .font(Aero.specFont(8.5, .medium, relativeTo: .caption2))
             .foregroundStyle(tone)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 7)
@@ -639,7 +639,7 @@ struct GsFactRow: View {
 
     private var valueText: some View {
         Text(value)
-            .font(.custom(Aero.productName(.medium), size: 9.5, relativeTo: .caption2))
+            .font(Aero.specFont(9.5, .medium, relativeTo: .caption2))
             .foregroundStyle(Aero.text)
             .fixedSize(horizontal: false, vertical: true)
     }

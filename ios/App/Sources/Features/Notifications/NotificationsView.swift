@@ -221,13 +221,13 @@ struct NotificationsView: View {
                 NexlyGlyph(name: item.glyph, size: 15, color: item.tone.ink)
                 Spacer().frame(height: 5)
                 Text(item.label)
-                    .font(.custom(Aero.productName(selected ? .semibold : .medium), size: 9, relativeTo: .caption2))
+                    .font(Aero.specFont(9, selected ? .semibold : .medium, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer().frame(height: 2)
                 Text("\(count)")
-                    .font(.custom(Aero.productName(.regular), size: 8, relativeTo: .caption2))
+                    .font(Aero.specFont(8, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textSecondary)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
@@ -282,7 +282,7 @@ struct NotificationsView: View {
                 } trailing: {
                     VStack(alignment: .trailing, spacing: 6) {
                         Text(GsNoticeStyle.relative(entry.createdAt, now: now))
-                            .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                            .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                         if entry.read {
                             NexlyGlyph(name: "chevron-right", size: 11, color: Aero.textTertiary)
@@ -310,7 +310,7 @@ struct NotificationsView: View {
                     size: 11,
                     color: unreadCount > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.5))
                 Text("Mark all as read")
-                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                     .foregroundStyle(unreadCount > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.5))
             }
             .frame(minHeight: 44)
@@ -337,14 +337,14 @@ struct NotificationsView: View {
                     .fill(Aero.textTertiary.opacity(0.35))
                     .frame(width: 28, height: 1)
                 Text(title)
-                    .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                     .foregroundStyle(Aero.textSecondary)
                 Rectangle()
                     .fill(Aero.textTertiary.opacity(0.35))
                     .frame(width: 28, height: 1)
             }
             Text(body)
-                .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -352,7 +352,7 @@ struct NotificationsView: View {
                 Spacer().frame(height: 8)
                 Button(action: action) {
                     Text(actionLabel)
-                        .font(.custom(Aero.productName(.medium), size: 10, relativeTo: .caption2))
+                        .font(Aero.specFont(10, .medium, relativeTo: .caption2))
                         .foregroundStyle(GsWellTone.peach.ink)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)

@@ -224,7 +224,7 @@ private struct QuietHoursSheet: View {
                         Text(enabled
                              ? "Holding notices \(NotificationsAlertsView.clockLabel(start)) – \(NotificationsAlertsView.clockLabel(end))"
                              : "Off — every notice arrives as it happens")
-                            .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                            .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textSecondary)
                     }
                     Spacer(minLength: 6)

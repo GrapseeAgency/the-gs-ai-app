@@ -78,7 +78,7 @@ struct NotificationDetailView: View {
                         HStack(spacing: 6) {
                             GsTagPill(text: style.label, tone: style.tone.ink)
                             Text(GsNoticeStyle.relative(notice.createdAt, now: now))
-                                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                                 .foregroundStyle(Aero.textTertiary)
                         }
                     }
@@ -94,7 +94,7 @@ struct NotificationDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer().frame(height: 10)
                 Text("Sent \(Self.absolute(notice.createdAt))")
-                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
             }
             .padding(16)
@@ -143,7 +143,7 @@ struct NotificationDetailView: View {
 
             Spacer().frame(height: 12)
             Text("Nexly writes a notice here only after it has actually told you something — a banner the device posted, or an event it recorded. It cannot contain a message you were never sent.")
-                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                 .lineSpacing(2)
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)

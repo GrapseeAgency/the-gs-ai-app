@@ -203,7 +203,7 @@ struct ConnectedAppsView: View {
                         .font(Aero.specFont(11, .semibold, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                     Text("No integration is wired in this build yet — connecting an app starts with a provider adapter.")
-                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -223,7 +223,7 @@ struct ConnectedAppsView: View {
             HStack(spacing: 3) {
                 NexlyGlyph(name: "plus", size: 9, color: Aero.text)
                 Text("Connect")
-                    .font(.custom(Aero.productName(.medium), size: 8.5, relativeTo: .caption2))
+                    .font(Aero.specFont(8.5, .medium, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
             }
             .padding(.horizontal, 9)

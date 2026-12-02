@@ -120,7 +120,7 @@ struct GsPopoverRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption2))
+                        .font(Aero.specFont(11.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

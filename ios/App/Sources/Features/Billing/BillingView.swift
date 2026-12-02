@@ -113,7 +113,7 @@ struct BillingView: View {
                         }
                     }
                     Text("One plan, \(plan.priceLabel). No payment is taken in this build: there is no card, no invoice and no purchase path.")
-                        .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
+                        .font(Aero.specFont(10, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

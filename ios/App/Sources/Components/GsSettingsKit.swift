@@ -109,7 +109,7 @@ struct GsSettingsHeader: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.custom(Aero.productName(.semibold), size: 18, relativeTo: .title3))
+                    .font(Aero.specFont(18, .semibold, relativeTo: .title3))
                     .foregroundStyle(Aero.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -409,7 +409,7 @@ struct GsTileStrip: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(tile.caption)
-                        .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption2))
+                        .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

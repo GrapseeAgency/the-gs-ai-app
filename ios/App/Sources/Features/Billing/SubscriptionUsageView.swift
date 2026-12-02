@@ -146,7 +146,7 @@ struct SubscriptionUsageView: View {
                             .font(Aero.specFont(11, .semibold, relativeTo: .caption))
                             .foregroundStyle(Aero.text)
                         Text("One plan, $12.99/month: more usage, advanced models, exclusive features and priority support.")
-                            .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                            .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -215,7 +215,7 @@ struct SubscriptionUsageView: View {
                         }
                     }
                     Text("Unlock more limits, advanced models, and premium features.")
-                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
