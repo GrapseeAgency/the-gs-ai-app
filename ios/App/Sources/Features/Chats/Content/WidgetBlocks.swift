@@ -481,6 +481,10 @@ func isValidWidget(kind: String, json: String) -> Bool {
                (obj["values"] as? [Any])?.isEmpty == false ||
                (obj["nodes"] as? [Any])?.isEmpty == false ||
                (obj["words"] as? [Any])?.isEmpty == false ||
+               (obj["items"] as? [Any])?.isEmpty == false ||
+               (obj["points"] as? [Any])?.isEmpty == false ||
+               (obj["bids"] as? [Any])?.isEmpty == false ||
+               (obj["asks"] as? [Any])?.isEmpty == false ||
                obj["root"] is [String: Any]
     case "stat":
         let list = (obj["cards"] ?? obj["items"] ?? obj["metrics"] ?? obj["kpis"] ?? obj["stats"]) as? [[String: Any]]
@@ -1168,6 +1172,8 @@ private struct WidgetBodyView: View {
                 ChartBodyView(obj: obj, accent: accent)
             } else if specializedNativeChartTypesIOS.contains(type) {
                 SpecializedChartViewIOS(obj: obj)
+            } else if advancedNativeChartTypesIOS.contains(type) {
+                AdvancedChartViewIOS(type: type, obj: obj, accent: accent)
             } else {
                 unsupportedChartSourceIOS(obj, message: "This chart type is not yet supported by the native renderer. Its original data is preserved; it has not been replaced with a different chart.")
             }
