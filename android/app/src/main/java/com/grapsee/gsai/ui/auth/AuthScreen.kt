@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -69,6 +70,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -908,6 +910,35 @@ private fun AuthDividerRow() {
 private fun SixCodeRow(codes: SnapshotStateList<String>, onComplete: () -> Unit) {
     val colors = GsTheme.colors
     val focusRequesters = remember { List(6) { FocusRequester() } }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Six separately padded text fields cannot fit reliably in small windows.
+        // A single native field retains editing, paste, numeric IME and accessibility.
+        if (maxWidth < 380.dp || LocalDensity.current.fontScale > 1.2f) {
+            OutlinedTextField(
+                value = codes.joinToString(""),
+                onValueChange = { raw ->
+                    val digits = raw.filter { it.isDigit() }.take(6)
+                    val wasComplete = codes.all { it.length == 1 }
+                    repeat(6) { index -> codes[index] = digits.getOrNull(index)?.toString().orEmpty() }
+                    if (digits.length == 6 && !wasComplete) onComplete()
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                label = { Text("6-digit verification code") },
+                textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center, color = colors.textPrimary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.accent,
+                    unfocusedBorderColor = colors.glassBorder,
+                    focusedContainerColor = colors.inputSurface,
+                    unfocusedContainerColor = colors.inputSurface.copy(alpha = 0.72f),
+                    cursorColor = colors.accentStrong,
+                    focusedTextColor = colors.textPrimary,
+                    unfocusedTextColor = colors.textPrimary
+                )
+            )
+        } else {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -977,6 +1008,8 @@ private fun SixCodeRow(codes: SnapshotStateList<String>, onComplete: () -> Unit)
                     unfocusedTextColor = colors.textPrimary
                 )
             )
+        }
+    }
         }
     }
 }

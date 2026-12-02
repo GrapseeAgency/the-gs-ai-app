@@ -34,7 +34,16 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        ViewThatFits(in: .horizontal) {
+            headerRow(compact: false)
+            headerRow(compact: true)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+    }
+
+    private func headerRow(compact: Bool) -> some View {
+        HStack(spacing: compact ? 4 : 10) {
             // NO PLATES. Back, brand, sparkle and menu used to sit in four
             // frosted circles in a row, which read as a toolbar rather than a
             // title with actions — and the brand disc was pure white, the
@@ -53,25 +62,30 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
             // The brand: a lilac sparkle inside a lilac-tinted glass disc. The
             // disc is the design; what was wrong before was its fill (opaque
             // white) and the cream band behind the whole header.
+            if !compact {
             NexlyGlyph(name: "sparkles", size: 21, color: brandInk)
                 .frame(width: 44, height: 44)
                 .gsCapsuleGlass(.compactControl, metalEdge: false)
                 .overlay(Circle().strokeBorder(brandInk.opacity(0.45), lineWidth: 1)
                     .allowsHitTesting(false))
                 .accessibilityHidden(true)
+            }
 
             // Preserve both brand lines from the supplied response references.
             VStack(alignment: .leading, spacing: 2) {
                 Text("Nexly")
-                    .font(.system(size: 16.5, weight: .semibold))
+                    .font(Aero.responsive(16.5, .semibold, relativeTo: .headline))
                     .foregroundStyle(NexlyInk.header)
-                Text("Your AI companion")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(NexlyInk.headerMeta)
+                if !compact {
+                    Text("Your AI companion")
+                        .font(Aero.responsive(10.5, .regular, relativeTo: .caption))
+                        .foregroundStyle(NexlyInk.headerMeta)
+                }
             }
             .lineLimit(1)
+            .fixedSize(horizontal: !compact, vertical: false)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: compact ? 0 : 8)
 
             headerIconButton(
                 glyph: "sparkles",
@@ -86,8 +100,6 @@ struct NexlyBrandHeader<SparkleMenu: View, MenuMenu: View>: View {
                 menu: menuMenu
             )
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
         // NO BACKGROUND AT ALL — same rule as Android. A veil, a fade, a
         // hairline: all three were still a band drawn across the top of a page
         // that is meant to be one continuous bloom. The header sits above the

@@ -70,6 +70,36 @@ class ComposerToolbarTest {
         assertEquals(listOf("attach", "queue", "stop"), clicks)
     }
 
+    @Test fun shortViewportKeepsQueueAndStopReachable() {
+        val clicks = mutableListOf<String>()
+        compose.setContent {
+            TheGsAiTheme(darkTheme = false) {
+                Box(Modifier.width(280.dp)) {
+                    ComposerRow(
+                        draftText = { "next turn\nwith a long draft\nthird line" }, onDraftChange = {},
+                        onSend = {}, onAttach = { clicks.add("attach") },
+                        isStreaming = true, onStop = { clicks.add("stop") },
+                        queuedText = { "" }, onQueue = { clicks.add("queue") }, onUnqueue = {},
+                        selectedMode = "thinking", onModeSelected = {}, compactHeight = true,
+                    )
+                }
+            }
+        }
+        val attach = compose.onNodeWithContentDescription("Nexly tools and attachments")
+        val queue = compose.onNodeWithContentDescription("Send when the reply finishes")
+        val stop = compose.onNodeWithContentDescription("Stop generating")
+        for (control in listOf(attach, queue, stop)) {
+            control.assertIsDisplayed().assertWidthIsAtLeast(44.dp).assertHeightIsAtLeast(44.dp)
+        }
+        val a = attach.fetchSemanticsNode().boundsInRoot
+        val q = queue.fetchSemanticsNode().boundsInRoot
+        val s = stop.fetchSemanticsNode().boundsInRoot
+        assertTrue(a.right <= q.left && q.right <= s.left)
+        assertTrue(a.top < q.bottom && q.top < a.bottom)
+        attach.performClick(); queue.performClick(); stop.performClick()
+        assertEquals(listOf("attach", "queue", "stop"), clicks)
+    }
+
     @Test fun fieldIsAboveToolbarAndMenusPerformRealActions() {
         val draft = mutableStateOf("")
         val mode = mutableStateOf("auto")
