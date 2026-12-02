@@ -1212,6 +1212,10 @@ struct ResponsivePlotViewportIOS<Content: View>: View {
 }
 
 private struct ChartBodyView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var dynamicChartLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+    }
     let obj: [String: Any]
     let accent: Color
 
@@ -1460,19 +1464,19 @@ private struct ChartBodyView: View {
             let stepPct = slices ? nil : chartStepPercentIOS(values: pts.map { $0.value }, index: activeIdx)
             let stepText = stepPct.map { String(format: "%@ %.1f%%", $0 >= 0 ? "↑" : "↓", abs($0)) } ?? (slices ? "N/A (slice values)" : "N/A (no prior baseline)")
             let stepColor = stepPct == nil ? Aero.textSecondary : ((stepPct ?? 0) >= 0 ? Color(red: 0.071, green: 0.604, blue: 0.353) : Color(red: 0.878, green: 0.310, blue: 0.373))
-            HStack(spacing: 8) {
+            let layout = dynamicChartLayout
+            layout {
                 Circle()
                     .fill(selPt.color)
                     .frame(width: 8, height: 8)
                 Text(selPt.label)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(Aero.textSecondary)
                 Text(compactNumber(selPt.value, unit: unit))
-                    .font(.system(size: 13.5, weight: .bold))
+                    .font(.subheadline.bold())
                     .foregroundStyle(Aero.text)
-                Spacer()
                 Text(stepText)
-                    .font(.system(size: 11.5, weight: .bold))
+                    .font(.caption.bold())
                     .foregroundStyle(stepColor)
             }
             .padding(.horizontal, 11)

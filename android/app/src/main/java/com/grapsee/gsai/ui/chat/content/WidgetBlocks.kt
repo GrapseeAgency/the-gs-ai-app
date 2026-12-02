@@ -1954,6 +1954,10 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
     val domain = geom.domain
     val measurer = rememberTextMeasurer()
     val axisStyle = TextStyle(fontSize = 10.5.sp, color = GsTheme.colors.textTertiary)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val axisMeasurements = (0..3).map { g -> measurer.measure(axisLabel(domain.axisValue(g / 3f), w.unit), axisStyle).size }
+    val axisGutter = with(density) { (axisMeasurements.maxOf { it.width }.toDp() + 8.dp).coerceIn(34.dp, 160.dp) }
+    val axisInset = with(density) { (axisMeasurements.maxOf { it.height }.toDp() / 2 + 4.dp).coerceAtLeast(8.dp) }
     val probe = rememberChartProbe()
     val ink = GsTheme.colors.textPrimary
     val xLabels = remember(w.series, w.labels) {
@@ -2037,15 +2041,15 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(180.dp)
-            .pointerInput(w.series, geom) {
+            .height(180.dp + axisInset * 2)
+            .pointerInput(w.series, geom, axisGutter, axisInset, xLabels) {
                 detectTapGestures { at ->
-                    val padL = 34.dp.toPx()
-                    val padT = 8.dp.toPx()
-                    val cw = (size.width - padL).coerceAtLeast(1f)
+                    val padL = axisGutter.toPx()
+                    val padT = axisInset.toPx()
+                    val cw = (size.width - padL - 8.dp.toPx()).coerceAtLeast(1f)
                     val ch = (size.height - padT * 2f).coerceAtLeast(1f)
                     val tapX = at.x
-                    val tapY = at.y - padT
+                    val tapY = at.y
                     var best: ChartDatum? = null
                     var bestDist = Float.MAX_VALUE
                     w.series.forEach { s ->
@@ -2075,11 +2079,10 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
                     }
                 }
             }
-            .padding(top = 8.dp)
     ) {
-        val padL = 34.dp.toPx(); val padT = 8.dp.toPx()
-        val cw = (size.width - padL).coerceAtLeast(1f)
-        val ch = (size.height - padT).coerceAtLeast(1f)
+        val padL = axisGutter.toPx(); val padT = axisInset.toPx()
+        val cw = (size.width - padL - 8.dp.toPx()).coerceAtLeast(1f)
+        val ch = (size.height - padT * 2f).coerceAtLeast(1f)
         val base = padT + ch * domain.heightFraction(0f)
         val selected = probe.datum
         repeat(4) { g ->
@@ -2169,9 +2172,9 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
     // actual plotted x coordinate. Taking the first eight and stretching them
     // across a 31-point plot attached the wrong labels to the later points.
     if (xLabels.isNotEmpty()) {
-        Canvas(Modifier.fillMaxWidth().height(20.dp).padding(top = 4.dp)) {
-            val left = 34.dp.toPx()
-            val plotWidth = (size.width - left).coerceAtLeast(1f)
+        Canvas(Modifier.fillMaxWidth().height(16.dp * density.fontScale.coerceAtLeast(1f) + 8.dp).padding(top = 4.dp)) {
+            val left = axisGutter.toPx()
+            val plotWidth = (size.width - left - 8.dp.toPx()).coerceAtLeast(1f)
             chartAxisLabelIndicesAndroid(xLabels.size).forEach { index ->
                 val x = w.series.firstOrNull()?.data?.getOrNull(index)?.getOrNull(0)
                 val fraction = if (x != null) (x - minX) / spanX else index.toFloat() / (xLabels.size - 1).coerceAtLeast(1)
@@ -2213,9 +2216,10 @@ private fun BarChart(w: ChartWidget) {
     val gridColor = c.divider
     val probe = rememberChartProbe()
     val labels = remember(w.series, w.labels) {
-        val first = w.series.firstOrNull()?.data.orEmpty()
-        if (w.labels.size >= first.size) w.labels
-        else first.map { it.getOrElse(0) { 0f }.toInt().toString() }
+        val count = w.series.maxOfOrNull { it.data.size } ?: 0
+        List(count) { index -> w.labels.getOrNull(index)
+            ?: w.series.firstNotNullOfOrNull { it.data.getOrNull(index)?.getOrNull(0) }?.toInt()?.toString()
+            ?: "Category ${index + 1}" }
     }
     val domain = remember(w.series) {
         chartValueDomainAndroid(w.series.flatMap { series -> series.data.map { it.getOrElse(1) { 0f } } })
@@ -2223,18 +2227,22 @@ private fun BarChart(w: ChartWidget) {
     val measurer = rememberTextMeasurer()
     val axisStyle = TextStyle(fontSize = 10.5.sp, color = c.textTertiary)
     val valueStyle = TextStyle(fontSize = 11.sp, color = c.textSecondary, fontWeight = FontWeight.SemiBold)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val axisMeasurements = (0..3).map { g -> measurer.measure(axisLabel(domain.axisValue(g / 3f), w.unit), axisStyle).size }
+    val axisGutter = with(density) { (axisMeasurements.maxOf { it.width }.toDp() + 8.dp).coerceIn(34.dp, 160.dp) }
+    val axisInset = with(density) { (axisMeasurements.maxOf { it.height }.toDp() / 2 + 4.dp).coerceAtLeast(16.dp) }
     // Value labels only when they cannot collide: one series, at most eight bars.
     val showValues = w.series.size == 1 && labels.size <= 8
 
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(190.dp)
+            .height(170.dp + axisInset * 2)
             // Tap first, pad second: the gesture node must own the full 190dp
             // box or the 8dp top inset would shift every hit test.
-            .pointerInput(w.series, labels) {
+            .pointerInput(w.series, labels, axisGutter) {
                 detectTapGestures { at ->
-                    val gutter = 34.dp.toPx()
+                    val gutter = axisGutter.toPx()
                     if (at.x < gutter) return@detectTapGestures
                     val groups = labels.size.coerceAtLeast(1)
                     val groupW = ((size.width - gutter).coerceAtLeast(1f)) / groups
@@ -2255,12 +2263,11 @@ private fun BarChart(w: ChartWidget) {
                     }
                 }
             }
-            .padding(top = 8.dp)
     ) {
-        val gutter = 34.dp.toPx()
-        val top = 16.dp.toPx()
+        val gutter = axisGutter.toPx()
+        val top = axisInset.toPx()
         val plotW = (size.width - gutter).coerceAtLeast(1f)
-        val plotH = (size.height - top).coerceAtLeast(1f)
+        val plotH = (size.height - top * 2).coerceAtLeast(1f)
         val groups = labels.size.coerceAtLeast(1)
         val seriesCount = w.series.size.coerceAtLeast(1)
         val selected = probe.datum
@@ -2328,10 +2335,11 @@ private fun BarChart(w: ChartWidget) {
     ChartInspectBar(probe, w.unit, "Tap a bar to inspect", colors.firstOrNull() ?: c.accent)
     // Labels sit in equal cells under the plot, so they line up with the bars
     // instead of being spread edge to edge.
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 34.dp)) {
-        labels.take(8).forEach { label ->
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = axisGutter)) {
+        val visible = chartAxisLabelIndicesAndroid(labels.size).toSet()
+        labels.forEachIndexed { index, label ->
             Text(
-                label,
+                if (index in visible) label else "",
                 style = MaterialTheme.typography.labelSmall,
                 color = c.textTertiary,
                 maxLines = 1,

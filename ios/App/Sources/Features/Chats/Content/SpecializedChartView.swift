@@ -85,8 +85,9 @@ struct SpecializedChartViewIOS: View {
                     .chartOverlay { proxy in
                         GeometryReader { geometry in
                             Rectangle().fill(.clear).contentShape(Rectangle())
-                                .gesture(DragGesture(minimumDistance: 0).onChanged { gesture in
+                                .gesture(SpatialTapGesture().onEnded { gesture in
                                     let area = geometry[proxy.plotAreaFrame]
+                                    guard area.contains(gesture.location) else { return }
                                     if ["hbar", "gantt"].contains(type) {
                                         if let category: String = proxy.value(atY: gesture.location.y - area.origin.y) {
                                             let candidates = points.filter { $0.label == category }
