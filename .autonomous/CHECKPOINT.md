@@ -22,3 +22,11 @@
 - Next: inspect remaining native GenUI cards, message content and settings for concrete defects, then repair interaction, icon consistency and background contrast. Retain actual workflows, native materials, existing imagery, and semantic states. Avoid broad cosmetic rewrites or unsupported capability claims.
 - User prioritizes real design and implementation, not test-only work. No builds or runtime tests executed in this round. Do not label remaining scope verified or complete. Web and CI untouched.
 - Overnight continuation sessions were scheduled separately; recover current main and this checkpoint before each subsequent change. Do not create duplicate schedulers. Respect the authorized end time, and stop when no actionable work remains.
+
+## Native rich response implementation — 2026-12-02
+
+- Latest native source head: 8ecf23de17f860d0d2b4e209491e42ea96790718.
+- Completed: 03b2a2c code editor/action controls, independent copy feedback, source-bound preview invalidation, shared rerun path, rejection of malformed/negative inferred source series; 94300a4 separate checklist completion and edit/delete/status targets, theme-aware glass and touch targets; 8ecf23d deterministic mixed-type table sorting, missing values last, ragged row coverage, adaptive pagination, dark-mode glass and accessible headers.
+- Table pagination now uses previous/next plus first/last and rows-per-page controls instead of rendering all page numbers in a cramped footer. Code cards preserve the dark editor palette; misleading partial inferred series are omitted rather than silently misplotted.
+- Next: audit native widget controls and rich media cards, including theme-aware surfaces, data fidelity, interactive state recovery, and action availability. Inspect actual main before edits, retain existing functional contracts and artwork, and make bounded focused commits.
+- User requested development/design rather than test-only work. No build, runtime, or device visual verification performed during this round; full native cleanup remains incomplete. No web or CI files edited. Prior overnight schedule is not evidence of continuous execution.
