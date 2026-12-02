@@ -7,6 +7,13 @@ import android.os.Build
 import android.os.CancellationSignal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,13 +104,15 @@ fun BiometricLockGate(content: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(colors.glassSurface),
+            .background(colors.glassSurface)
+            .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(32.dp),
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                 Icon(
@@ -119,6 +128,7 @@ fun BiometricLockGate(content: @Composable () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = GsFonts.Product,
                 color = colors.textPrimary,
+                textAlign = TextAlign.Center,
             )
             Text(
                 "Confirm your fingerprint or face to continue.",
@@ -126,6 +136,7 @@ fun BiometricLockGate(content: @Composable () -> Unit) {
                 lineHeight = 16.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
+                textAlign = TextAlign.Center,
             )
             Box(Modifier.height(4.dp))
             Text(
@@ -134,8 +145,10 @@ fun BiometricLockGate(content: @Composable () -> Unit) {
                 fontFamily = GsFonts.Product,
                 color = colors.accentStrong,
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .clickable { if (attempt < 100) attempt++ }
-                    .padding(8.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                textAlign = TextAlign.Center,
             )
             // The only escape a locked shell can offer without lying: it turns
             // the lock off rather than pretending to bypass it.
@@ -145,11 +158,13 @@ fun BiometricLockGate(content: @Composable () -> Unit) {
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .clickable {
                         SettingsStore.updateBiometricUnlock(false)
                         unlocked = true
                     }
-                    .padding(8.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                textAlign = TextAlign.Center,
             )
         }
     }

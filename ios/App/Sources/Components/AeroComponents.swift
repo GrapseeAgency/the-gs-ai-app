@@ -677,6 +677,14 @@ struct AeroSheetShell<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            sheetContents.fixedSize(horizontal: false, vertical: true)
+            ScrollView { sheetContents }
+        }
+        .gsOverlayGlass(corner: Aero.Radius.sheet)
+    }
+
+    private var sheetContents: some View {
         VStack(alignment: .leading, spacing: Aero.Spacing.m) {
             Capsule()
                 .fill(Aero.outlineStrong)
@@ -687,6 +695,7 @@ struct AeroSheetShell<Content: View>: View {
                 Text(title)
                     .font(Aero.headline())
                     .foregroundStyle(Aero.text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             content()
         }
@@ -694,9 +703,7 @@ struct AeroSheetShell<Content: View>: View {
         .padding(.bottom, Aero.Spacing.l)
         .padding(.top, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // AccountSheetView is an in-app overlay, not a native sheet. Keep
-        // the compact content height and paint the actual floating panel.
-        .gsOverlayGlass(corner: Aero.Radius.sheet)
+        // The material belongs to the viewport, not the scrolling content.
     }
 }
 
@@ -742,11 +749,10 @@ struct GsChoiceTile: View {
                 Text(title)
                     .font(Aero.label())
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textMuted)
-                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
