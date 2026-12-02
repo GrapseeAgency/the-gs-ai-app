@@ -273,7 +273,7 @@ struct VoicePositionView: View {
                     Text(input)
                         .font(Aero.caption())
                         .foregroundStyle(Aero.textMuted)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(Aero.Spacing.m)

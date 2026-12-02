@@ -67,7 +67,8 @@ struct HomeDashboardView: View {
     var body: some View {
         GeometryReader { viewport in
         let contentWidth = min(viewport.size.width, 800)
-        let compactHeight = viewport.size.height < 480
+        let compactHeight = viewport.size.height < 480 ||
+            (viewport.size.height < 620 && dynamicTypeSize.isAccessibilitySize)
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
@@ -105,7 +106,7 @@ struct HomeDashboardView: View {
                 // The dock participates in layout, reserving its measured
                 // height in every split window and orientation.
                 Group {
-                    if contentWidth < 244 {
+                    if contentWidth < 268 {
                         ScrollView(.horizontal, showsIndicators: false) {
                             dock(compact: true, scrollToTop: {
                                 withAnimation(Aero.motion(.easeOut(duration: 0.25))) {
@@ -122,7 +123,7 @@ struct HomeDashboardView: View {
                         })
                     }
                 }
-                .padding(.horizontal, contentWidth < 244 ? 0 : 12)
+                .padding(.horizontal, contentWidth < 268 ? 0 : 12)
                 .frame(maxWidth: 560)
                 .padding(.bottom, compactHeight ? 4 : 10)
             }

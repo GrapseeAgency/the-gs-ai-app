@@ -226,7 +226,6 @@ internal fun HomeContent(
         .take(3)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val compactHeight = maxHeight < 480.dp
         // Hoisted so the dock's Home button can scroll this page back to its top.
         // It used to be `onHome = {}` — a labelled, focusable, accessibility-
         // announced control whose action was an empty lambda, which is worse than
@@ -251,8 +250,11 @@ internal fun HomeContent(
                 modifier = Modifier.matchParentSize()
             )
         }
-        Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding()
+        BoxWithConstraints(Modifier.align(Alignment.TopCenter).safeDrawingPadding()
             .widthIn(max = 800.dp).fillMaxSize()) {
+        val compactHeight = maxHeight < 480.dp ||
+            (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.25f)
+        Column(Modifier.fillMaxSize()) {
             if (!compactHeight) HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
                 if (compactHeight) HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
@@ -325,6 +327,7 @@ internal fun HomeContent(
                 onGenerate = onNewChat,
                 onSettings = onOpenSettings,
             )
+        }
         }
     }
 }
