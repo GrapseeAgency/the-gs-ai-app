@@ -34,6 +34,7 @@ struct NewChatView: View {
     @ObservedObject private var settings = SettingsStore.shared
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var recentLabelWidth: CGFloat = 148
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -262,14 +263,14 @@ struct NewChatView: View {
     private var recentHeader: some View {
         HStack {
             Text("Recent Chats")
-                .font(.custom(Aero.productName(.medium), size: 13))
+                .font(Aero.specFont(13, .medium, relativeTo: .subheadline))
                 .foregroundStyle(Aero.text)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Button(action: onOpenAllChats) {
                 HStack(spacing: 4) {
                     Text("View all")
-                        .font(.custom(Aero.productName(.regular), size: 9))
+                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                     NexlyGlyph(name: "arrow-right", size: 12, color: Aero.textTertiary)
                 }
@@ -285,7 +286,7 @@ struct NewChatView: View {
     private var recentList: some View {
         if recent.isEmpty {
             Text("No conversations yet — your first one starts above.")
-                .font(.custom(Aero.productName(.regular), size: 9))
+                .font(Aero.specFont(11, .regular, relativeTo: .caption))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.vertical, 10)
         } else {
@@ -295,27 +296,29 @@ struct NewChatView: View {
                         HStack(spacing: 10) {
                             GsWellTile(glyph: glyph(for: conversation),
                                        tone: tone(for: conversation), size: 28)
+                            GsMeasuredTrailingRow(minimumLabelWidth: recentLabelWidth) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(conversation.title.isEmpty ? "Untitled chat" : conversation.title)
-                                    .font(.custom(Aero.productName(.medium), size: 9.5))
+                                    .font(Aero.specFont(13, .medium, relativeTo: .body))
                                     .foregroundStyle(Aero.text)
-                                    .lineLimit(1)
+                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                                 if let preview = store.lastMessage(for: conversation.id)?.content,
                                    !preview.isEmpty {
                                     Text(Self.preview(preview))
-                                        .font(.custom(Aero.productName(.regular), size: 7.5))
+                                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
                                         .foregroundStyle(Aero.textTertiary)
-                                        .lineLimit(1)
+                                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                                 }
                             }
-                            Spacer(minLength: 8)
                             Text(Self.timeLabel(conversation.updatedAt, now: now))
-                                .font(.custom(Aero.productName(.regular), size: 7.5))
+                                .font(Aero.specFont(11, .regular, relativeTo: .caption))
                                 .foregroundStyle(Aero.textTertiary)
+                            }
                             NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
                         }
                         .padding(.horizontal, 11)
                         .padding(.vertical, 5)
+                        .frame(minHeight: 44)
                         .gsGlass(.cardLight, corner: 18)
                     }
                     .buttonStyle(.plain)
@@ -331,13 +334,13 @@ struct NewChatView: View {
                 GsWellTile(glyph: "sparkles", tone: .lilac, size: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Explore AI Models")
-                        .font(.custom(Aero.productName(.medium), size: 9.5))
+                        .font(Aero.specFont(13, .medium, relativeTo: .body))
                         // The mock inks this entry in the accent, not the row ink.
                         .foregroundStyle(Aero.refAccent)
                     Text("Browse model profiles and save a preference.")
-                        .font(.custom(Aero.productName(.regular), size: 7.5))
+                        .font(Aero.specFont(11, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 }
                 Spacer(minLength: 8)
                 NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)

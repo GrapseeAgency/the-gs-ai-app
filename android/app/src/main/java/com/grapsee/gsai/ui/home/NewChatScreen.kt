@@ -67,6 +67,7 @@ import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.drawLotusOrbScene
 import com.grapsee.gsai.ui.components.RefGroupHeader
 import com.grapsee.gsai.ui.components.RefWellTile
+import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsFonts
 import com.grapsee.gsai.ui.theme.GsTheme
@@ -553,6 +554,7 @@ private fun RecentRow(row: ConversationPreviewRow, now: Long, onClick: () -> Uni
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .testTag("recent-row-${row.conversation.id}")
             .gsGlass(GsGlassRole.CardLight, RoundedCornerShape(18.dp))
             .clickable(role = Role.Button, onClickLabel = row.conversation.title, onClick = onClick)
@@ -561,14 +563,15 @@ private fun RecentRow(row: ConversationPreviewRow, now: Long, onClick: () -> Uni
     ) {
         RefWellTile(topicIcon(row), topicTone(row), 28.dp)
         Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
+        RefMeasuredTrailingRow(modifier = Modifier.weight(1f), leading = {
+        Column(Modifier.fillMaxWidth()) {
             androidx.compose.material3.Text(
                 row.conversation.title.ifBlank { "Untitled chat" },
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 fontFamily = GsFonts.Product,
                 color = colors.textPrimary,
-                maxLines = 1,
+                maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!row.lastMessage.isNullOrBlank()) {
@@ -578,19 +581,19 @@ private fun RecentRow(row: ConversationPreviewRow, now: Long, onClick: () -> Uni
                     fontSize = 11.5.sp,
                     fontFamily = GsFonts.Product,
                     color = colors.textTertiary,
-                    maxLines = 1,
+                    maxLines = if (LocalDensity.current.fontScale > 1.15f) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        androidx.compose.material3.Text(
-            startTimeLabel(row.conversation.updatedAt, now),
-            fontSize = 11.sp,
-            fontFamily = GsFonts.Product,
-            color = colors.textTertiary,
-            modifier = Modifier.widthIn(min = 34.dp),
-        )
+        }, trailing = {
+            androidx.compose.material3.Text(
+                startTimeLabel(row.conversation.updatedAt, now),
+                fontSize = 11.sp,
+                fontFamily = GsFonts.Product,
+                color = colors.textTertiary,
+            )
+        })
         Spacer(Modifier.width(4.dp))
         androidx.compose.material3.Icon(
             GsIcons.ChevronRight,
@@ -638,7 +641,6 @@ private fun ExploreModelsCard(onClick: () -> Unit) {
                 fontSize = 11.5.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
-                maxLines = 1,
             )
         }
         androidx.compose.material3.Icon(

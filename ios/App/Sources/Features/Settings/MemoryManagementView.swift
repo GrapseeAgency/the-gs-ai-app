@@ -15,6 +15,7 @@ struct MemoryManagementView: View {
     @ObservedObject private var store = ConversationStore.shared
     @EnvironmentObject private var router: Router
     @Environment(\.dismiss) private var dismiss
+    @ScaledMetric(relativeTo: .body) private var memoryLabelWidth: CGFloat = 148
 
     @State private var showClearAll = false
     @State private var showItemsSheet = false
@@ -207,20 +208,21 @@ struct MemoryManagementView: View {
         } label: {
             HStack(spacing: 11) {
                 GsWellTile(glyph: kindGlyph(item.kind), tone: kindTone(item.kind), size: 28)
+                GsMeasuredTrailingRow(minimumLabelWidth: memoryLabelWidth) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
                         .font(Aero.bodyMedium().weight(.medium))
                         .foregroundStyle(Aero.text)
-                        .lineLimit(1)
+                        .lineLimit(3)
                     Text("“\(String(item.content.prefix(48)))…”")
                         .font(Aero.specFont(11, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                        .lineLimit(3)
                 }
-                Spacer(minLength: 8)
                 Text(dateLabel(item.createdAt))
                     .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
@@ -324,7 +326,7 @@ private struct MemoryItemsDialog: View {
                                         Text(item.title)
                                             .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                                             .foregroundStyle(Aero.text)
-                                            .lineLimit(1)
+                                            .lineLimit(3)
                                         Text(item.content.replacingOccurrences(of: "\n", with: " ")
                                                 .trimmingCharacters(in: .whitespacesAndNewlines))
                                             .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))

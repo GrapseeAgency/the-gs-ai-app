@@ -1914,10 +1914,12 @@ internal fun NexlyChatHeader(
         // the title sit on it directly.
     ) {
         val narrow = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.4f
+        val ultraNarrow = maxWidth < 220.dp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (narrow) 6.dp else GsMotion.spaceM, vertical = 5.dp),
+                .padding(horizontal = if (narrow) 6.dp else GsMotion.spaceM, vertical = 5.dp)
+                .then(if (ultraNarrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // The reference leads with a back arrow in a glass circle, then the
@@ -1959,7 +1961,7 @@ internal fun NexlyChatHeader(
             }
             if (!narrow) Spacer(Modifier.width(10.dp))
             // Both brand lines are present in the supplied response references.
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(modifier = if (ultraNarrow) Modifier.widthIn(min = 64.dp) else Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Nexly", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold), color = NexlyInk.header, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!narrow) Text("Your AI companion", fontSize = 10.5.sp, lineHeight = 13.sp, color = NexlyInk.headerMeta, maxLines = 1)
             }
