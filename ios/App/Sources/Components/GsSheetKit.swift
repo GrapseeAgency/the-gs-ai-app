@@ -409,7 +409,7 @@ struct GsSheetRow<Leading: View, Trailing: View>: View {
             }
             Spacer(minLength: 0)
             }
-            trailing()
+            ZStack(alignment: .trailing) { trailing() }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10.5)
