@@ -8,6 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -124,26 +127,17 @@ fun RefPage(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = GsTheme.colors
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-    Column(
-        modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        val compact = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.25f
+        val scrollHeader = maxHeight < 440.dp || (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.5f)
+        val back: @Composable () -> Unit = {
             when {
                 leading != null -> leading()
                 onBack != null -> RefIconButton(GsIcons.ChevronLeft, "Back", onBack)
-                else -> Spacer(Modifier.width(8.dp))
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = if (leading != null || onBack != null) 4.dp else 6.dp)
-            ) {
+        }
+        val headingContent: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = if (largeTitle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
@@ -151,25 +145,35 @@ fun RefPage(
                     modifier = Modifier.semantics { heading() }
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.textSecondary
-                    )
+                    Text(text = subtitle, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
                 }
             }
-            actions()
         }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 28.dp),
-            content = content
-        )
-    }
+        val header: @Composable () -> Unit = {
+            Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    back()
+                    Box(Modifier.weight(1f)) { headingContent() }
+                    if (!compact) actions()
+                }
+                if (compact) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp), content = actions)
+                }
+            }
+        }
+        Column(Modifier.widthIn(max = 720.dp).fillMaxSize()
+            .then(if (scrollHeader) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+            header()
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (scrollHeader) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    .padding(horizontal = if (compact) 10.dp else 16.dp)
+                    .padding(bottom = 28.dp),
+                content = content
+            )
+        }
     }
 }
 

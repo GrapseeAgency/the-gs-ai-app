@@ -69,28 +69,57 @@ struct GsSheetPage<Content: View>: View {
     var cleanBackdrop: Bool = false
     @ViewBuilder var content: () -> Content
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ZStack {
             GsSettingsBackdrop(clean: cleanBackdrop).allowsHitTesting(false)
-            VStack(spacing: 0) {
-                header
-                ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        content()
-                        Spacer(minLength: 28)
+            GeometryReader { viewport in
+                let short = viewport.size.height < 440 ||
+                    (viewport.size.height < 620 && dynamicTypeSize.isAccessibilitySize)
+                VStack(spacing: 0) {
+                    if !short { header }
+                    ScrollView(showsIndicators: false) {
+                        if short { header }
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            content()
+                            Spacer(minLength: 28)
+                        }
+                        .padding(.horizontal, viewport.size.width < 300 ? 10 : 16)
+                        .padding(.top, 2)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 2)
                 }
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 14) {
+        Group {
+            if headerTrailing != nil {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        headingRow.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        headerTrailing?()
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        headingRow
+                        if let headerTrailing { headerTrailing() }
+                    }
+                }
+            } else {
+                headingRow
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private var headingRow: some View {
+        HStack(alignment: .center, spacing: 8) {
             if let onBack {
                 Button(action: onBack) {
                     NexlyGlyph(name: "chevron-left", size: 20, color: Aero.text)
@@ -104,7 +133,8 @@ struct GsSheetPage<Content: View>: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(GsSheetType.pageTitle())
-                    .foregroundStyle(Aero.text)
+                    .foregroundStyle(inkColor ?? Aero.text)
+                    .accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
@@ -114,13 +144,7 @@ struct GsSheetPage<Content: View>: View {
                 }
             }
             Spacer(minLength: 0)
-            if let headerTrailing {
-                headerTrailing()
-            }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
     }
 }
 

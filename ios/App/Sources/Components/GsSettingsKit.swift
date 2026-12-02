@@ -96,7 +96,7 @@ struct GsSettingsHeader: View {
     var backGlyph: String = "chevron-left"
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .center, spacing: 8) {
             if let onBack {
                 Button(action: onBack) {
                     NexlyGlyph(name: backGlyph, size: 20, color: Aero.text)
@@ -111,15 +111,18 @@ struct GsSettingsHeader: View {
                 Text(title)
                     .font(.custom(Aero.productName(.semibold), size: 18, relativeTo: .title3))
                     .foregroundStyle(Aero.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     Text(subtitle)
                         .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 12)
         .padding(.top, 6)
         .padding(.bottom, 10)
     }
@@ -447,29 +450,38 @@ struct GsSettingsPage<Content: View>: View {
     var fillViewport: Bool = false
     @ViewBuilder var content: () -> Content
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         ZStack {
             GsSettingsBackdrop().allowsHitTesting(false)
-            VStack(spacing: 0) {
-                GsSettingsHeader(title: title, subtitle: subtitle, onBack: onBack, backGlyph: backGlyph)
-                if fillViewport {
-                    // Measure the viewport, not the moving scroll content.
-                    // The minimum must never grow in response to scrolling.
-                    GeometryReader { viewport in
-                        scrollContent(minHeight: max(0, viewport.size.height - 30))
+            GeometryReader { viewport in
+                let short = viewport.size.height < 440 ||
+                    (viewport.size.height < 620 && dynamicTypeSize.isAccessibilitySize)
+                VStack(spacing: 0) {
+                    if !short { pageHeader }
+                    if fillViewport && !short {
+                        GeometryReader { bodyViewport in
+                            scrollContent(minHeight: max(0, bodyViewport.size.height - 30))
+                        }
+                    } else {
+                        scrollContent(includeHeader: short)
                     }
-                } else {
-                    scrollContent()
                 }
+                .frame(maxWidth: 720)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private func scrollContent(minHeight: CGFloat? = nil) -> some View {
+    private var pageHeader: some View {
+        GsSettingsHeader(title: title, subtitle: subtitle, onBack: onBack, backGlyph: backGlyph)
+    }
+
+    private func scrollContent(minHeight: CGFloat? = nil, includeHeader: Bool = false) -> some View {
         ScrollView(showsIndicators: false) {
+            if includeHeader { pageHeader }
             LazyVStack(alignment: .leading, spacing: 0) {
                 if let minHeight {
                     content().frame(minHeight: minHeight, alignment: .topLeading)
