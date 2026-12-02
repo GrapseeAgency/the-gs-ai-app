@@ -41,6 +41,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
@@ -186,7 +189,18 @@ private fun SheetEditorView(w: EditorWidgetData) {
     var editing by remember { mutableStateOf<String?>(null) }
     val cols = 6
     val rows = 10
-    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val snapshot = cells.toMap()
+    val calculated by produceState<Map<String, String>>(emptyMap(), snapshot) {
+        value = withContext(Dispatchers.Default) {
+            snapshot.mapValues { (_, raw) ->
+                if (!raw.startsWith("=")) raw else {
+                    val result = evalSheetCell(raw, { snapshot[it] ?: "" })
+                    if (result == null) "#REF" else if (kotlin.math.abs(result) < 1e14) ((result * 100).toLong() / 100.0).toString() else result.toString()
+                }
+            }
+        }
+    }
+    val scale = LocalDensity.current.fontScale.coerceIn(1f, 3f)
     val cellWidth = 76.dp * scale
     val rowLabelWidth = 30.dp * scale
     WidgetCardShell(w.title.ifEmpty { "Spreadsheet" }, "editor") {
@@ -205,13 +219,7 @@ private fun SheetEditorView(w: EditorWidgetData) {
                     repeat(cols) { c ->
                         val ref = "${colName(c)}${r + 1}"
                         val raw = cells[ref] ?: ""
-                        val value = if (raw.isEmpty()) "" else {
-                            val evaluated = evalSheetCell(raw, { cells[it] ?: "" })
-                            if (evaluated == null) raw else {
-                                val rounded = (evaluated * 100).toLong() / 100.0
-                                if (raw.startsWith("=")) rounded.toString() else raw
-                            }
-                        }
+                        val value = if (raw.startsWith("=")) calculated[ref] ?: "…" else raw
                         val isFormula = raw.startsWith("=")
                         Box(
                             Modifier

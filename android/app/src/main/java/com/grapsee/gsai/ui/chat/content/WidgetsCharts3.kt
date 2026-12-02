@@ -1119,80 +1119,60 @@ internal fun DendrogramChart(w: ChartWidget) {
 
 @Composable
 internal fun DepthChart(w: ChartWidget) {
-    val bids = w.bids.take(40).map { it[0] to it.getOrElse(1) { 0f } }
-    val asks = w.asks.take(40).map { it[0] to it.getOrElse(1) { 0f } }
-    if (bids.isEmpty() && asks.isEmpty()) return
-    val maxSize = max(1f, (bids + asks).maxOfOrNull { it.second } ?: 1f)
-    val prices = (bids + asks).map { it.first }
-    val pLo = (prices.minOrNull() ?: 0f)
-    val pHi = max(pLo + 1e-4f, prices.maxOrNull() ?: 1f)
-    val bestBid = bids.maxOfOrNull { it.first }
-    val bestAsk = asks.minOfOrNull { it.first }
-    val spread = if (bestBid != null && bestAsk != null) bestAsk - bestBid else Float.NaN
+    fun levels(raw: List<List<Float>>, bid: Boolean): List<Pair<Float, Double>>? {
+        if (raw.any { it.size != 2 || !it[0].isFinite() || !it[1].isFinite() || it[1] < 0f }) return null
+        val ordered = if (bid) raw.sortedByDescending { it[0] } else raw.sortedBy { it[0] }
+        var running = 0.0
+        return ordered.map { running += it[1].toDouble(); it[0] to running }
+    }
+    val bids = remember(w.bids) { levels(w.bids, true) }
+    val asks = remember(w.asks) { levels(w.asks, false) }
+    val colors = GsTheme.colors
+    if (bids == null || asks == null || (bids.isEmpty() && asks.isEmpty())) {
+        Text("Depth chart requires finite [price, size] pairs with non-negative sizes.", color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    val all = bids + asks
+    val lo = all.minOf { it.first }.toDouble()
+    val hi = all.maxOf { it.first }.toDouble()
+    val span = (hi - lo).takeIf { it > 0 } ?: 1.0
+    val maxSize = all.maxOf { it.second }.coerceAtLeast(1.0)
     val jade = seriesInk(1)
     val crimson = seriesInk(9)
     val probe = rememberChartProbe()
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(190.dp)
-            .padding(top = 8.dp)
-            .pointerInput(bids, asks) {
-                detectTapGestures { tap ->
-                    val ch = size.height.toFloat()
-                    val rows = max(bids.size, asks.size).coerceAtMost(16)
-                    val rowH = (ch - 8f) / max(1, rows)
-                    val mid = ch / 2f
-                    if (tap.y < mid) {
-                        val ordered = bids.sortedByDescending { it.first }.take(16)
-                        if (ordered.isEmpty()) return@detectTapGestures
-                        val index = ((mid - tap.y) / rowH).toInt().coerceIn(0, ordered.size - 1)
-                        val entry = ordered[index]
-                        probe.select(
-                            ChartDatum(
-                                label = entry.first.toString(),
-                                value = entry.second,
-                                series = "bid",
-                                index = index
-                            )
-                        )
-                    } else {
-                        val ordered = asks.sortedBy { it.first }.take(16)
-                        if (ordered.isEmpty()) return@detectTapGestures
-                        val index = ((tap.y - mid) / rowH).toInt().coerceIn(0, ordered.size - 1)
-                        val entry = ordered[index]
-                        probe.select(
-                            ChartDatum(
-                                label = entry.first.toString(),
-                                value = entry.second,
-                                series = "ask",
-                                index = index
-                            )
-                        )
-                    }
-                }
+    fun position(p: Pair<Float, Double>, width: Float, height: Float): Offset =
+        Offset((width * (0.04 + 0.92 * (p.first.toDouble() - lo) / span)).toFloat(),
+            (height * (0.94 - 0.88 * p.second / maxSize)).toFloat())
+    Canvas(Modifier.fillMaxWidth().height(230.dp).pointerInput(bids, asks) {
+        detectTapGestures { tap ->
+            val candidates = bids.map { it to "bid" } + asks.map { it to "ask" }
+            val nearest = candidates.minByOrNull { (p, _) ->
+                (position(p, size.width.toFloat(), size.height.toFloat()) - tap).getDistance()
+            } ?: return@detectTapGestures
+            val p = nearest.first
+            probe.select(ChartDatum(label = p.first.toString(), value = p.second.coerceAtMost(Float.MAX_VALUE.toDouble()).toFloat(), series = "${nearest.second} cumulative size"))
+        }
+    }) {
+        val baseline = size.height * 0.94f
+        drawLine(GRID_INK, Offset(0f, baseline), Offset(size.width, baseline), 1.dp.toPx())
+        listOf(bids to jade, asks to crimson).forEach { (levels, ink) ->
+            if (levels.isEmpty()) return@forEach
+            val pts = levels.map { position(it, size.width, size.height) }
+            val line = Path().apply {
+                moveTo(pts.first().x, pts.first().y)
+                pts.zipWithNext().forEach { (a, b) -> lineTo(b.x, a.y); lineTo(b.x, b.y) }
             }
-    ) {
-        val cw = size.width
-        val ch = size.height
-        val midX = cw / 2f
-        val rowH = (ch - 8f) / max(1, max(bids.size, asks.size)).coerceAtMost(16)
-        bids.sortedByDescending { it.first }.take(16).forEachIndexed { i, (price, size) ->
-            val wpx = (size / maxSize) * (cw * 0.44f)
-            val y = ch / 2f - (i + 0.5f) * rowH
-            if (y >= 0f) drawRect(jade.copy(alpha = 0.75f), topLeft = Offset(midX - wpx, y), size = Size(wpx, (rowH - 2f).coerceAtLeast(2f)))
+            val area = Path().apply {
+                moveTo(pts.first().x, baseline)
+                lineTo(pts.first().x, pts.first().y)
+                pts.zipWithNext().forEach { (a, b) -> lineTo(b.x, a.y); lineTo(b.x, b.y) }
+                lineTo(pts.last().x, baseline)
+                close()
+            }
+            drawPath(area, ink.copy(alpha = 0.18f))
+            drawPath(line, ink, style = Stroke(2.dp.toPx()))
         }
-        asks.sortedBy { it.first }.take(16).forEachIndexed { i, (price, size) ->
-            val wpx = (size / maxSize) * (cw * 0.44f)
-            val y = ch / 2f + i * rowH
-            if (y <= ch) drawRect(crimson.copy(alpha = 0.75f), topLeft = Offset(midX, y), size = Size(wpx, (rowH - 2f).coerceAtLeast(2f)))
-        }
-        drawLine(GRID_INK, Offset(midX, 0f), Offset(midX, ch), strokeWidth = 1.2f)
     }
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("bid ${bestBid?.toString() ?: "—"}", style = MaterialTheme.typography.labelSmall, color = jade)
-        Text(if (spread.isNaN()) "" else "spread ${"%.2f".format(spread)}", style = MaterialTheme.typography.labelSmall, color = GsTheme.colors.textTertiary)
-        Text("ask ${bestAsk?.toString() ?: "—"}", style = MaterialTheme.typography.labelSmall, color = crimson)
-    }
-    ChartInspectBar(probe, "size", "Tap a level to read its size", jade)
+    Text("Price ${lo} – ${hi} · cumulative order size", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+    ChartInspectBar(probe, "size", "Tap a level to inspect cumulative size", jade)
 }

@@ -4797,6 +4797,7 @@ private struct EditorBodyView: View {
     let obj: [String: Any]
     let accent: Color
     @State private var cellOverrides: [String: String] = [:]
+    @State private var calculatedCells: [String: String] = [:]
     @State private var selectedCell: String = "B1"
     @State private var playhead: Double = 0.25
     @State private var isPlaying: Bool = false
@@ -4841,52 +4842,75 @@ private struct EditorBodyView: View {
         return map
     }
 
-    private func evalCell(_ ref: String, all: [String: String], depth: Int = 0) -> String {
-        guard depth < 6 else { return "#REF" }
-        let raw = (all[ref] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard raw.hasPrefix("=") else { return raw }
-        let expr = String(raw.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        if let rx = try? NSRegularExpression(pattern: "^(SUM|AVG|MIN|MAX)\\(([A-F])(\\d+):([A-F])(\\d+)\\)$"),
-           let m = rx.firstMatch(in: expr, range: NSRange(expr.startIndex..., in: expr)),
-           let fnR = Range(m.range(at: 1), in: expr),
-           let c1R = Range(m.range(at: 2), in: expr),
-           let r1R = Range(m.range(at: 3), in: expr),
-           let c2R = Range(m.range(at: 4), in: expr),
-           let r2R = Range(m.range(at: 5), in: expr) {
-            let fn = String(expr[fnR])
-            let c1 = Int(expr[c1R].unicodeScalars.first!.value) - 65
-            let c2 = Int(expr[c2R].unicodeScalars.first!.value) - 65
-            let r1 = Int(expr[r1R]) ?? 1
-            let r2 = Int(expr[r2R]) ?? 1
-            var vals: [Double] = []
-            for c in min(c1, c2)...max(c1, c2) {
-                for r in min(r1, r2)...max(r1, r2) {
-                    let subRef = "\(colName(c))\(r)"
-                    if let d = Double(evalCell(subRef, all: all, depth: depth + 1)) {
-                        vals.append(d)
+    private static func evaluateCells(_ all: [String: String]) -> [String: String] {
+        var cache: [String: String] = [:]
+        var visiting = Set<String>()
+        var budget = 8192
+        let rangeRegex = try? NSRegularExpression(pattern: "(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\\(([A-H])(\\d{1,2}):([A-H])(\\d{1,2})\\)")
+        let refRegex = try? NSRegularExpression(pattern: "\\b[A-H]\\d{1,2}\\b")
+        func cell(_ ref: String, depth: Int) -> String {
+            if let cached = cache[ref] { return cached }
+            guard depth < 12, budget > 0, visiting.insert(ref).inserted else { return "#REF" }
+            budget -= 1
+            defer { visiting.remove(ref) }
+            let raw = (all[ref] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard raw.hasPrefix("=") else { cache[ref] = raw; return raw }
+            guard raw.utf8.count <= 4096 else { return "#REF" }
+            var expr = String(raw.dropFirst()).uppercased()
+            if let regex = rangeRegex {
+                let matches = regex.matches(in: expr, range: NSRange(expr.startIndex..., in: expr))
+                for match in matches.reversed() {
+                    guard let whole = Range(match.range, in: expr),
+                          let fn = Range(match.range(at: 1), in: expr),
+                          let c1 = Range(match.range(at: 2), in: expr),
+                          let r1 = Range(match.range(at: 3), in: expr),
+                          let c2 = Range(match.range(at: 4), in: expr),
+                          let r2 = Range(match.range(at: 5), in: expr),
+                          let a = expr[c1].unicodeScalars.first,
+                          let b = expr[c2].unicodeScalars.first,
+                          let start = Int(expr[r1]), let end = Int(expr[r2]) else { return "#REF" }
+                    var values: [Double] = []
+                    for col in min(a.value,b.value)...max(a.value,b.value) {
+                        guard let letter = UnicodeScalar(col) else { return "#REF" }
+                        for row in min(start,end)...max(start,end) {
+                            guard budget > 0 else { return "#REF" }
+                            let value = cell("\(letter)\(row)", depth: depth + 1)
+                            if value == "#REF" { return value }
+                            if let n = Double(value), n.isFinite { values.append(n) }
+                        }
                     }
+                    let n: Double
+                    switch String(expr[fn]) {
+                    case "AVG", "AVERAGE": n = values.isEmpty ? 0 : values.reduce(0,+)/Double(values.count)
+                    case "MIN": n = values.min() ?? 0
+                    case "MAX": n = values.max() ?? 0
+                    case "COUNT": n = Double(values.count)
+                    default: n = values.reduce(0,+)
+                    }
+                    guard n.isFinite else { return "#REF" }
+                    expr.replaceSubrange(whole, with: String(n))
                 }
             }
-            guard !vals.isEmpty else { return "0" }
-            let result: Double = {
-                switch fn {
-                case "AVG": return vals.reduce(0, +) / Double(vals.count)
-                case "MIN": return vals.min() ?? 0
-                case "MAX": return vals.max() ?? 0
-                default: return vals.reduce(0, +)
+            var vars: [String:Double] = [:]
+            if let regex = refRegex {
+                for match in regex.matches(in: expr, range: NSRange(expr.startIndex..., in: expr)) {
+                    guard let range = Range(match.range, in: expr) else { continue }
+                    let key = String(expr[range]), value = cell(key, depth: depth + 1)
+                    if value == "#REF" { return value }
+                    vars[key] = Double(value) ?? 0
+                    vars[key.lowercased()] = vars[key]
                 }
-            }()
-            return result.truncatingRemainder(dividingBy: 1.0) == 0 ? String(format: "%.0f", result) : String(format: "%.2f", result)
-        }
-        var vars: [String: Double] = [:]
-        for (k, _) in all {
-            if k != ref, let d = Double(evalCell(k, all: all, depth: depth + 1)) {
-                vars[k] = d
-                vars[k.lowercased()] = d
             }
+            guard let result = CalcExprIOS.evalOptional(expr, vars: vars), result.isFinite else { return "#REF" }
+            let formatted = result.rounded() == result ? String(format:"%.0f", result) : String(format:"%.2f", result)
+            cache[ref] = formatted
+            return formatted
         }
-        let val = CalcExprIOS.eval(expr, vars: vars)
-        return val.truncatingRemainder(dividingBy: 1.0) == 0 ? String(format: "%.0f", val) : String(format: "%.2f", val)
+        for key in all.keys.sorted() {
+            if Task.isCancelled { break }
+            cache[key] = cell(key, depth: 0)
+        }
+        return cache
     }
 
     var body: some View {
@@ -5004,7 +5028,8 @@ private struct EditorBodyView: View {
                             ForEach(0..<4, id: \.self) { (c: Int) in
                                 let ref = "\(colName(c))\(r)"
                                 let isSel = selectedCell == ref
-                                let shown = evalCell(ref, all: merged)
+                                let raw = merged[ref] ?? ""
+                                let shown = raw.hasPrefix("=") ? (calculatedCells[ref] ?? "…") : raw
                                 Button {
                                     GSHaptics.select()
                                     selectedCell = ref
@@ -5027,6 +5052,12 @@ private struct EditorBodyView: View {
                     }
                 }
             }
+        }
+        .task(id: merged) {
+            let worker = Task.detached(priority: .userInitiated) { Self.evaluateCells(merged) }
+            let result = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
+            guard !Task.isCancelled else { return }
+            calculatedCells = result
         }
     }
 }

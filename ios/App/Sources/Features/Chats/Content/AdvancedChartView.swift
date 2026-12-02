@@ -623,6 +623,8 @@ struct AdvancedChartViewIOS: View {
     @State private var ready=false
     @State private var selected:Int?
     @State private var dataExpanded=false
+    @State private var observationPage=0
+    private let observationsPerPage=40
     @ScaledMetric(relativeTo:.caption) private var labelWidth:CGFloat=140
     @ScaledMetric(relativeTo:.body) private var baseFont:CGFloat=15
 
@@ -697,9 +699,24 @@ struct AdvancedChartViewIOS: View {
                     }
                 }
                 if !model.note.isEmpty{Text(model.note).font(.caption).foregroundStyle(Aero.textSecondary)}
+                let pageCount=max(1,(model.rows.count+observationsPerPage-1)/observationsPerPage)
+                let page=min(max(0,observationPage),pageCount-1)
+                let visibleRows=Array(model.rows.dropFirst(page*observationsPerPage).prefix(observationsPerPage))
+                if pageCount>1{
+                    HStack(spacing:8){
+                        Button("Previous"){observationPage=max(0,page-1)}.disabled(page==0).frame(minHeight:44)
+                        Spacer(minLength:0)
+                        Text("\(page+1) / \(pageCount)").font(.caption.monospacedDigit())
+                        Spacer(minLength:0)
+                        Button("Next"){observationPage=min(pageCount-1,page+1)}.disabled(page+1==pageCount).frame(minHeight:44)
+                    }.font(.subheadline)
+                }
                 Picker("Inspect observation",selection:$selected){
                     Text("Choose an observation").tag(Optional<Int>.none)
-                    ForEach(model.rows){row in Text(row.title).tag(Optional(row.id))}
+                    if let current=model.rows.first(where:{$0.id==selected}),!visibleRows.contains(where:{$0.id==current.id}){
+                        Text(current.title).tag(Optional(current.id))
+                    }
+                    ForEach(visibleRows){row in Text(row.title).tag(Optional(row.id))}
                 }.pickerStyle(.menu).frame(minHeight:44).accessibilityIdentifier("chart.observation.picker")
                 if let row=model.rows.first(where:{$0.id==selected}){
                     VStack(alignment:.leading,spacing:3){
@@ -707,9 +724,9 @@ struct AdvancedChartViewIOS: View {
                         Text(row.detail).font(.caption.monospacedDigit()).foregroundStyle(Aero.textSecondary)
                     }.frame(maxWidth:.infinity,alignment:.leading).textSelection(.enabled)
                 }
-                DisclosureGroup("All supplied observations (\(model.rows.count))",isExpanded:$dataExpanded){
+                DisclosureGroup("Observation data (\(model.rows.count) total)",isExpanded:$dataExpanded){
                     if dataExpanded{
-                        ForEach(model.rows){row in
+                        ForEach(visibleRows){row in
                             VStack(alignment:.leading,spacing:3){
                                 HStack(alignment:.firstTextBaseline,spacing:6){
                                     Circle().fill(color(row.hue)).frame(width:8,height:8)
