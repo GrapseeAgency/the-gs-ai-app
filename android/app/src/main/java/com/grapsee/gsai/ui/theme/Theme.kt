@@ -55,7 +55,7 @@ val LocalGsIsDark = staticCompositionLocalOf { false }
  *  - highContrast: semantic GsColors built with high-contrast raw values;
  *  - fontScale: multiplies the system font scale for the whole tree via
  *    LocalDensity, so every sp-sized text in the app truly rescales (the
- *    semantic GsTextSet code/metadata/button roles are pre-scaled here too);
+ *    semantic GsTextSet code/metadata/button roles use the same density);
  *  - haptics: publishes the global GsHaptics gate;
  *  - reduceAnimations + reduceMotion: publishes GsMotion.reduced;
  *  - screenReaderHints + highContrast: provided as composition locals;
@@ -73,27 +73,29 @@ fun TheGsAiTheme(
         else -> darkTheme
     }
     val highContrast = SettingsStore.highContrast
-    val fontScale = SettingsStore.fontScale
+    val fontScale = SettingsStore.fontScale.takeIf { it.isFinite() }?.coerceIn(0.85f, 1.30f) ?: 1f
 
     val gsColors = if (dark) {
         darkGsColors(highContrast, SettingsStore.accentId)
     } else {
         lightGsColors(highContrast, SettingsStore.accentId)
     }
-    // LocalDensity scales the WHOLE tree (every sp value). The semantic text
-    // roles (code/metadata/button) are not sp-resolved through Density in every
-    // custom drawing context, so they are pre-scaled here as well.
-    val textSet = remember(fontScale) { gsTextSet(fontScale) }
+    // TextStyle sizes are sp and already resolve through LocalDensity.
+    // Pre-scaling them as well would multiply the app preference twice.
+    val textSet = remember { gsTextSet(1f) }
 
     // Settings → platform gates (see GsHaptics.kt / Motion.kt).
     SyncHapticsGate()
     GsMotion.reduced = SettingsStore.reduceAnimations || SettingsStore.reduceMotion
 
     val baseDensity = LocalDensity.current
-    val scaledDensity = Density(
-        density = baseDensity.density,
-        fontScale = baseDensity.fontScale * SettingsStore.fontScale
-    )
+    val effectiveScale = if (baseDensity.fontScale > 1f)
+        maxOf(baseDensity.fontScale, baseDensity.fontScale * fontScale)
+    else baseDensity.fontScale * fontScale
+    // Retain the platform density implementation (including nonlinear font
+    // scaling) when the app's preference does not alter the system scale.
+    val scaledDensity = if (effectiveScale == baseDensity.fontScale) baseDensity
+        else Density(density = baseDensity.density, fontScale = effectiveScale)
 
     // System bars follow the APP theme, not the OS theme — otherwise a
     // forced-light app on a dark system renders unreadable status icons.

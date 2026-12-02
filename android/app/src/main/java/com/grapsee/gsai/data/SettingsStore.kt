@@ -178,7 +178,7 @@ object SettingsStore {
         lastSecurityCheckMillis = p.long(K.lastSecurityCheckMillis, lastSecurityCheckMillis)
         memory = p.bool(K.memory, memory)
         assistantAvatar = AssistantAvatarStyle.fromId(p.string(K.assistantAvatar, assistantAvatar.id))
-        fontScale = p.flt(K.fontScale, fontScale)
+        fontScale = validFontScale(p.flt(K.fontScale, fontScale))
         highContrast = p.bool(K.highContrast, highContrast)
         reduceMotion = p.bool(K.reduceMotion, reduceMotion)
         screenReaderHints = p.bool(K.screenReaderHints, screenReaderHints)
@@ -477,8 +477,13 @@ object SettingsStore {
     // Accessibility
     /** Live stage during a slider drag: memory only, no disk write per frame.
      *  The commit lands once in [updateFontScale] on release. */
-    fun stageFontScale(v: Float) { fontScale = v }
-    fun updateFontScale(v: Float) { fontScale = v; put(K.fontScale, v) }
+    private fun validFontScale(v: Float): Float =
+        if (v.isFinite()) v.coerceIn(0.85f, 1.30f) else 1f
+    fun stageFontScale(v: Float) { fontScale = validFontScale(v) }
+    fun updateFontScale(v: Float) {
+        fontScale = validFontScale(v)
+        put(K.fontScale, fontScale)
+    }
     fun updateHighContrast(v: Boolean) { highContrast = v; put(K.highContrast, v) }
     fun updateReduceMotion(v: Boolean) { reduceMotion = v; put(K.reduceMotion, v) }
     fun updateScreenReaderHints(v: Boolean) { screenReaderHints = v; put(K.screenReaderHints, v) }

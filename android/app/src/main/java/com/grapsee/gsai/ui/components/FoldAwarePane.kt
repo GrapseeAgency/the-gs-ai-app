@@ -94,20 +94,23 @@ private fun largestUnobstructedPane(
             // Ignore features outside the current pane. A fold can have zero
             // thickness, so do not use Rect.intersects for the split itself.
             val crosses = if (vertical) {
-                gap.left > pane.left && gap.right < pane.right &&
+                gap.left < pane.right && gap.right > pane.left &&
                     gap.bottom > pane.top && gap.top < pane.bottom
             } else {
-                gap.top > pane.top && gap.bottom < pane.bottom &&
+                gap.top < pane.bottom && gap.bottom > pane.top &&
                     gap.right > pane.left && gap.left < pane.right
             }
+            // Features can straddle a window edge after a resize. Clamp the
+            // cut to that window rather than silently placing controls on it.
             if (!crosses) listOf(pane)
             else if (vertical) listOf(
-                Rect(pane.left, pane.top, gap.left, pane.bottom),
-                Rect(gap.right, pane.top, pane.right, pane.bottom)
-            ) else listOf(
-                Rect(pane.left, pane.top, pane.right, gap.top),
-                Rect(pane.left, gap.bottom, pane.right, pane.bottom)
-            )
+                Rect(pane.left, pane.top, gap.left.coerceIn(pane.left, pane.right), pane.bottom),
+                Rect(gap.right.coerceIn(pane.left, pane.right), pane.top, pane.right, pane.bottom)
+            ).filter { it.width() > 0 && it.height() > 0 }
+            else listOf(
+                Rect(pane.left, pane.top, pane.right, gap.top.coerceIn(pane.top, pane.bottom)),
+                Rect(pane.left, gap.bottom.coerceIn(pane.top, pane.bottom), pane.right, pane.bottom)
+            ).filter { it.width() > 0 && it.height() > 0 }
         }
     }
     return candidates.maxByOrNull { it.width().toLong() * it.height() } ?: full

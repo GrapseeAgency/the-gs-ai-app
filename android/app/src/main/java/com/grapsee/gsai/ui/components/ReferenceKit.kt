@@ -661,11 +661,12 @@ fun RefPrimaryButton(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .then(
                 if (enabled) Modifier.shadow(14.dp, shape, ambientColor = colors.accent.copy(alpha = 0.35f), spotColor = colors.accent.copy(alpha = 0.30f))
                 else Modifier
             )
+            .kineticPress()
             .clip(shape)
             .background(
                 if (enabled) Brush.horizontalGradient(listOf(colors.accentStrong, colors.accent))
@@ -678,18 +679,20 @@ fun RefPrimaryButton(
                 role = Role.Button,
                 onClickLabel = label,
                 onClick = onClick
-            ),
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = if (enabled) colors.onAccent else colors.textSecondary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) colors.onAccent else colors.textTertiary
+            color = if (enabled) colors.onAccent else colors.textSecondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
 }
@@ -700,7 +703,7 @@ fun RefQuietButton(label: String, onClick: () -> Unit, modifier: Modifier = Modi
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .heightIn(min = 50.dp)
             .gsGlass(GsGlassRole.FloatingControl, RoundedCornerShape(999.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -711,7 +714,8 @@ fun RefQuietButton(label: String, onClick: () -> Unit, modifier: Modifier = Modi
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
