@@ -148,60 +148,51 @@ fun RefGroupHeader(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = GsTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 0.dp, end = 0.dp, top = 18.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leadingIcon != null) {
-            Icon(
-                leadingIcon,
-                contentDescription = null,
-                tint = colors.accentStrong,
-                modifier = Modifier.size(15.dp),
-            )
-            Spacer(Modifier.width(6.dp))
+    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp)) {
+        val compact = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.2f
+        val headingContent: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (leadingIcon != null) {
+                    Icon(leadingIcon, contentDescription = null, tint = colors.accentStrong,
+                        modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    fontFamily = GsFonts.Product, color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() })
+            }
         }
-        Text(
-            text = title,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = GsFonts.Product,
-            color = colors.textPrimary,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.weight(1f))
-        if (caption != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = if (onCaptionClick != null) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = caption, onClick = onCaptionClick)
-                } else {
-                    Modifier
-                },
-            ) {
-                Text(
-                    text = caption,
-                    fontSize = 10.5.sp,
-                    fontFamily = GsFonts.Product,
-                    color = colors.textTertiary,
-                    maxLines = 1,
-                )
-                if (onCaptionClick != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        com.grapsee.gsai.ui.icons.GsIcons.ArrowRight,
-                        contentDescription = null,
-                        tint = colors.textTertiary,
-                        modifier = Modifier.size(12.dp),
-                    )
+        val detail: @Composable () -> Unit = {
+            if (caption != null) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    modifier = if (onCaptionClick != null) Modifier.heightIn(min = 48.dp)
+                        .kineticPress().gsGlass(GsGlassRole.CompactControl, RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClickLabel = caption, onClick = onCaptionClick)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                    else Modifier) {
+                    Text(caption, fontSize = 12.sp, fontFamily = GsFonts.Product,
+                        color = colors.textSecondary, modifier = Modifier.weight(1f, fill = false))
+                    if (onCaptionClick != null) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(com.grapsee.gsai.ui.icons.GsIcons.ArrowRight, contentDescription = null,
+                            tint = colors.textSecondary, modifier = Modifier.size(17.dp))
+                    }
                 }
             }
         }
-        if (trailing != null) {
-            Spacer(Modifier.width(10.dp))
-            trailing()
+        if (compact) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                headingContent()
+                detail()
+                trailing?.invoke()
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { headingContent() }
+                if (caption != null) Box(Modifier.weight(1f, fill = false)) { detail() }
+                trailing?.invoke()
+            }
         }
     }
 }

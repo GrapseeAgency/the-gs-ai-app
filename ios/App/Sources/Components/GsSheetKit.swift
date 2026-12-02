@@ -100,8 +100,6 @@ struct GsSheetPage<Content: View>: View {
                 }
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Back")
-            } else {
-                Color.clear.frame(width: 44, height: 44)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -111,7 +109,7 @@ struct GsSheetPage<Content: View>: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(GsSheetType.pageSubtitle())
-                        .foregroundStyle(Aero.textTertiary)
+                        .foregroundStyle(Aero.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -149,42 +147,75 @@ struct GsSheetGroupHeader: View {
         self.trailing = trailing
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        heading.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 8)
+                        detail.fixedSize(horizontal: true, vertical: false)
+                        if let trailing { trailing }
+                    }
+                    stacked
+                }
+            }
+        }
+        .padding(.top, 16)
+        .padding(.bottom, 7)
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading
+            detail
+            if let trailing { trailing }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var heading: some View {
         HStack(spacing: 6) {
             if let glyph {
-                NexlyGlyph(name: glyph, size: 13, color: ExplorePalette.apricotFg)
+                NexlyGlyph(name: glyph, size: 18, color: Aero.textSecondary)
+                    .accessibilityHidden(true)
             }
             Text(title)
                 .font(GsSheetType.groupTitle())
                 .foregroundStyle(Aero.text)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            if let caption {
-                if let onCaption {
-                    Button(action: onCaption) {
-                        HStack(spacing: 4) {
-                            Text(caption)
-                                .font(GsSheetType.groupCaption())
-                                .foregroundStyle(Aero.textTertiary)
-                            NexlyGlyph(name: "arrow-right", size: 11, color: Aero.textTertiary)
-                        }
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let caption {
+            if let onCaption {
+                Button(action: onCaption) {
+                    HStack(spacing: 4) {
+                        Text(caption).font(GsSheetType.groupCaption())
+                            .fixedSize(horizontal: false, vertical: true)
+                        NexlyGlyph(name: "arrow-right", size: 17, color: Aero.textSecondary)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(caption)
-                } else {
-                    Text(caption)
-                        .font(GsSheetType.groupCaption())
-                        .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                    .foregroundStyle(Aero.text)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Capsule())
                 }
-            }
-            if let trailing {
-                trailing
+                .buttonStyle(KineticPressStyle())
+                .accessibilityLabel(caption)
+            } else {
+                Text(caption)
+                    .font(GsSheetType.groupCaption())
+                    .foregroundStyle(Aero.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 0)
-        .padding(.top, 16)
-        .padding(.bottom, 7)
     }
 }
 

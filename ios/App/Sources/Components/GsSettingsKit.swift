@@ -106,8 +106,6 @@ struct GsSettingsHeader: View {
                 }
                 .buttonStyle(KineticPressStyle())
                 .accessibilityLabel("Back")
-            } else {
-                Color.clear.frame(width: 44, height: 44)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -116,7 +114,7 @@ struct GsSettingsHeader: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
-                        .foregroundStyle(Aero.textTertiary)
+                        .foregroundStyle(Aero.textSecondary)
                 }
             }
             Spacer(minLength: 0)
@@ -138,38 +136,66 @@ struct GsGroupHeader: View {
     /// the group only previews.
     var action: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
-                .foregroundStyle(Aero.text)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let caption {
-                if let action {
-                    Button(action: action) {
-                        HStack(spacing: 4) {
-                            Text(caption)
-                                .font(Aero.caption())
-                                .foregroundStyle(Aero.textTertiary)
-                                .lineLimit(1)
-                            NexlyGlyph(name: "arrow-right", size: 11, color: Aero.textTertiary)
-                        }
-                        .contentShape(Rectangle())
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        heading.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 8)
+                        detail.fixedSize(horizontal: true, vertical: false)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(caption)
-                } else {
-                    Text(caption)
-                        .font(Aero.caption())
-                        .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(1)
+                    stacked
                 }
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 14)
-        .padding(.bottom, 7)
+        .padding(.top, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading
+            detail
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var heading: some View {
+        Text(title)
+            .font(.custom(Aero.productName(.semibold), size: 17, relativeTo: .headline))
+            .foregroundStyle(Aero.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let caption {
+            if let action {
+                Button(action: action) {
+                    HStack(spacing: 4) {
+                        Text(caption).font(Aero.caption())
+                            .fixedSize(horizontal: false, vertical: true)
+                        NexlyGlyph(name: "arrow-right", size: 17, color: Aero.textSecondary)
+                    }
+                    .foregroundStyle(Aero.text)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .gsCapsuleGlass(.compactControl)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(KineticPressStyle())
+            } else {
+                Text(caption)
+                    .font(Aero.caption())
+                    .foregroundStyle(Aero.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
