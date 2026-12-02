@@ -253,14 +253,10 @@ internal fun HomeContent(
         }
         Column(Modifier.align(Alignment.TopCenter).safeDrawingPadding()
             .widthIn(max = 800.dp).fillMaxSize()) {
-            HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp)
-            ) {
+            if (!compactHeight) HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)) {
+                if (compactHeight) HomeHeader(onAssistant = onOpenVoice, onMenu = onOpenDrawer)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(if (compactHeight) 12.dp else 52.dp))
                 // Reference order: the thread you were just in sits ABOVE the
                 // greeting, as a readable glass preview — the fastest way back
@@ -314,6 +310,7 @@ internal fun HomeContent(
                     onClick = { suggestions.firstOrNull()?.let { onStartPrompt(it.prompt) } },
                 )
                 Spacer(Modifier.height(20.dp))
+                }
             }
             // Give the dock real layout space. The scroll viewport ends above
             // the dock at its actual height; no guessed clearance can hide

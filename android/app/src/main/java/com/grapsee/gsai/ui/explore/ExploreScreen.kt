@@ -386,7 +386,7 @@ private fun ExplorePage(
     inkBody: Color,
     inkMuted: Color,
     bottomOverlay: (@Composable () -> Unit)? = null,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.(Boolean) -> Unit,
 ) {
     val isDark = LocalGsIsDark.current
     Box(Modifier.fillMaxSize()) {
@@ -400,22 +400,21 @@ private fun ExplorePage(
                 modifier = Modifier.matchParentSize(),
             )
         }
-        Column(
-            Modifier
-                .align(Alignment.TopCenter)
-                .safeDrawingPadding()
-                .widthIn(max = 800.dp)
-                .fillMaxSize(),
-        ) {
-            if (bottomOverlay != null) {
-                Column(Modifier.weight(1f).fillMaxWidth(), content = content)
-                Box(Modifier.align(Alignment.CenterHorizontally)
-                    .widthIn(max = 560.dp).fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    bottomOverlay()
+        BoxWithConstraints(Modifier.align(Alignment.TopCenter).safeDrawingPadding()
+            .widthIn(max = 800.dp).fillMaxSize()) {
+            val short = maxHeight < 400.dp ||
+                (maxHeight < 560.dp && LocalDensity.current.fontScale > 1.25f)
+            Column(Modifier.fillMaxSize()) {
+                if (bottomOverlay != null) {
+                    Column(Modifier.weight(1f).fillMaxWidth()) { content(short) }
+                    Box(Modifier.align(Alignment.CenterHorizontally)
+                        .widthIn(max = 560.dp).fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        bottomOverlay()
+                    }
+                } else {
+                    content(short)
                 }
-            } else {
-                content()
             }
         }
     }
@@ -805,31 +804,29 @@ fun ExploreScreen(
                 onOpenSettings = onOpenSettings,
             )
         },
-    ) {
-        ExplorePageHeader(
-            inkStrong = inkStrong,
-            inkMuted = inkMuted,
-            searchOpen = searchOpen,
-            onToggleSearch = {
-                searchOpen = !searchOpen
-                if (!searchOpen) query = ""
-            },
-        )
-
-        AnimatedVisibility(
-            visible = searchOpen,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
-        ) {
-            ExploreSearchField(query, { query = it }, inkBody, inkMuted)
+    ) { short ->
+        val chrome: @Composable () -> Unit = {
+            ExplorePageHeader(
+                inkStrong = inkStrong,
+                inkMuted = inkMuted,
+                searchOpen = searchOpen,
+                onToggleSearch = {
+                    searchOpen = !searchOpen
+                    if (!searchOpen) query = ""
+                },
+            )
+            AnimatedVisibility(
+                visible = searchOpen,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                ExploreSearchField(query, { query = it }, inkBody, inkMuted)
+            }
         }
-
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(scroll)
-                .padding(horizontal = 16.dp),
-        ) {
+        if (!short) chrome()
+        Column(Modifier.weight(1f).verticalScroll(scroll)) {
+            if (short) chrome()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(10.dp))
 
             if (query.isNotBlank()) {
@@ -1009,6 +1006,7 @@ fun ExploreScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -1324,31 +1322,29 @@ fun DiscoverScreen(
     var draft by rememberSaveable { mutableStateOf("") }
     val canSend = draft.isNotBlank()
 
-    ExplorePage(inkStrong, inkHeader, inkBody, inkMuted) {
-        ExplorePageHeader(
-            inkStrong = inkStrong,
-            inkMuted = inkMuted,
-            searchOpen = searchOpen,
-            onToggleSearch = {
-                searchOpen = !searchOpen
-                if (!searchOpen) query = ""
-            },
-        )
-
-        AnimatedVisibility(
-            visible = searchOpen,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
-        ) {
-            ExploreSearchField(query, { query = it }, inkBody, inkMuted)
+    ExplorePage(inkStrong, inkHeader, inkBody, inkMuted) { short ->
+        val chrome: @Composable () -> Unit = {
+            ExplorePageHeader(
+                inkStrong = inkStrong,
+                inkMuted = inkMuted,
+                searchOpen = searchOpen,
+                onToggleSearch = {
+                    searchOpen = !searchOpen
+                    if (!searchOpen) query = ""
+                },
+            )
+            AnimatedVisibility(
+                visible = searchOpen,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                ExploreSearchField(query, { query = it }, inkBody, inkMuted)
+            }
         }
-
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(scroll)
-                .padding(horizontal = 16.dp),
-        ) {
+        if (!short) chrome()
+        Column(Modifier.weight(1f).verticalScroll(scroll)) {
+            if (short) chrome()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(10.dp))
 
             if (query.isNotBlank()) {
@@ -1527,6 +1523,7 @@ fun DiscoverScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
+            }
         }
 
         // COMPOSER — the reference's Ask me anything with the paper plane

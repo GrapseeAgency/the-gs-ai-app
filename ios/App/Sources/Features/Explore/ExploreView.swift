@@ -580,11 +580,20 @@ struct ExploreView: View {
         ZStack {
             ExploreBackdrop()
                 .allowsHitTesting(false)
+            GeometryReader { viewport in
+            let short = viewport.size.height < 400
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
-                    header
-                    if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
+                    if !short {
+                        header
+                        if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
+                    }
                     ScrollView(showsIndicators: false) {
+                        VStack(spacing: 0) {
+                        if short {
+                            header.id("explore-compact-top")
+                            if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
+                        }
                         VStack(alignment: .leading, spacing: 12) {
                             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                                 resultsSection
@@ -602,11 +611,12 @@ struct ExploreView: View {
                         .padding(.horizontal, 16)
                         .padding(.top, 6)
                         .padding(.bottom, 16)
+                        }
                     }
                     ExploreDock(
                         onOpenHome: onOpenHome,
                         onScrollToTop: {
-                            withAnimation { proxy.scrollTo("explore-top", anchor: .top) }
+                            withAnimation { proxy.scrollTo(short ? "explore-compact-top" : "explore-top", anchor: .top) }
                         },
                         onOpenSettings: onOpenSettings
                     )
@@ -616,6 +626,7 @@ struct ExploreView: View {
                 }
                 .frame(maxWidth: 800)
                 .frame(maxWidth: .infinity)
+            }
             }
         }
         // The page paints its own header and dock; a system bar on top of them
@@ -1056,10 +1067,19 @@ struct DiscoverView: View {
         ZStack {
             ExploreBackdrop()
                 .allowsHitTesting(false)
+            GeometryReader { viewport in
+            let short = viewport.size.height < 400
             VStack(spacing: 0) {
-                header
-                if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
+                if !short {
+                    header
+                    if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
+                }
                 ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                    if short {
+                        header
+                        if searchOpen { searchField.transition(.opacity.combined(with: .move(edge: .top))) }
+                    }
                     VStack(alignment: .leading, spacing: 12) {
                         if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                             resultsSection
@@ -1073,11 +1093,13 @@ struct DiscoverView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                     .padding(.bottom, 14)
+                    }
                 }
                 composer
             }
             .frame(maxWidth: 800)
             .frame(maxWidth: .infinity)
+            }
         }
         // Same as Explore: this header is the chrome, and the system bar sat
         // over it. The explicit back control below replaces the bar's.
