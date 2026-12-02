@@ -230,12 +230,12 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
                 Text(title)
                     .font(.custom(Aero.productName(.medium), size: 15, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail)
                         .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
-                        .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(2)
+                        .foregroundStyle(Aero.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 8)
@@ -247,7 +247,8 @@ struct GsSettingsRow<Leading: View, Trailing: View>: View {
         // 17/13.5; both rows then measure 42.5 and the 43.5 pitch is the same
         // on both platforms, which is the number the reference fixes.
         .padding(.vertical, 4.25)
-        .frame(minHeight: 42.5)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
         .overlay(alignment: .bottom) {
             if showDivider {
                 // The mock's hairline is a whisper: 1.2-1.8 L below the card.
@@ -314,10 +315,10 @@ struct GsWellTile: View {
                 rim.opacity(opaque ? 0.85 : (dark ? 0.36 : 0.95)),
                 rim.opacity(opaque ? 0.85 : (dark ? 0.12 : 0.45))
             ], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-            NexlyGlyph(name: glyph, size: size * 0.52, color: ink)
+            NexlyGlyph(name: glyph, size: size * 0.58, color: ink)
         }
         .frame(width: size, height: size)
-        .shadow(color: tone.ink.opacity(0.16), radius: 3, x: 0, y: 1)
+        .shadow(color: opaque ? .clear : tone.ink.opacity(0.12), radius: opaque ? 0 : 2, x: 0, y: 1)
         .accessibilityHidden(true)
     }
 }

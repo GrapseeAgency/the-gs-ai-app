@@ -118,8 +118,8 @@ internal fun Modifier.gsTonalWell(tone: GsWellTone, shape: Shape): Modifier {
         else -> tone.wash.copy(alpha = 0.88f)
     }
     val rim = if (highContrast) colors.textPrimary else Color.White
-    return shadow(3.dp, shape, ambientColor = tone.ink.copy(alpha = 0.10f),
-        spotColor = tone.ink.copy(alpha = 0.16f))
+    return then(if (highContrast) Modifier else Modifier.shadow(2.dp, shape,
+        ambientColor = tone.ink.copy(alpha = 0.08f), spotColor = tone.ink.copy(alpha = 0.12f)))
         .background(Brush.verticalGradient(listOf(top, bottom)), shape)
         .border(1.dp, Brush.verticalGradient(listOf(
             rim.copy(alpha = if (highContrast) 0.85f else if (dark) 0.36f else 0.95f),
@@ -226,7 +226,7 @@ fun RefWellTile(
             icon,
             contentDescription = null,
             tint = gsTonalWellInk(tone),
-            modifier = Modifier.size(size * 0.52f),
+            modifier = Modifier.size(size * 0.58f),
         )
     }
 }
@@ -264,10 +264,10 @@ fun RefNavRow(
     val colors = GsTheme.colors
     val base = Modifier
         .fillMaxWidth()
-        .heightIn(min = 42.5.dp)
+        .heightIn(min = 52.dp)
         .then(
             if (onClick != null) {
-                Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
+                Modifier.kineticPress().clickable(role = Role.Button, onClickLabel = title, onClick = onClick)
             } else {
                 Modifier
             }
@@ -291,24 +291,20 @@ fun RefNavRow(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                fontSize = 11.sp,
-                lineHeight = 12.sp,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
                 fontWeight = FontWeight.Medium,
                 fontFamily = GsFonts.Product,
                 color = if (danger) colors.error else colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
                 Spacer(Modifier.height(1.dp))
                 Text(
                     subtitle,
-                    fontSize = 10.5.sp,
-                    lineHeight = 10.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
                     fontFamily = GsFonts.Product,
-                    color = colors.textTertiary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    color = colors.textSecondary,
                 )
             }
         }
@@ -335,8 +331,8 @@ fun DefaultChevron() {
     Icon(
         com.grapsee.gsai.ui.icons.GsIcons.ChevronRight,
         contentDescription = null,
-        tint = colors.textTertiary,
-        modifier = Modifier.size(16.dp),
+        tint = colors.textSecondary,
+        modifier = Modifier.size(19.dp),
     )
 }
 
@@ -355,7 +351,7 @@ fun RefRowDivider(startIndent: Dp = 50.dp) {
             .fillMaxWidth()
             .padding(start = startIndent, end = 12.dp)
             .height(1.dp)
-            .background(GsTheme.colors.divider.copy(alpha = 0.25f)),
+            .background(GsTheme.colors.divider.copy(alpha = if (SettingsStore.highContrast) 1f else 0.45f)),
     )
 }
 
