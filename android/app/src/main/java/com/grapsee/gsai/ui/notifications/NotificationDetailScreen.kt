@@ -3,6 +3,9 @@ package com.grapsee.gsai.ui.notifications
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -136,9 +139,10 @@ fun NotificationDetailScreen(
                         color = colors.textPrimary,
                     )
                     Spacer(Modifier.height(3.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         RefTagPill(style.label, style.tone.ink)
-                        Spacer(Modifier.width(6.dp))
                         Text(
                             relativeNoticeTime(notice.createdAtMillis, now),
                             fontSize = 10.5.sp,

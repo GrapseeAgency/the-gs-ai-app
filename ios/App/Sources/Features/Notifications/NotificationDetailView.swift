@@ -75,11 +75,14 @@ struct NotificationDetailView: View {
                             .font(Aero.specFont(15, .semibold, relativeTo: .headline))
                             .foregroundStyle(Aero.text)
                             .fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: 6) {
-                            GsTagPill(text: style.label, tone: style.tone.ink)
-                            Text(GsNoticeStyle.relative(notice.createdAt, now: now))
-                                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
-                                .foregroundStyle(Aero.textTertiary)
+                        let category = GsTagPill(text: style.label, tone: style.tone.ink)
+                        let moment = Text(GsNoticeStyle.relative(notice.createdAt, now: now))
+                            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
+                            .foregroundStyle(Aero.textTertiary)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) { category; moment }
+                                .fixedSize(horizontal: true, vertical: false)
+                            VStack(alignment: .leading, spacing: 4) { category; moment }
                         }
                     }
                     Spacer(minLength: 0)

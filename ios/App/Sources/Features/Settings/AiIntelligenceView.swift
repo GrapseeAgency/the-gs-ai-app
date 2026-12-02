@@ -207,19 +207,27 @@ struct AiIntelligenceView: View {
             HStack(spacing: 11) {
                 GsWellTile(glyph: model.glyph, tone: model.tone, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(model.title)
-                            .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
-                            .foregroundStyle(Aero.text)
-                            .lineLimit(1)
-                        if model.recommended {
-                            GsTagPill(text: "Recommended", tone: ExplorePalette.apricotFg)
+                    let name = Text(model.title)
+                        .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
+                        .foregroundStyle(Aero.text)
+                    if model.recommended {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                name
+                                GsTagPill(text: "Recommended", tone: ExplorePalette.apricotFg)
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            VStack(alignment: .leading, spacing: 4) {
+                                name.fixedSize(horizontal: false, vertical: true)
+                                GsTagPill(text: "Recommended", tone: ExplorePalette.apricotFg)
+                            }
                         }
+                    } else {
+                        name.fixedSize(horizontal: false, vertical: true)
                     }
                     Text(model.detail)
                         .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
-                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 6)

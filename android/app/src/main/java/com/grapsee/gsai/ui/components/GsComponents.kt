@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -640,6 +641,7 @@ fun GsScreenScaffold(
         val scrollHeader = scrollableContent && (maxHeight < 440.dp ||
             (maxHeight < 620.dp && LocalDensity.current.fontScale > 1.25f))
         val scrollState = rememberScrollState()
+        val compactActions = maxWidth < 360.dp || LocalDensity.current.fontScale > 1.25f
         Column(Modifier.fillMaxWidth()
             .then(if (scrollHeader) Modifier.verticalScroll(scrollState) else Modifier)
             .padding(top = GsMotion.spaceM)) {
@@ -674,7 +676,12 @@ fun GsScreenScaffold(
                 overflow = if (compactTitle) TextOverflow.Ellipsis else TextOverflow.Clip,
                 modifier = Modifier.weight(1f)
             )
-            actions()
+            if (!compactActions) actions()
+        }
+        if (compactActions) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = GsMotion.spaceM),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), content = actions)
         }
         if (subtitle != null) {
             Text(
