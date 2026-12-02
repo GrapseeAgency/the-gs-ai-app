@@ -168,7 +168,7 @@ struct HelpSupportView: View {
                 TextField(
                     "Search for help, topics, or keywords…",
                     text: $query)
-                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
                     .submitLabel(.search)
             }
@@ -196,7 +196,7 @@ struct HelpSupportView: View {
                         .font(Aero.specFont(11, .semibold, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                     Text("Try our AI assistant for instant answers to common questions.")
-                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -230,7 +230,7 @@ struct HelpSupportView: View {
         GsGroupCard {
             if visible.isEmpty {
                 Text("No topic matches \u{201C}\(query)\u{201D}. Try a shorter word, or contact support below.")
-                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -263,7 +263,7 @@ struct HelpSupportView: View {
                         .font(Aero.specFont(11, .semibold, relativeTo: .caption))
                         .foregroundStyle(Aero.text)
                     Text("Our support team is available 24/7 to assist you.")
-                        .font(.custom(Aero.productName(.regular), size: 8.5, relativeTo: .caption2))
+                        .font(Aero.specFont(8.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                 }
                 Spacer(minLength: 0)
@@ -310,7 +310,7 @@ struct HelpSupportView: View {
         HStack(spacing: 6) {
             NexlyGlyph(name: "heart", size: 12, color: GsWellTone.rose.ink)
             Text("Your satisfaction matters to us")
-                .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -376,7 +376,7 @@ struct GsHelpLibrarySheet: View {
                                         .font(Aero.specFont(12, .medium, relativeTo: .body))
                                         .foregroundStyle(Aero.text)
                                     Text(category.caption)
-                                        .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
+                                        .font(Aero.specFont(10, .regular, relativeTo: .caption2))
                                         .foregroundStyle(Aero.textTertiary)
                                 }
                                 Spacer()
@@ -432,7 +432,7 @@ struct GsHelpLibrarySheet: View {
                                                     .foregroundStyle(Aero.text)
                                                     .multilineTextAlignment(.leading)
                                                 Text(topic.answer)
-                                                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                                                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                                                     .foregroundStyle(Aero.textTertiary)
                                                     .lineLimit(2)
                                             }

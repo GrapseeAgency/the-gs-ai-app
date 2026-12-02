@@ -645,7 +645,7 @@ struct ExploreView: View {
                 .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1))
             VStack(alignment: .leading, spacing: 0) {
                 Text("Nexly")
-                    .font(.custom(Aero.productName(.bold), size: 15, relativeTo: .title3))
+                    .font(Aero.specFont(15, .bold, relativeTo: .title3))
                     .foregroundStyle(Aero.text)
                 Text("AI Companion")
                     .font(Aero.caption())
@@ -707,7 +707,7 @@ struct ExploreView: View {
             .background(Capsule().fill(ExplorePalette.discoverBg))
 
             Text("Explore AI\nPossibilities")
-                .font(.custom(Aero.productName(.bold), size: 17.5, relativeTo: .title2))
+                .font(Aero.specFont(17.5, .bold, relativeTo: .title2))
                 .foregroundStyle(Aero.text)
                 .lineSpacing(2)
 
@@ -1124,7 +1124,7 @@ struct DiscoverView: View {
                 .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1))
             VStack(alignment: .leading, spacing: 0) {
                 Text("Nexly")
-                    .font(.custom(Aero.productName(.bold), size: 15, relativeTo: .title3))
+                    .font(Aero.specFont(15, .bold, relativeTo: .title3))
                     .foregroundStyle(Aero.text)
                 Text("AI Companion")
                     .font(Aero.caption())
@@ -1181,7 +1181,7 @@ struct DiscoverView: View {
                 .foregroundStyle(Aero.textMuted)
                 .kerning(2)
             Text("Discover what\nyou can do with Nexly")
-                .font(.custom(Aero.productName(.bold), size: 17, relativeTo: .title2))
+                .font(Aero.specFont(17, .bold, relativeTo: .title2))
                 .foregroundStyle(Aero.text)
                 .lineSpacing(2)
             Text("AI tools, creative features and smart experiences — all in one place.")

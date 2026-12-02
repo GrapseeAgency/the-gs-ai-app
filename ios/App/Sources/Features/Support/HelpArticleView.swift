@@ -72,7 +72,7 @@ struct HelpArticleView: View {
                                 Circle().fill(topic.tone.wash)
                                 Circle().strokeBorder(topic.tone.ink.opacity(0.28), lineWidth: 0.8)
                                 Text("\(index + 1)")
-                                    .font(.custom(Aero.productName(.semibold), size: 10.5, relativeTo: .caption2))
+                                    .font(Aero.specFont(10.5, .semibold, relativeTo: .caption2))
                                     .foregroundStyle(topic.tone.ink)
                             }
                             .frame(width: 20, height: 20)
@@ -141,7 +141,7 @@ struct HelpArticleView: View {
             HStack(spacing: 5) {
                 NexlyGlyph(name: "heart", size: 10, color: Aero.textTertiary)
                 Text("Written for this build, not a generic FAQ.")
-                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
             }
             .frame(maxWidth: .infinity)

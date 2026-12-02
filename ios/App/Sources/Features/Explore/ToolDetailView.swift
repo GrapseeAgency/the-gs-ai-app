@@ -62,7 +62,7 @@ struct ToolDetailView: View {
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(tool.category.label.uppercased())
-                                .font(.custom(Aero.productName(.medium), size: 9.5, relativeTo: .caption2))
+                                .font(Aero.specFont(9.5, .medium, relativeTo: .caption2))
                                 .tracking(0.8)
                                 .foregroundStyle(toneInk)
                             Text(tool.title)
@@ -94,7 +94,7 @@ struct ToolDetailView: View {
                         ZStack {
                             Circle().fill(tool.bg.opacity(scheme == .dark ? 0.16 : 0.55))
                             Text("\(index + 1)")
-                                .font(.custom(Aero.productName(.semibold), size: 10, relativeTo: .caption2))
+                                .font(Aero.specFont(10, .semibold, relativeTo: .caption2))
                                 .foregroundStyle(toneInk)
                         }
                         .frame(width: 20, height: 20)
@@ -176,7 +176,7 @@ struct ToolDetailView: View {
                                         .font(Aero.specFont(12, .medium, relativeTo: .footnote))
                                         .foregroundStyle(Aero.text)
                                     Text(pair.subtitle)
-                                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                                         .foregroundStyle(Aero.textTertiary)
                                         .fixedSize(horizontal: false, vertical: true)
                                         .multilineTextAlignment(.leading)
@@ -199,7 +199,7 @@ struct ToolDetailView: View {
             Text(isTripPlanner
                  ? "The trip planner has its own screen: dates, pace and a day-by-day board you can edit."
                  : "A tool is a way of starting the same assistant. Nothing is installed and nothing is sent until you press send.")
-                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)
 

@@ -94,7 +94,7 @@ struct CollectionView: View {
 
             Spacer().frame(height: 14)
             Text("Each tool opens its own page first, with three openings to start from. Nothing is sent until you press send.")
-                .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.horizontal, 6)
 
@@ -130,7 +130,7 @@ struct CollectionView: View {
                         .foregroundStyle(Aero.text)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(tool.subtitle)
-                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)

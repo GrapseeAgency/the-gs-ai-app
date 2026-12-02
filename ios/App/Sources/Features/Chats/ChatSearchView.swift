@@ -367,7 +367,7 @@ struct ChatSearchView: View {
             GsWellTile(glyph: glyph, tone: tone, size: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
-                    .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                    .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                 Text(value)
                     .font(Aero.specFont(15, .semibold, relativeTo: .subheadline))
@@ -375,7 +375,7 @@ struct ChatSearchView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Text(caption)
-                    .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
+                    .font(Aero.specFont(9, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .lineLimit(1)
             }
@@ -399,7 +399,7 @@ struct ChatSearchView: View {
                 Button { router.path.append(.chats) } label: {
                     HStack(spacing: 4) {
                         Text("View all")
-                            .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                            .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                         NexlyGlyph(name: "arrow-right", size: 11, color: Aero.accent)
                     }
                     .foregroundStyle(Aero.accent)
@@ -446,13 +446,13 @@ struct ChatSearchView: View {
                             .foregroundStyle(Aero.text)
                             .lineLimit(1)
                         Text(Self.previewLine(store.lastMessage(for: conversation.id)))
-                            .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                            .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                             .foregroundStyle(Aero.textTertiary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 6)
                     Text(Self.moment(conversation.updatedAt))
-                        .font(.custom(Aero.productName(.regular), size: 9.5, relativeTo: .caption2))
+                        .font(Aero.specFont(9.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(1)
                 }
@@ -557,7 +557,7 @@ struct ChatSearchView: View {
                         .foregroundStyle(Aero.text)
                         .lineLimit(1)
                     Text(action.detail)
-                        .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
+                        .font(Aero.specFont(10, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(1)
                 }
@@ -608,7 +608,7 @@ struct ChatSearchView: View {
     private var resultsSection: some View {
         Group {
             Text("\(visibleHits.count) result\(visibleHits.count == 1 ? "" : "s")")
-                .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
+                .font(Aero.specFont(10.5, .medium, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .padding(.leading, 4)
                 .padding(.top, 14)
@@ -621,7 +621,7 @@ struct ChatSearchView: View {
             }
 
             Text("Search runs across every conversation on this device. Nothing is sent to a server.")
-                .font(.custom(Aero.productName(.regular), size: 10, relativeTo: .caption2))
+                .font(Aero.specFont(10, .regular, relativeTo: .caption2))
                 .foregroundStyle(Aero.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 6)
@@ -639,7 +639,7 @@ struct ChatSearchView: View {
                         .foregroundStyle(Aero.text)
                         .lineLimit(1)
                     Text("\(hit.snippet) · \(hit.moment)")
-                        .font(.custom(Aero.productName(.regular), size: 10.5, relativeTo: .caption2))
+                        .font(Aero.specFont(10.5, .regular, relativeTo: .caption2))
                         .foregroundStyle(Aero.textTertiary)
                         .lineLimit(2)
                 }

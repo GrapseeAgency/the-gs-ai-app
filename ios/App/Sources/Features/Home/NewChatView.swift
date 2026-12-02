@@ -67,7 +67,7 @@ struct NewChatView: View {
                     .padding(.top, 4)
                     VStack(spacing: 4) {
                         Text("Start a New Chat")
-                            .font(.custom(Aero.productName(.medium), size: 22, relativeTo: .title2))
+                            .font(Aero.specFont(22, .medium, relativeTo: .title2))
                             .foregroundStyle(Aero.text)
                         Text("Ask anything, get instant answers,\nor explore something new.")
                             .font(Aero.specFont(10.5, .regular, relativeTo: .caption))
@@ -115,7 +115,7 @@ struct NewChatView: View {
                     .font(Aero.specFont(17, .medium, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
                 Text("Your AI companion.\nAlways.")
-                    .font(.custom(Aero.productName(.regular), size: 9.5, relativeTo: .caption2))
+                    .font(Aero.specFont(9.5, .regular, relativeTo: .caption2))
                     .foregroundStyle(Aero.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
