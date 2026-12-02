@@ -333,7 +333,6 @@ private fun ModelTag(label: String) {
             fontSize = 10.5.sp,
             fontFamily = GsFonts.Product,
             color = colors.textSecondary,
-            maxLines = 1,
         )
     }
 }

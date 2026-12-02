@@ -45,6 +45,7 @@ import com.grapsee.gsai.ui.components.RefDivider
 import com.grapsee.gsai.ui.components.RefEmptyState
 import com.grapsee.gsai.ui.components.RefIconTile
 import com.grapsee.gsai.ui.components.RefPage
+import com.grapsee.gsai.ui.components.RefMeasuredTrailingRow
 import com.grapsee.gsai.ui.components.gsConversationTitle
 import com.grapsee.gsai.ui.icons.GsIcons
 import com.grapsee.gsai.ui.theme.GsTheme
@@ -150,7 +151,7 @@ private fun ArchivedRow(
     onRestore: () -> Unit,
     onMore: () -> Unit,
 ) {
-    Row(
+    RefMeasuredTrailingRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
@@ -162,16 +163,16 @@ private fun ArchivedRow(
                 onClick = onOpen
             )
             .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+        leading = {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         RefIconTile(GsIcons.Archive, tint = GsTheme.colors.textSecondary)
         Column(Modifier.weight(1f)) {
             Text(
                 gsConversationTitle(entity.title),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = GsTheme.colors.textPrimary,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -180,10 +181,16 @@ private fun ArchivedRow(
                 color = GsTheme.colors.textSecondary
             )
         }
-        GsIconButton(GsIcons.ArchiveRestore, "Unarchive", onRestore,
-            iconTint = GsTheme.colors.accentStrong)
-        GsIconButton(GsIcons.EllipsisVertical, "More actions", onMore)
-    }
+        }
+        },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GsIconButton(GsIcons.ArchiveRestore, "Unarchive", onRestore,
+                    iconTint = GsTheme.colors.accentStrong)
+                GsIconButton(GsIcons.EllipsisVertical, "More actions", onMore)
+            }
+        }
+    )
 }
 
 /** Shared relative-time formatter for chat rows (kept tiny, no external deps). */

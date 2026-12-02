@@ -144,8 +144,7 @@ fun AccountSecurityScreen(
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = GsFonts.Product,
                             color = GsTheme.colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         Spacer(Modifier.width(4.dp))
                         Icon(
@@ -161,8 +160,6 @@ fun AccountSecurityScreen(
                         fontSize = 10.5.sp,
                         fontFamily = GsFonts.Product,
                         color = GsTheme.colors.textTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(4.dp))
                     PlanPill()
@@ -422,7 +419,6 @@ private fun PlanPill() {
             fontWeight = FontWeight.Medium,
             fontFamily = GsFonts.Product,
             color = tone.ink,
-            maxLines = 1,
         )
     }
 }

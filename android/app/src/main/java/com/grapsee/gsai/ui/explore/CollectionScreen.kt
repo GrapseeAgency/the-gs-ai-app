@@ -225,8 +225,6 @@ private fun CollectionToolCard(tool: ExploreTool, onOpen: () -> Unit) {
                 fontWeight = FontWeight.Medium,
                 fontFamily = GsFonts.Product,
                 color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 tool.subtitle,
@@ -234,8 +232,6 @@ private fun CollectionToolCard(tool: ExploreTool, onOpen: () -> Unit) {
                 lineHeight = 14.sp,
                 fontFamily = GsFonts.Product,
                 color = colors.textTertiary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(8.dp))

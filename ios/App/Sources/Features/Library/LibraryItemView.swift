@@ -144,18 +144,18 @@ struct LibraryItemView: View {
                         Text("Delete from library")
                             .font(Aero.specFont(15, .medium, relativeTo: .subheadline))
                             .foregroundStyle(Aero.danger)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("Remove it from this device for good")
                             .font(Aero.specFont(12.5, .regular, relativeTo: .caption))
                             .foregroundStyle(Aero.textTertiary)
-                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
                     NexlyGlyph(name: "chevron-right", size: 13, color: Aero.textTertiary)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4.25)
-                .frame(minHeight: 42.5)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(KineticPressStyle())
