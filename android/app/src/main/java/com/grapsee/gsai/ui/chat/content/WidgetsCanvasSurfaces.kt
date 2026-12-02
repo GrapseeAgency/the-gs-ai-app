@@ -167,7 +167,7 @@ private fun MindMapSurface(w: CanvasWidgetData) {
             }.ifEmpty { listOf(MapNodeState(0.5f, 0.3f)) }.toTypedArray()
         )
     }
-    val labels = remember(w) { w.nodes.map { it.label }.ifEmpty { listOf("Idea") } }
+    val labels = remember(w) { mutableStateListOf(*w.nodes.take(40).map { it.label }.ifEmpty { listOf("Idea") }.toTypedArray()) }
     val edges = remember(w) {
         mutableStateListOf(
             *w.edges.filter { it.size >= 2 && it[0] < w.nodes.size.coerceAtLeast(1) && it[1] < w.nodes.size.coerceAtLeast(1) }.toTypedArray()
@@ -176,10 +176,11 @@ private fun MindMapSurface(w: CanvasWidgetData) {
     var pxSize by remember { mutableStateOf(IntSize.Zero) }
     val nodeSizes = remember(w) { mutableStateMapOf<Int, IntSize>() }
     WidgetCardShell(w.title.ifEmpty { "Mind map" }, "canvas") {
+        val physicalCap = with(LocalDensity.current) { 4096.toDp() }
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(maxOf(240, ((nodes.size + 2) / 3) * 72).dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
+                .height((maxOf(240, ((nodes.size + 2) / 3) * 72).dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)).coerceAtMost(physicalCap))
                 .clipToBounds()
                 .onSizeChanged { pxSize = it }
         ) {
@@ -224,7 +225,9 @@ private fun MindMapSurface(w: CanvasWidgetData) {
                             .background(seriesInk(i % 12).copy(alpha = 0.16f), RoundedCornerShape(999.dp))
                             .border(1.dp, seriesInk(i % 12), RoundedCornerShape(999.dp))
                             .clickable {
+                                if (nodes.size >= 40) return@clickable
                                 val id = nodes.size
+                                labels.add("Idea ${id + 1}")
                                 nodes.add(MapNodeState((node.x + 0.18f).coerceAtMost(0.9f), (node.y + if (id % 2 == 0) 0.14f else -0.14f).coerceIn(0.08f, 0.9f)))
                                 edges.add(arrayListOf(i, id))
                             }
@@ -272,10 +275,11 @@ private fun DiagramSurface(w: CanvasWidgetData) {
     var pxSize by remember { mutableStateOf(IntSize.Zero) }
     val nodeSizes = remember(w) { mutableStateMapOf<Int, IntSize>() }
     WidgetCardShell(w.title.ifEmpty { "Diagram" }, "canvas") {
+        val physicalCap = with(LocalDensity.current) { 4096.toDp() }
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(maxOf(240, ((nodes.size + 2) / 3) * 72).dp * LocalDensity.current.fontScale.coerceIn(1f, 2f))
+                .height((maxOf(240, ((nodes.size + 2) / 3) * 72).dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)).coerceAtMost(physicalCap))
                 .clipToBounds()
                 .onSizeChanged { pxSize = it }
         ) {

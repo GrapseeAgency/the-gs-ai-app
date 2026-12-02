@@ -1457,7 +1457,7 @@ private fun WidgetFallback(block: Block.WidgetBlock) {
     )
 }
 
-private data class DecodedWidget(val widget: Widget?, val style: WidgetStyle?)
+private data class DecodedWidget(val kind: String, val source: String, val widget: Widget?, val style: WidgetStyle?)
 
 @Composable
 fun WidgetBlockView(block: Block.WidgetBlock, streaming: Boolean, onSendPrompt: ((String) -> Unit)? = null) {
@@ -1471,11 +1471,11 @@ fun WidgetBlockView(block: Block.WidgetBlock, streaming: Boolean, onSendPrompt: 
             val widget = parseWidget(block.kind, block.json)
                 ?: if (widgetKindOf(block.kind) == "checklist") null
                 else inferWidgetKind(block.json)?.let { inferred -> parseWidget(inferred, block.json) }
-            DecodedWidget(widget, widgetStyleOf(block.json))
+            DecodedWidget(block.kind, block.json, widget, widgetStyleOf(block.json))
         }
     }
     val result = decoded
-    if (result == null) {
+    if (result == null || result.kind != block.kind || result.source != block.json) {
         WidgetSkeleton(block.kind)
         return
     }
@@ -1693,6 +1693,7 @@ private fun ChartWidgetView(w: ChartWidget) {
             // Bound physical pixels as well as dp to keep packed width/height
             // constraints representable even on unusually dense screens.
             val plotCap = with(density) { 4096.toDp() }.coerceAtLeast(viewportWidth)
+            val boundedViewport = viewportWidth.coerceIn(1.dp, plotCap)
             val pageSize = (plotCap.value / (perCategory * fontScale)).toInt().coerceIn(1, 24)
             val pageCount = if (pageable) ((observations + pageSize - 1) / pageSize).coerceAtLeast(1) else 1
             var requestedPage by remember(effectiveWidget, pageSize) { mutableStateOf(0) }
@@ -1708,7 +1709,7 @@ private fun ChartWidgetView(w: ChartWidget) {
             val categories = plotWidget.series.maxOfOrNull { it.data.size } ?: 0
             val minimumPlotWidth = if (denseCategories) maxOf(280, categories * perCategory) else 280
             val readableWidth = if (effectiveWidget.type in setOf("pie", "donut", "wordcloud", "hbar", "gantt", "bullet")) viewportWidth else (minimumPlotWidth.dp * fontScale).coerceAtMost(plotCap)
-            val plotWidth = maxOf(readableWidth, viewportWidth)
+            val plotWidth = maxOf(readableWidth, boundedViewport)
             if (pageCount > 1) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(enabled = page > 0, onClick = { requestedPage = page - 1 }) { Text("Previous") }
@@ -1718,7 +1719,7 @@ private fun ChartWidgetView(w: ChartWidget) {
             }
             val plotScroll = rememberScrollState()
             LaunchedEffect(page, effectiveWidget.type) { plotScroll.scrollTo(0) }
-            Column(Modifier.width(viewportWidth).horizontalScroll(plotScroll, enabled = readableWidth > viewportWidth)) {
+            Column(Modifier.width(boundedViewport).horizontalScroll(plotScroll, enabled = readableWidth > boundedViewport)) {
             Column(Modifier.width(plotWidth)) {
         when (plotWidget.type) {
             "bar", "histogram" -> BarChart(plotWidget)

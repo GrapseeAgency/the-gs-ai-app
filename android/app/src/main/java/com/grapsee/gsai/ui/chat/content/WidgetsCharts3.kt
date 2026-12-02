@@ -72,7 +72,7 @@ private const val CHART_LAYOUT_H = 190f
 
 @Composable
 private fun groupHue(group: String): Color {
-    val idx = if (group.isEmpty()) 0 else abs(group.hashCode()) % 12
+    val idx = if (group.isEmpty()) 0 else (group.hashCode() and Int.MAX_VALUE) % 12
     return seriesInk(idx)
 }
 
@@ -84,13 +84,14 @@ internal fun SankeyChart(w: ChartWidget) {
     if (links.isEmpty() || w.nodes.isEmpty()) return
     val indexOf = HashMap<String, Int>()
     w.nodes.forEachIndexed { i, n -> if (n.id.isNotEmpty()) indexOf[n.id] = i }
-    val sourceIds = links.mapNotNull { indexOf[it.source] }.distinct()
-    val targetIds = links.mapNotNull { indexOf[it.target] }.distinct()
-    if (sourceIds.isEmpty() || targetIds.isEmpty()) return
     val validLinks = links.filter { indexOf[it.source] != null && indexOf[it.target] != null && it.value.isFinite() && it.value > 0f }
+    val sourceIds = validLinks.mapNotNull { indexOf[it.source] }.distinct()
+    val targetIds = validLinks.mapNotNull { indexOf[it.target] }.distinct()
+    if (sourceIds.isEmpty() || targetIds.isEmpty()) return
     val outgoing = validLinks.groupBy { indexOf[it.source]!! }.mapValues { (_, flows) -> flows.sumOf { it.value.toDouble() } }
     val incoming = validLinks.groupBy { indexOf[it.target]!! }.mapValues { (_, flows) -> flows.sumOf { it.value.toDouble() } }
     val usable = CHART_LAYOUT_H - 16f
+    val maximumHeight = with(androidx.compose.ui.platform.LocalDensity.current) { 4096.toDp() }
     val accent = seriesInk(0)
     // DrawScope is not @Composable — resolve the palette once, before the Canvas.
     val palette = List(12) { seriesInk(it) }
@@ -99,7 +100,7 @@ internal fun SankeyChart(w: ChartWidget) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(maxOf(190, maxOf(sourceIds.size, targetIds.size) * 32).dp)
+            .height(maxOf(190, maxOf(sourceIds.size, targetIds.size) * 32).dp.coerceAtMost(maximumHeight))
             .clipToBounds()
             .padding(top = 8.dp)
             .pointerInput(w.nodes, links) {
@@ -675,8 +676,8 @@ internal fun QuadrantChart(w: ChartWidget) {
                     var best = -1
                     var bestDist = Float.MAX_VALUE
                     pts.forEachIndexed { i, p ->
-                        val px = mxc + (((p.first - xLo) / (xHi - xLo)) * cw - mxc).coerceIn(-mxc + 8f, mxc - 8f)
-                        val py = myc - (((p.second - yLo) / (yHi - yLo)) * ch - myc).coerceIn(-myc + 8f, myc - 8f)
+                        val px = mxc + (((p.first - xLo) / (xHi - xLo)) * cw - mxc).coerceIn(-(mxc - 8f).coerceAtLeast(0f), (mxc - 8f).coerceAtLeast(0f))
+                        val py = myc - (((p.second - yLo) / (yHi - yLo)) * ch - myc).coerceIn(-(myc - 8f).coerceAtLeast(0f), (myc - 8f).coerceAtLeast(0f))
                         val dx = tap.x - px
                         val dy = tap.y - py
                         val d = dx * dx + dy * dy
@@ -685,7 +686,7 @@ internal fun QuadrantChart(w: ChartWidget) {
                             best = i
                         }
                     }
-                    if (best >= 0 && bestDist <= 44f * 44f) {
+                    if (best >= 0 && bestDist <= 44.dp.toPx() * 44.dp.toPx()) {
                         val p = pts[best]
                         probe.select(
                             ChartDatum(
@@ -710,8 +711,8 @@ internal fun QuadrantChart(w: ChartWidget) {
         drawLine(GRID_INK, Offset(0f, my), Offset(cw, my), strokeWidth = 1f)
         pts.forEachIndexed { i, (x, y, name) ->
             val si = w.series.indexOfFirst { it.name == name }.coerceAtLeast(0)
-            val px = mx + (((x - xLo) / (xHi - xLo)) * cw - mx).coerceIn(-mx + 8f, mx - 8f)
-            val py = my - (((y - yLo) / (yHi - yLo)) * ch - my).coerceIn(-my + 8f, my - 8f)
+            val px = mx + (((x - xLo) / (xHi - xLo)) * cw - mx).coerceIn(-(mx - 8f).coerceAtLeast(0f), (mx - 8f).coerceAtLeast(0f))
+            val py = my - (((y - yLo) / (yHi - yLo)) * ch - my).coerceIn(-(my - 8f).coerceAtLeast(0f), (my - 8f).coerceAtLeast(0f))
             drawCircle(seriesInk(si % 12).copy(alpha = 0.85f), radius = 6f, center = Offset(px, py))
             if (i == selectedIndex) {
                 drawCircle(TEXT_INK, radius = 10f, center = Offset(px, py), style = Stroke(width = 2f))

@@ -68,36 +68,64 @@ import androidx.compose.ui.layout.onSizeChanged
 
 /** Evaluates one cell: numbers, refs, ranges, arithmetic. Null = error/cycle. */
 internal fun evalSheetCell(raw: String, get: (String) -> String, depth: Int = 0): Double? {
-    val v = raw.trim()
-    if (v.isEmpty()) return null
-    if (!v.startsWith("=")) return v.replace(",", "").toDoubleOrNull()
-    if (depth > 8) return null
-    var expr = v.drop(1)
-    // range functions first: SUM(A1:B3) etc.
+    // One evaluation shares a dependency cache and a strict work budget.
+    // Depth alone cannot prevent a cycle of overlapping SUM ranges from
+    // visiting millions of cells on the UI thread.
+    val memo = mutableMapOf<String, Double?>()
+    val visiting = mutableSetOf<String>()
+    var remaining = 2048
+    var invalid = false
     val rangeFn = Regex("(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\\(([A-L])(\\d{1,2}):([A-L])(\\d{1,2})\\)", RegexOption.IGNORE_CASE)
-    expr = rangeFn.replace(expr) { m ->
-        val c1 = m.groupValues[2].uppercase()[0] - 'A'
-        val c2 = m.groupValues[4].uppercase()[0] - 'A'
-        val r1 = m.groupValues[3].toIntOrNull() ?: 1
-        val r2 = m.groupValues[5].toIntOrNull() ?: 1
-        val vals = mutableListOf<Double>()
-        for (c in min(c1, c2)..max(c1, c2)) for (r in min(r1, r2)..max(r1, r2)) {
-            evalSheetCell(get("${'A' + c}$r"), get, depth + 1)?.let { vals.add(it) }
-        }
-        when (m.groupValues[1].uppercase()) {
-            "SUM" -> vals.sum()
-            "AVG", "AVERAGE" -> if (vals.isEmpty()) 0.0 else vals.sum() / vals.size
-            "MIN" -> vals.minOrNull() ?: 0.0
-            "MAX" -> vals.maxOrNull() ?: 0.0
-            else -> vals.size.toDouble()
-        }.toString()
-    }
-    // single-cell refs
     val ref = Regex("\\b([A-L])(\\d{1,2})\\b", RegexOption.IGNORE_CASE)
-    expr = ref.replace(expr) { m ->
-        (evalSheetCell(get("${m.groupValues[1].uppercase()}${m.groupValues[2]}"), get, depth + 1) ?: 0.0).toString()
+    lateinit var evaluate: (String, Int) -> Double?
+    fun cell(name: String, level: Int): Double? {
+        if (memo.containsKey(name)) return memo[name]
+        if (level > 8 || --remaining <= 0 || !visiting.add(name)) {
+            invalid = true
+            return null
+        }
+        val result = try { evaluate(get(name), level) } finally { visiting.remove(name) }
+        memo[name] = result
+        return result
     }
-    return CalcExpr.eval(expr, emptyMap())
+    evaluate = fun(input: String, level: Int): Double? {
+        val v = input.trim()
+        if (v.isEmpty()) return null
+        if (v.length > 4096 || level > 8 || --remaining <= 0) {
+            invalid = true
+            return null
+        }
+        if (!v.startsWith("=")) return v.replace(",", "").toDoubleOrNull()?.takeIf { it.isFinite() }
+        var expr = v.drop(1)
+        expr = rangeFn.replace(expr) { m ->
+            val c1 = m.groupValues[2].uppercase()[0] - 'A'
+            val c2 = m.groupValues[4].uppercase()[0] - 'A'
+            val r1 = m.groupValues[3].toIntOrNull() ?: 1
+            val r2 = m.groupValues[5].toIntOrNull() ?: 1
+            val vals = mutableListOf<Double>()
+            range@ for (col in min(c1, c2)..max(c1, c2)) {
+                for (row in min(r1, r2)..max(r1, r2)) {
+                    if (invalid) break@range
+                    cell("${'A' + col}$row", level + 1)?.let { vals.add(it) }
+                }
+            }
+            when (m.groupValues[1].uppercase()) {
+                "SUM" -> vals.sum()
+                "AVG", "AVERAGE" -> if (vals.isEmpty()) 0.0 else vals.average()
+                "MIN" -> vals.minOrNull() ?: 0.0
+                "MAX" -> vals.maxOrNull() ?: 0.0
+                else -> vals.size.toDouble()
+            }.toString()
+        }
+        if (invalid) return null
+        expr = ref.replace(expr) { m ->
+            (cell("${m.groupValues[1].uppercase()}${m.groupValues[2]}", level + 1) ?: 0.0).toString()
+        }
+        if (invalid) return null
+        return CalcExpr.eval(expr, emptyMap())?.takeIf { it.isFinite() }
+    }
+    val result = evaluate(raw, depth)
+    return if (invalid) null else result
 }
 
 private fun colName(i: Int): String = ('A' + i).toString()
@@ -385,7 +413,7 @@ private fun SiteEditorView(w: EditorWidgetData) {
         )
     }
     WidgetCardShell(w.title.ifEmpty { "Site builder" }, "editor") {
-        Column(Modifier.verticalScroll(rememberScrollState()).height(220.dp)) {
+        Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
             blocks.forEachIndexed { i, block ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("⠿", style = MaterialTheme.typography.labelMedium, color = GsTheme.colors.textTertiary, modifier = Modifier.width(20.dp))

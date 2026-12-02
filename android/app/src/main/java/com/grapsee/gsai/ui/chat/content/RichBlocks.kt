@@ -150,6 +150,7 @@ private object BlockMemo {
 }
 
 private data class RenderedBlocks(
+    val owner: String? = null,
     val parsedSource: String = "",
     val parsed: List<Block> = emptyList(),
     val recovered: Block? = null
@@ -231,17 +232,17 @@ fun BlocksContent(
     // is being processed. Cancellation prevents stale revisions publishing.
     // No mutable streaming parser cache is shared between worker coroutines.
     val rendered by produceState(RenderedBlocks(), content, isStreaming, userPrompt, priorContext, turnScope) {
-        val previous = value
+        val previous = value.takeIf { it.owner == turnScope } ?: RenderedBlocks(owner = turnScope)
         value = withContext(Dispatchers.Default) {
             val recovered = if (isStreaming || userPrompt.isBlank() || WidgetRecovery.hasWidgetFence(content)) null
                 else WidgetRecovery.recover(content, userPrompt, priorContext)
             val shown = if (recovered == null) content else WidgetRecovery.stripFalseRefusal(content)
             val parsed = if (isStreaming) parseStreamingBlocks(previous.parsedSource, previous.parsed, shown)
                 else BlockMemo.parse(shown)
-            RenderedBlocks(shown, parsed, recovered)
+            RenderedBlocks(turnScope, shown, parsed, recovered)
         }
     }
-    val blocks = rendered.display
+    val blocks = if (rendered.owner == turnScope) rendered.display else emptyList()
     // THE ANSWER TEXT IS SELECTABLE — but ONLY the prose. SelectionContainer
     // installs its own gesture that competes with (and can win over) a child's
     // per-datum pointer input, so wrapping the WHOLE column meant tapping a
