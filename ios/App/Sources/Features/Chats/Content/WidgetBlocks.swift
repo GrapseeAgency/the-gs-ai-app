@@ -2199,6 +2199,8 @@ private struct TableBodyView: View {
     @State private var sortAsc = true
     @State private var pageSize: Int = 0
     @State private var page: Int = 0
+    @State private var viewportWidth: CGFloat = 300
+    @ScaledMetric(relativeTo: .body) private var minimumColumnWidth: CGFloat = 112
 
     var body: some View {
         let cols: [String] = ((obj["columns"] ?? obj["headers"]) as? [Any])?.map {
@@ -2245,39 +2247,52 @@ private struct TableBodyView: View {
             return 0
         }()
 
+        let columnCount = max(1, max(cols.count, normRows.map(\.count).max() ?? 0))
+        let tableWidth = max(viewportWidth, minimumColumnWidth * CGFloat(columnCount) + CGFloat(max(0, columnCount - 1)) * 8 + 20)
+        let cellWidth = max(1, (tableWidth - 20 - CGFloat(max(0, columnCount - 1)) * 8) / CGFloat(columnCount))
         VStack(alignment: .leading, spacing: 8) {
             if normRows.count >= 4 {
                 TextField("Filter rows…", text: $query)
-                    .font(.system(size: 12))
+                    .font(.subheadline)
                     .padding(7)
+                    .frame(minHeight: 44)
+                    .onChange(of: query) { _, _ in page = 0 }
                     .background(Color.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
             }
 
             VStack(alignment: .leading, spacing: 0) {
+                ScrollView(.horizontal, showsIndicators: tableWidth > viewportWidth + 1) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                 if !cols.isEmpty {
                     HStack(spacing: 8) {
-                        ForEach(Array(cols.enumerated()), id: \.offset) { ci, col in
+                        ForEach(0..<columnCount, id: \.self) { ci in
+                            let col = ci < cols.count ? cols[ci] : "Column \(ci + 1)"
                             Button {
                                 if sortCol == ci { sortAsc.toggle() } else { sortCol = ci; sortAsc = true }
+                                page = 0
                             } label: {
                                 Text(sortCol == ci ? "\(col) \(sortAsc ? "↑" : "↓")" : col)
-                                    .font(.system(size: 11.5, weight: .bold))
-                                    .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .font(.caption.bold())
+                                    .foregroundStyle(Aero.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(width: cellWidth, alignment: .leading)
+                                    .frame(minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Color(red: 0.929, green: 0.902, blue: 1.0))
+                    .background(Aero.raisedSurface)
 
                     Divider()
                 }
 
                 ForEach(Array(visibleRows.enumerated()), id: \.offset) { rIdx, row in
-                    HStack(spacing: 8) {
-                        ForEach(Array(row.enumerated()), id: \.offset) { ci, cell in
+                    HStack(alignment: .top, spacing: 8) {
+                        ForEach(0..<columnCount, id: \.self) { ci in
+                            let cell = ci < row.count ? row[ci] : ""
                             let trimmed = cell.trimmingCharacters(in: .whitespacesAndNewlines)
                             let isTrend = trimmed.range(of: "^[↑↓↗↘+-]?\\s*[+-]?\\d+(?:\\.\\d+)?%$", options: .regularExpression) != nil &&
                                 (trimmed.hasPrefix("+") || trimmed.hasPrefix("-") || trimmed.hasPrefix("↑") || trimmed.hasPrefix("↓") || (ci < cols.count && cols[ci].lowercased().contains("trend")))
@@ -2292,22 +2307,23 @@ private struct TableBodyView: View {
                                         glyphSize: 12
                                     )
                                     Text(NexlyIcons.cleanPlainText(trimmed))
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(Aero.text)
-                                        .lineLimit(1)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(width: cellWidth, alignment: .leading)
                             } else if isTrend {
                                 let cleanNum = trimmed.replacingOccurrences(of: "^[↑↓↗↘\\s]+", with: "", options: .regularExpression)
                                 Text("\(isNeg ? "↓" : "↑") \(cleanNum)")
-                                    .font(.system(size: 12, weight: .bold))
+                                    .font(.subheadline.bold())
                                     .foregroundStyle(isNeg ? Color(red: 0.878, green: 0.310, blue: 0.373) : Color(red: 0.071, green: 0.604, blue: 0.353))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(width: cellWidth, alignment: .leading)
                             } else {
                                 Text(trimmed)
-                                    .font(.system(size: 12, weight: ci == 0 ? .semibold : .regular))
+                                    .font(.subheadline.weight(ci == 0 ? .semibold : .regular))
                                     .foregroundStyle(Aero.text)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(width: cellWidth, alignment: .leading)
                             }
                         }
                     }
@@ -2319,69 +2335,39 @@ private struct TableBodyView: View {
                     }
                 }
 
-                // Pagination & Display Controls Bar (Screenshot 5)
-                HStack {
+                }
+                .frame(width: tableWidth, alignment: .leading)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 4) {
-                        Button("‹") {
-                            page = max(0, safePage - 1)
-                        }
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(safePage > 0 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
-                        .disabled(safePage == 0)
-                        .buttonStyle(.plain)
-
-                        ForEach(0..<totalPages, id: \.self) { (p: Int) in
-                            let active = p == safePage
-                            Button {
-                                page = p
-                            } label: {
-                                Text("\(p + 1)")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(active ? Color.white : Aero.textSecondary)
-                                    .frame(width: 22, height: 22)
-                                    .background(Circle().fill(active ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.clear))
-                            }
-                            .buttonStyle(.plain)
-                        }
-
-                        Button("›") {
-                            page = min(totalPages - 1, safePage + 1)
-                        }
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(safePage < totalPages - 1 ? Aero.textSecondary : Aero.textTertiary.opacity(0.45))
-                        .disabled(safePage >= totalPages - 1)
-                        .buttonStyle(.plain)
-
-                        Text("\(startRow)–\(endRow) of \(filteredRows.count)")
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(Aero.textSecondary)
-                            .padding(.leading, 4)
-                    }
-
-                    Spacer()
-
-                    Button {
-                        switch pageSize == 0 ? effPageSize : pageSize {
-                        case 3: pageSize = 5
-                        case 5: pageSize = 10
-                        case 10: pageSize = -1
-                        default: pageSize = 3
-                        }
-                        page = 0
-                    } label: {
-                        Text("Show: \(pageSize == -1 ? "All" : String(effPageSize)) ▾")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.243, green: 0.212, blue: 0.400))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.85)))
-                            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(red: 0.875, green: 0.843, blue: 0.980), lineWidth: 1))
+                        Button { page = 0 } label: { Image(systemName: "backward.end").frame(minWidth: 44, minHeight: 44) }
+                            .disabled(safePage == 0).accessibilityLabel("First page")
+                        Button { page = max(0, safePage - 1) } label: { Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44) }
+                            .disabled(safePage == 0).accessibilityLabel("Previous page")
+                        Spacer(minLength: 0)
+                        Button { page = min(totalPages - 1, safePage + 1) } label: { Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44) }
+                            .disabled(safePage >= totalPages - 1).accessibilityLabel("Next page")
+                        Button { page = totalPages - 1 } label: { Image(systemName: "forward.end").frame(minWidth: 44, minHeight: 44) }
+                            .disabled(safePage >= totalPages - 1).accessibilityLabel("Last page")
                     }
                     .buttonStyle(.plain)
+                    .foregroundStyle(Aero.text)
+                    Text("Page \(safePage + 1) of \(totalPages) · \(startRow)–\(endRow) of \(filteredRows.count)")
+                        .font(.caption).foregroundStyle(Aero.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Menu {
+                        ForEach([3, 5, 10, -1], id: \.self) { amount in
+                            Button(amount == -1 ? "All rows" : "\(amount) rows") { pageSize = amount; page = 0 }
+                        }
+                    } label: {
+                        Label(pageSize == -1 ? "Show all rows" : "Show: \(effPageSize)", systemImage: "chevron.down")
+                            .font(.subheadline).frame(minHeight: 44)
+                    }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color(red: 0.965, green: 0.949, blue: 1.0))
+                .background(Aero.raisedSurface)
             }
             .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
             .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -2416,6 +2402,10 @@ private struct TableBodyView: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.851, green: 0.800, blue: 1.0), lineWidth: 1))
                 }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured in
+            if measured.isFinite, measured > 0 { viewportWidth = measured }
         }
     }
 }

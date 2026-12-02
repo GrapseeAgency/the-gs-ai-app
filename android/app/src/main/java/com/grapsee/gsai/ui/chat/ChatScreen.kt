@@ -130,9 +130,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -3011,7 +3008,6 @@ internal fun AssistantMessage(
     onFeedback: (String?) -> Unit = {}
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
     // PHASE 8.1: the live stream wins while this bubble is the streaming one;
     // the committed turn data (memory, or Room after a reload) wins after.
     // perf-smooth-1 (cause 4/5): token flushes (~30 Hz) must NOT recompose
@@ -3157,30 +3153,8 @@ internal fun AssistantMessage(
                         else androidx.compose.ui.graphics.Color.Transparent,
                         shape = RoundedCornerShape(20.dp),
                     )
-                    // Observe a stationary long press without consuming the
-                    // initial down event. Child charts, WebViews and sliders
-                    // must retain their own tap/drag gestures.
-                    .pointerInput(message.id) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
-                            if (down.isConsumed) return@awaitEachGesture
-                            val result = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Final)
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
-                                    if (!change.pressed || change.isConsumed ||
-                                        (change.position - down.position).getDistance() > viewConfiguration.touchSlop ||
-                                        event.changes.count { it.pressed } != 1) return@withTimeoutOrNull false
-                                }
-                                @Suppress("UNREACHABLE_CODE")
-                                false
-                            }
-                            if (result == null) {
-                                if (GsHaptics.enabled()) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                menuExpanded = true
-                            }
-                        }
-                    }
+                    // Interactive response content owns its pointer input.
+
             ) {
                 // perf-4-a (technique C): the live stream read is isolated in
                 // [LiveStreamText] so ~30 Hz text flushes recompose the text
@@ -3268,6 +3242,7 @@ internal fun AssistantMessage(
                         onReadAloud = onReadAloud,
                         onShare = onShare,
                         onFeedback = onFeedback,
+                        onMore = { menuExpanded = true },
                     )
                 } else {
                     // A PLAN turn keeps its own footer (the timetable card ends
@@ -3281,6 +3256,11 @@ internal fun AssistantMessage(
                         onVerdict = onFeedback,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+                if (message.failed || hasPlan) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        TurnActionIcon("dots-vertical", "More response actions", onClick = { menuExpanded = true })
+                    }
                 }
             }
             }
@@ -3636,9 +3616,10 @@ internal fun TurnFooter(
     onReadAloud: () -> Unit,
     onShare: () -> Unit,
     onFeedback: (String?) -> Unit,
+    onMore: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = maxWidth >= 448.dp && LocalDensity.current.fontScale <= 1.15f
+        val wide = maxWidth >= (if (onMore != null) 520.dp else 448.dp) && LocalDensity.current.fontScale <= 1.15f
         val actions: @Composable () -> Unit = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -3651,6 +3632,7 @@ internal fun TurnFooter(
                     onClick = onReadAloud,
                 )
                 TurnActionIcon("share-3", "Share", onClick = onShare)
+                if (onMore != null) TurnActionIcon("dots-vertical", "More response actions", onClick = onMore)
             }
         }
         val metadata: @Composable () -> Unit = {
