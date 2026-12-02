@@ -59,21 +59,23 @@ struct AuthFlowView: View {
             ZStack {
                 switch step {
                 case .welcome:
-                    welcomeStep.transition(stepTransition)
+                    scrollingStep { welcomeStep }.transition(stepTransition)
                 case .signIn:
                     signInStep.transition(stepTransition)
                 case .signUp:
                     signUpStep.transition(stepTransition)
                 case .verifyEmail:
-                    verifyEmailStep.transition(stepTransition)
+                    scrollingStep { verifyEmailStep }.transition(stepTransition)
                 case .twoFactor:
-                    twoFactorStep.transition(stepTransition)
+                    scrollingStep { twoFactorStep }.transition(stepTransition)
                 case .resetPassword:
                     resetPasswordStep.transition(stepTransition)
                 case .resetSent:
-                    resetSentStep.transition(stepTransition)
+                    scrollingStep { resetSentStep }.transition(stepTransition)
                 }
             }
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .gsDialog(isPresented: showBackupNote) {
             GsDialog(
@@ -537,6 +539,19 @@ struct AuthFlowView: View {
 
     // MARK: Step scaffolds
 
+    // Short landscape, split windows and the number keyboard must not hide
+    // the verification action. Use the live safe-area viewport, not UIScreen.
+    private func scrollingStep<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        GeometryReader { viewport in
+            ScrollView {
+                content()
+                    .frame(minHeight: max(0, viewport.size.height))
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+    }
+
     private func formStep<Content: View>(
         back: AuthStep?,
         title: String,
@@ -642,12 +657,13 @@ struct AuthFlowView: View {
     // MARK: Code entry (one invisible field over six visual cells)
 
     private func codeEntry(code: Binding<String>, focus: FocusState<Bool>.Binding) -> some View {
-        ZStack {
-            HStack(spacing: 8) {
-                ForEach(0..<codeLength, id: \.self) { index in
-                    codeCell(index: index, code: code.wrappedValue)
-                }
+        HStack(spacing: 5) {
+            ForEach(0..<codeLength, id: \.self) { index in
+                codeCell(index: index, code: code.wrappedValue)
             }
+        }
+        .frame(maxWidth: 330)
+        .overlay {
             TextField("", text: code)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
@@ -679,7 +695,10 @@ struct AuthFlowView: View {
         return Text(digit)
             .font(Aero.responsive(22, .semibold, relativeTo: .title2, design: .monospaced))
             .foregroundStyle(Aero.text)
-            .frame(width: 44, height: 52)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .accessibilityHidden(true)
             .background(RoundedRectangle(cornerRadius: 12).fill(Aero.container))
             .overlay(
                 RoundedRectangle(cornerRadius: 12)

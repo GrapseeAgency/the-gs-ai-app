@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -159,12 +161,13 @@ fun AuthScreen(onFinished: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
+            .safeDrawingPadding()
+            .imePadding(),
+        contentAlignment = Alignment.TopCenter
     ) {
         AnimatedContent(
             targetState = step,
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
             transitionSpec = {
                 stepTransition(forward = targetState.ordinal >= initialState.ordinal)
             },
@@ -907,7 +910,7 @@ private fun SixCodeRow(codes: SnapshotStateList<String>, onComplete: () -> Unit)
     val focusRequesters = remember { List(6) { FocusRequester() } }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         repeat(6) { index ->
             val bridge = codes[index].isEmpty()
@@ -942,7 +945,7 @@ private fun SixCodeRow(codes: SnapshotStateList<String>, onComplete: () -> Unit)
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .aspectRatio(0.86f)
+                    .heightIn(min = 52.dp)
                     .focusRequester(focusRequesters[index])
                     // Hardware keyboards DO deliver a real KeyEvent; the bridge
                     // above covers soft keyboards. Consumed here so it cannot

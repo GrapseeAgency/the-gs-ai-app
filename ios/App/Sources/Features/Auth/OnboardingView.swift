@@ -76,23 +76,27 @@ struct OnboardingView: View {
     private let totalSteps = 6
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: Aero.Spacing.m) {
-                    stepContent
+        GeometryReader { viewport in
+            let short = viewport.size.height < 440 ||
+                (viewport.size.height < 620 && dynamicTypeSize.isAccessibilitySize)
+            VStack(spacing: 0) {
+                if !short { header }
+                ScrollView {
+                    if short { header }
+                    VStack(alignment: .leading, spacing: Aero.Spacing.m) {
+                        stepContent
+                    }
+                    .padding(.horizontal, Aero.Spacing.m)
+                    .padding(.top, Aero.Spacing.m)
+                    .padding(.bottom, Aero.Spacing.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if short && step != .ready { continueBar }
                 }
-                .padding(.horizontal, Aero.Spacing.m)
-                .padding(.top, Aero.Spacing.m)
-                .padding(.bottom, Aero.Spacing.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .scrollDismissesKeyboard(.interactively)
+                if !short && step != .ready { continueBar }
             }
-            .scrollDismissesKeyboard(.interactively)
-
-            if step != .ready {
-                continueBar
-            }
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .background(
             LinearGradient(
