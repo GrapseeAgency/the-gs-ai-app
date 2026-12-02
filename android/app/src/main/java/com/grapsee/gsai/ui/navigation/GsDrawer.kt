@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -206,6 +208,15 @@ fun GsDrawerContent(
             metalEdge = true,
             decorativeBackdrop = false,
         ) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            val short = maxHeight < 400.dp || (maxHeight < 600.dp && LocalDensity.current.fontScale > 1.25f)
+            val footer: @Composable () -> Unit = {
+                Box(Modifier.padding(horizontal = DrawerMetrics.contentInset + 4.dp)) { RefDivider() }
+                DrawerFooter(identity = identity,
+                    onAccount = { accountSheetOpen = true },
+                    onSettings = { navigateFromSheet(GsRoutes.SETTINGS) },
+                    modifier = Modifier.navigationBarsPadding().padding(bottom = 4.dp))
+            }
             Column(Modifier.fillMaxSize()) {
                 LazyColumn(
                     modifier = Modifier
@@ -281,19 +292,10 @@ fun GsDrawerContent(
                         }
                     }
                     item { Spacer(Modifier.height(10.dp)) }
+                    if (short) item { footer() }
                 }
-
-                Box(Modifier.padding(horizontal = DrawerMetrics.contentInset + 4.dp)) {
-                    RefDivider()
-                }
-                DrawerFooter(
-                    identity = identity,
-                    onAccount = { accountSheetOpen = true },
-                    onSettings = { navigateFromSheet(GsRoutes.SETTINGS) },
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(bottom = 4.dp),
-                )
+                if (!short) footer()
+            }
             }
         }
     }

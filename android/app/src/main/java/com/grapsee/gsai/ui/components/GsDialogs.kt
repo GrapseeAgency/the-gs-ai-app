@@ -349,10 +349,12 @@ fun GsFactDialog(
 
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 facts.forEach { (label, value) ->
-                    Row(Modifier.fillMaxWidth()) {
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val stacked = maxWidth < 240.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                        val pair: @Composable (Modifier, Modifier) -> Unit = { labelModifier, valueModifier ->
                         Text(
                             text = label,
-                            modifier = Modifier.width(112.dp),
+                            modifier = labelModifier,
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
                             fontFamily = GsFonts.Product,
@@ -360,14 +362,18 @@ fun GsFactDialog(
                         )
                         Text(
                             text = value,
-                            modifier = Modifier.weight(1f),
+                            modifier = valueModifier,
                             fontSize = 11.sp,
                             lineHeight = 15.sp,
                             fontFamily = GsFonts.Product,
                             color = colors.textPrimary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                         )
+                        }
+                        if (stacked) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            pair(Modifier.fillMaxWidth(), Modifier.fillMaxWidth())
+                        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair(Modifier.width(112.dp), Modifier.weight(1f))
+                        }
                     }
                 }
             }

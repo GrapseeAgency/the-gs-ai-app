@@ -551,17 +551,20 @@ fun RefSettingsPage(
             // Solid/Gradient appearance selection instead of a photo overlay.
             ReferenceBackdrop(Modifier.matchParentSize(), showBlossom = false)
         }
-        Column(
-            Modifier
-                .align(Alignment.TopCenter)
-                .safeDrawingPadding()
-                .widthIn(max = 720.dp)
-                .fillMaxSize(),
+        BoxWithConstraints(
+            Modifier.align(Alignment.TopCenter).safeDrawingPadding()
+                .widthIn(max = 720.dp).fillMaxSize(),
         ) {
+            val fontScale = LocalDensity.current.fontScale
+            val short = maxHeight < 440.dp || (maxHeight < 620.dp && fontScale > 1.25f)
+            val inset = if (maxWidth < 300.dp) 12.dp else 22.dp
+            val stackTrailing = headerTrailing != null && maxWidth < 320.dp * fontScale.coerceAtLeast(1f)
+            val header: @Composable () -> Unit = {
+            Column(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 10.dp),
+                    .padding(start = inset, end = inset, top = 6.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -598,11 +601,19 @@ fun RefSettingsPage(
                         )
                     }
                 }
-                if (headerTrailing != null) {
+                if (headerTrailing != null && !stackTrailing) {
                     Spacer(Modifier.width(8.dp))
                     headerTrailing()
                 }
             }
+            if (stackTrailing) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp),
+                    contentAlignment = Alignment.CenterEnd) { headerTrailing?.invoke() }
+            }
+            }
+            }
+            Column(Modifier.fillMaxSize()) {
+            if (!short) header()
             // Android's default font padding adds ~1.5sp above and below
             // every text line, which made a two-line sheet row 62dp against
             // the mock's measured 56. The six sheets' own kit measures its
@@ -616,11 +627,12 @@ fun RefSettingsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 22.dp)
-                        .padding(bottom = 26.dp),
-                    content = content,
-                )
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    if (short) header()
+                    Column(Modifier.fillMaxWidth().padding(horizontal = inset).padding(bottom = 26.dp), content = content)
+                }
+            }
             }
         }
     }

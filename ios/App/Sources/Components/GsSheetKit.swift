@@ -609,18 +609,32 @@ struct GsFactRow: View {
     var labelWidth: CGFloat = 118
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(label)
-                .font(GsSheetType.factRow())
-                .foregroundStyle(Aero.textSecondary)
-                .frame(width: labelWidth, alignment: .leading)
-            Text(value)
-                .font(.custom(Aero.productName(.medium), size: 9.5, relativeTo: .caption2))
-                .foregroundStyle(Aero.text)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                labelText.frame(minWidth: labelWidth, alignment: .leading)
+                    .fixedSize(horizontal: true, vertical: false)
+                valueText.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                labelText
+                valueText
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 4)
+    }
+
+    private var labelText: some View {
+        Text(label).font(GsSheetType.factRow()).foregroundStyle(Aero.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .font(.custom(Aero.productName(.medium), size: 9.5, relativeTo: .caption2))
+            .foregroundStyle(Aero.text)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
