@@ -371,10 +371,11 @@ private fun Composer(
                 // THE FIELD WAS 10.5sp — smaller than its own placeholder, and
                 // smaller than any text a phone is meant to show. It is the one
                 // place the reader types; it cannot be the smallest type on the
-                // page. 15sp with a 20dp line box matches the chat composer.
+                // page. 15sp with a 25sp line box matches the chat composer.
                 textStyle = TextStyle(
                     fontSize = 15.sp,
-                    lineHeight = 20.sp,
+                    lineHeight = 25.sp,
+                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None),
                     fontFamily = GsFonts.Product,
                     color = colors.textPrimary,
                 ),

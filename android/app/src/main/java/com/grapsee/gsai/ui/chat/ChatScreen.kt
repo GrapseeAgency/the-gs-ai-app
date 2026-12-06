@@ -2032,6 +2032,7 @@ internal fun UserMessage(
                 OutlinedTextField(
                     value = editingDraft(),
                     onValueChange = onEditingDraftChange,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 29.sp, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .bringIntoViewRequester(editInView)
@@ -2308,7 +2309,8 @@ internal fun ComposerRow(
                     color = GsTheme.colors.textPrimary,
                     fontFamily = GsFonts.Product,
                     fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    lineHeight = 25.sp,
+                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None)
                 ),
                 cursorBrush = SolidColor(GsTheme.colors.accentStrong),
                 keyboardOptions = KeyboardOptions(
