@@ -1143,7 +1143,7 @@ fun RefTextField(
             shape = shape,
             singleLine = singleLine,
             minLines = minLines,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary, lineHeight = 26.sp, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None)),
             placeholder = placeholder?.let {
                 {
                     Text(
