@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.grapsee.gsai.data.SettingsStore
 import com.grapsee.gsai.ui.theme.auroraBackground
 import com.grapsee.gsai.ui.theme.Aeruo
@@ -369,6 +370,7 @@ fun GsInputBar(
     val keyboard = LocalSoftwareKeyboardController.current
     val canCommit = value.isNotBlank() || allowEmptySend
     OutlinedTextField(
+        textStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 29.sp, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None)),
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
