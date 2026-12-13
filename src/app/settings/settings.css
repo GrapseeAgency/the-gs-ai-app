@@ -253,6 +253,12 @@
   .gs-settings .gs-effort-grid .gs-icon { color: var(--tone-ink); }
   .gs-settings .gs-radio { border-color: #bdaecb; }
   .gs-settings .is-selected > .gs-radio { background: #51435f; color: #e0d2f4; }
+  .gs-settings .gs-primary-button, .gs-settings .gs-toggle.is-on {
+    background: linear-gradient(135deg, #e0d2f4, #b7a1f6);
+    color: #191523;
+  }
+  .gs-toast { --gs-overlay-base: #332b43; color: #fcf6ff; }
+  .gs-toast button { --gs-overlay-base: #51435f; }
   .gs-settings :focus-visible { outline-color: #c9b9ff; }
 }
 .gs-settings .gs-flower-intro { background-image: url("/gs-art-bloom.png"); }

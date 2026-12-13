@@ -135,6 +135,12 @@ html, body { min-height: 100%; }
   --chat-accentDeep: #F36F2C;
   --chat-danger: #D95C55;
   --chat-glow: .30;
+  --chat-tint-rgb: 255,145,66;
+  --chat-glow-rgb: 255,181,109;
+  --chat-halo-rgb: 255,132,83;
+  --chat-shadow-rgb: 181,91,47;
+  --chat-on-accent: #3a1b10;
+  --chat-aurora: #FFB36D, #FF8847, #F36F2C;
 }
 .dark {
   --chat-bg: #191523;
@@ -148,6 +154,12 @@ html, body { min-height: 100%; }
   --chat-accentDeep: #e0d2f4;
   --chat-danger: #ff9797;
   --chat-glow: .09;
+  --chat-tint-rgb: 201,185,255;
+  --chat-glow-rgb: 152,112,240;
+  --chat-halo-rgb: 142,97,216;
+  --chat-shadow-rgb: 10,6,22;
+  --chat-on-accent: #191523;
+  --chat-aurora: #e0d2f4, #c9b9ff, #8c72dc;
 }
 body { background: var(--chat-bg); }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }

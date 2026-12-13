@@ -55,7 +55,7 @@ const C = {
   danger: 'var(--chat-danger)',
 } as const
 
-const AURORA = 'linear-gradient(90deg, #FFB36D, #FF8847, #F36F2C)'
+const AURORA = 'linear-gradient(90deg, var(--chat-aurora))'
 
 /**
  * FLASH MODE (Phase 3) — the composer's thinking-mode selector.
@@ -392,7 +392,7 @@ function SourceCardView({ s }: { s: SourceCard }) {
           <span className="flex items-center gap-1.5">
             <span
               className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-[9px] font-bold"
-              style={{ background: 'rgba(255,145,66,0.14)', color: C.accent }}
+              style={{ background: 'rgba(var(--chat-tint-rgb),0.14)', color: C.accent }}
             >
               {s.ordinal}
             </span>
@@ -454,7 +454,7 @@ function AnswerText({ text, sources }: { text: string; sources?: SourceCard[] })
           aria-label={`Open citation ${n}: ${src.title}`}
           title={`${src.title} — ${src.domain}`}
           className="mx-0.5 inline-flex h-4 min-w-4 cursor-pointer items-center justify-center rounded px-1 align-[2px] text-[10px] font-bold transition-colors hover:brightness-125"
-          style={{ background: 'rgba(255,145,66,0.16)', color: C.accent }}
+          style={{ background: 'rgba(var(--chat-tint-rgb),0.16)', color: C.accent }}
         >
           {n}
         </button>
@@ -1256,13 +1256,13 @@ export default function Home() {
         .gs-scroll::-webkit-scrollbar-thumb { background: ${C.outline}; border-radius: 9999px; }
         .gs-scroll::-webkit-scrollbar-thumb:hover { background: ${C.accentDeep}; }
         .gs-scroll::-webkit-scrollbar-track { background: transparent; }
-        .gs-card { transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; box-shadow: 0 12px 30px rgba(181, 91, 47, .08); }
-        .gs-card:hover { transform: translateY(-3px); border-color: ${C.accentDeep}; box-shadow: 0 18px 38px rgba(181, 91, 47, .14); }
+        .gs-card { transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; box-shadow: 0 12px 30px rgba(var(--chat-shadow-rgb), .08); }
+        .gs-card:hover { transform: translateY(-3px); border-color: ${C.accentDeep}; box-shadow: 0 18px 38px rgba(var(--chat-shadow-rgb), .14); }
         .gs-card .gs-hairline { transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
         .gs-card:hover .gs-hairline { transform: scaleX(1); }
-        .gs-shell-glow { background-image: radial-gradient(circle at 12% 0%, rgba(255, 181, 109, var(--chat-glow)), transparent 34%), radial-gradient(circle at 92% 8%, rgba(255, 132, 83, .16), transparent 30%); }
-        .gs-glass { box-shadow: 0 16px 40px rgba(181, 91, 47, .10); backdrop-filter: blur(18px); }
-        .gs-soft-ring { box-shadow: 0 0 0 8px rgba(255, 145, 66, .10), 0 16px 34px rgba(181, 91, 47, .14); }
+        .gs-shell-glow { background-image: radial-gradient(circle at 12% 0%, rgba(var(--chat-glow-rgb), var(--chat-glow)), transparent 34%), radial-gradient(circle at 92% 8%, rgba(var(--chat-halo-rgb), .16), transparent 30%); }
+        .gs-glass { box-shadow: 0 16px 40px rgba(var(--chat-shadow-rgb), .10); backdrop-filter: blur(18px); }
+        .gs-soft-ring { box-shadow: 0 0 0 8px rgba(var(--chat-tint-rgb), .10), 0 16px 34px rgba(var(--chat-shadow-rgb), .14); }
       `}</style>
 
       {/* Header */}
@@ -1303,7 +1303,7 @@ export default function Home() {
             style={{
               borderColor: health === 'ok' ? C.accent : C.outline,
               color: health === 'ok' ? C.accent : C.muted,
-              background: health === 'ok' ? 'rgba(255,145,66,0.10)' : 'transparent',
+              background: health === 'ok' ? 'rgba(var(--chat-tint-rgb),0.10)' : 'transparent',
             }}
           >
             <span
@@ -1355,7 +1355,7 @@ export default function Home() {
                           {c.pinned && (
                             <span
                               className="rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
-                              style={{ background: 'rgba(255,145,66,0.12)', color: C.accent }}
+                              style={{ background: 'rgba(var(--chat-tint-rgb),0.12)', color: C.accent }}
                             >
                               pinned
                             </span>
@@ -1407,7 +1407,7 @@ export default function Home() {
               {activeAssistant && (
                 <span
                   className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium"
-                  style={{ borderColor: C.accentDeep, color: C.accent, background: 'rgba(255,145,66,0.10)' }}
+                  style={{ borderColor: C.accentDeep, color: C.accent, background: 'rgba(var(--chat-tint-rgb),0.10)' }}
                 >
                   {activeAssistant.name}
                 </span>
@@ -1469,7 +1469,7 @@ export default function Home() {
                     <div key={i} className="flex justify-end">
                       <div
                         className="max-w-[85%] rounded-2xl rounded-br-md px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap"
-                        style={{ background: 'rgba(255,145,66,0.12)', color: C.text }}
+                        style={{ background: 'rgba(var(--chat-tint-rgb),0.12)', color: C.text }}
                       >
                         {m.attachments && m.attachments.length > 0 && <MessageAttachmentPreviews attachments={m.attachments} />}
                         {m.content}
@@ -1721,7 +1721,7 @@ export default function Home() {
                     disabled={(!draft.trim() && pendingAttachments.length === 0) || isStreaming || pendingAttachments.some((a) => a.uploading)}
                     aria-label="Send"
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/70 shadow-sm transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-                    style={{ background: C.accent, color: '#3A1B10' }}
+                    style={{ background: C.accent, color: 'var(--chat-on-accent)' }}
                   >
                     <GlassIcon name="arrow-up" size={18} bare />
                   </button>
@@ -1815,7 +1815,7 @@ export default function Home() {
                             className="flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all active:scale-[0.99]"
                             style={{
                               borderColor: active ? C.accent : C.outline,
-                              background: active ? 'rgba(255,145,66,0.08)' : 'transparent',
+                              background: active ? 'rgba(var(--chat-tint-rgb),0.08)' : 'transparent',
                             }}
                           >
                             <span
@@ -1878,7 +1878,7 @@ export default function Home() {
                   style={{
                     borderColor: active ? C.accent : C.outline,
                     color: active ? C.accent : C.muted,
-                    background: active ? 'rgba(255,145,66,0.10)' : 'transparent',
+                    background: active ? 'rgba(var(--chat-tint-rgb),0.10)' : 'transparent',
                   }}
                 >
                   {cat === 'all' ? 'All' : (CATEGORY_LABELS[cat] ?? cat)}
@@ -1939,7 +1939,7 @@ export default function Home() {
                   onClick={() => startAssistantChat(a)}
                   disabled={startingChat === a.id || isStreaming}
                   className="mt-3 w-full rounded-xl border py-2 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50"
-                  style={{ borderColor: C.accentDeep, color: C.accent, background: 'rgba(255,145,66,0.07)' }}
+                  style={{ borderColor: C.accentDeep, color: C.accent, background: 'rgba(var(--chat-tint-rgb),0.07)' }}
                 >
                   {startingChat === a.id ? 'Opening…' : 'Start chat'}
                 </button>
