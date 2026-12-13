@@ -230,8 +230,8 @@ internal fun HomeContent(
         val scrollScope = rememberCoroutineScope()
         // The reference's backdrop is a photograph of light through pearl.
         // The authored render ships as a full-bleed image; the procedural
-        // gradient is kept only for Solid background style and dark mode.
-        if (LocalGsIsDark.current || SettingsStore.backgroundStyle == "Solid") {
+        // gradient is kept only for Solid background style.
+        if (SettingsStore.backgroundStyle == "Solid") {
             ReferenceBackdrop(
                 Modifier.matchParentSize(),
                 showBlossom = false,
@@ -239,7 +239,7 @@ internal fun HomeContent(
             )
         } else {
             Image(
-                painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_backdrop),
+                painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_backdrop)),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
@@ -357,7 +357,7 @@ private fun HomeHeader(onAssistant: () -> Unit, onMenu: () -> Unit) {
             // The reference avatar is the authored 3D pearl — the one place
             // the app already owns a real render of the companion.
             Image(
-                painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_avatar),
+                painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_avatar)),
                 contentDescription = "Nexly",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(42.dp)
@@ -644,7 +644,7 @@ private fun MindGuideCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 // The authored pearl orb from the reference — the same render
                 // the mock uses, not a gradient approximation.
                 Image(
-                    painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_mind_orb),
+                    painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_mind_orb)),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(if (compact) 32.dp else 38.dp)

@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
+import com.grapsee.gsai.ui.components.sceneResource
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -127,7 +128,7 @@ fun AccountSecurityScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
-                    painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_avatar),
+                    painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_avatar)),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

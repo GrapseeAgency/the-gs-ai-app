@@ -26,14 +26,14 @@ struct GsSettingsBackdrop: View {
 
     var body: some View {
         if scheme == .dark {
-            ZStack {
-                LinearGradient(
-                    colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background],
-                    startPoint: .topLeading, endPoint: .center
-                )
-                PearlBackdrop()
+            if clean {
+                Aero.background.ignoresSafeArea()
+            } else {
+                Image("GSHomeBackdrop")
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
             }
-            .ignoresSafeArea()
         } else if clean {
             LinearGradient(
                 colors: [Color(red: 1.0, green: 0.961, blue: 0.961),

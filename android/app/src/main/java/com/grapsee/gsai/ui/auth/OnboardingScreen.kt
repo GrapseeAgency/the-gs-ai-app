@@ -372,7 +372,7 @@ private fun StepHeading(eyebrow: String, title: String, caption: String) {
 @Composable
 private fun InterestsStep(interests: MutableList<String>) {
     StepBody {
-        StepHero(RefArt.Bloom, 138)
+        StepHero(RefArt.Companion, 138)
         StepHeading(
             eyebrow = "A warmer start",
             title = "What should we make of today?",

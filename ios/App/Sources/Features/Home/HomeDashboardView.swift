@@ -58,7 +58,6 @@ struct HomeDashboardView: View {
     @ObservedObject private var account = AccountStore.shared
     /// The skills the setup wizard actually pinned — they choose the suggestion.
     @ObservedObject private var profile = OnboardingProfileStore.shared
-    @Environment(\.colorScheme) private var colorScheme
 
     /// Anchor for the dock's Home button. See `dock(scrollToTop:)`.
     private static let topAnchorID = "home-top"
@@ -109,24 +108,10 @@ struct HomeDashboardView: View {
             }
         }
         .background(
-            ZStack {
-                // The authored pearl backdrop from the reference render.
-                // In dark mode, fall back to the violet gradient + pearls.
-                if colorScheme == .dark {
-                    LinearGradient(
-                        colors: [Aero.elevatedSurface, Aero.background],
-                        startPoint: .topLeading,
-                        endPoint: .center
-                    )
-                    PearlBackdrop()
-                } else {
-                    Image("GSHomeBackdrop")
-                        .resizable()
-                        .scaledToFill()
-                        .ignoresSafeArea()
-                }
-            }
-            .ignoresSafeArea()
+            Image("GSHomeBackdrop")
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
         )
         .toolbar(.hidden, for: .navigationBar)
     }

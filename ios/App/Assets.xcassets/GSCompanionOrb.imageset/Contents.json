@@ -1,9 +1,18 @@
 {
   "images": [
     {
-      "idiom": "universal",
       "filename": "gs-companion-orb.png",
-      "scale": "1x"
+      "idiom": "universal"
+    },
+    {
+      "filename": "gs-companion-orb-night.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

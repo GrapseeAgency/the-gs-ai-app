@@ -266,28 +266,12 @@ enum ExplorePalette {
     }
 }
 
-/// The page bloom behind both Explore and Discover. The authored bubble
-/// art is a light-mode artifact: dark falls back to the warm gradient +
-/// pearls, the same rule Home obeys and Android's ExplorePage enforces.
 struct ExploreBackdrop: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        if scheme == .dark {
-            ZStack {
-                LinearGradient(
-                    colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background],
-                    startPoint: .topLeading, endPoint: .center
-                )
-                PearlBackdrop()
-            }
+        Image("GSExploreBackdrop")
+            .resizable()
+            .scaledToFill()
             .ignoresSafeArea()
-        } else {
-            Image("GSExploreBackdrop")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-        }
     }
 }
 

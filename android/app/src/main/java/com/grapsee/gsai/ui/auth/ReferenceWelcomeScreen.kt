@@ -73,7 +73,7 @@ private data class WelcomePage(
 
 private val WELCOME_PAGES = listOf(
     WelcomePage(
-        art = RefArt.Bloom,
+        art = RefArt.Companion,
         eyebrow = "Welcome to Nexly",
         title = "Your ideas.\nOur support.",
         body = "Plan, create, learn, and explore — with an AI that truly understands you."

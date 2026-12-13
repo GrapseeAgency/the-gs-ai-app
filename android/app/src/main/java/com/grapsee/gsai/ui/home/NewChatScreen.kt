@@ -124,9 +124,9 @@ fun NewChatScreen(
     // "Start a New Chat", "Recent Chats" and the composer's placeholder were all
     // literally invisible. A screen may not depend on an ancestor to be legible.
     Box(Modifier.fillMaxSize().background(colors.appBackground)) {
-        if (!dark && SettingsStore.backgroundStyle != "Solid") {
+        if (SettingsStore.backgroundStyle != "Solid") {
             Image(
-                painter = androidx.compose.ui.res.painterResource(com.grapsee.gsai.R.drawable.gs_home_backdrop),
+                painter = androidx.compose.ui.res.painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_backdrop)),
                 contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),

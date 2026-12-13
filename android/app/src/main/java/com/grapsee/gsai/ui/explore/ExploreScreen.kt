@@ -382,13 +382,12 @@ private fun ExplorePage(
     bottomOverlay: @Composable () -> Unit = {},
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    val isDark = LocalGsIsDark.current
     Box(Modifier.fillMaxSize()) {
-        if (isDark || SettingsStore.backgroundStyle == "Solid") {
+        if (SettingsStore.backgroundStyle == "Solid") {
             ReferenceBackdrop(Modifier.matchParentSize(), showBlossom = false, bokeh = false)
         } else {
             Image(
-                painter = painterResource(com.grapsee.gsai.R.drawable.gs_explore_backdrop),
+                painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_explore_backdrop)),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
@@ -427,7 +426,7 @@ private fun ExplorePageHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            painter = painterResource(com.grapsee.gsai.R.drawable.gs_companion_orb),
+            painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_companion_orb)),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(34.dp),

@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import com.grapsee.gsai.R
 
 enum class RefArt(val resource: Int) {
+    Companion(R.drawable.gs_companion_orb),
+    Travel(R.drawable.gs_travel_agent_orb),
     Bloom(R.drawable.gs_art_bloom),
     Conversation(R.drawable.gs_art_conversation),
     Search(R.drawable.gs_art_search),

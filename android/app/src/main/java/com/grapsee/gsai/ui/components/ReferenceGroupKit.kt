@@ -532,9 +532,16 @@ fun RefSettingsPage(
                         )
                     )
             )
+        } else if (isDark && SettingsStore.backgroundStyle != "Solid" && !cleanBackdrop) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_backdrop)),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
         } else if (!isDark && SettingsStore.backgroundStyle != "Solid") {
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(com.grapsee.gsai.R.drawable.gs_home_backdrop),
+                painter = androidx.compose.ui.res.painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_backdrop)),
                 contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),

@@ -86,8 +86,7 @@ ALL_BUDGET_MB = 18.0
 # drawables are stripped from the release APK by `isShrinkResources = true`, so
 # the Android entries cost repo bytes only.
 DEAD_ALLOW_LIST = {
-    "android": {"gs_home_orb", "gs_home_lotus", "gs_video_create",
-                "gs_companion_orb", "gs_travel_agent_orb"},
+    "android": {"gs_home_orb", "gs_home_lotus", "gs_video_create"},
     "ios": set(),
 }
 
@@ -141,11 +140,7 @@ MANIFEST = [
       for name in SCULPTURES],
     Art("gs_home_backdrop", "GSHomeBackdrop", "home/gs-home-backdrop.png",
         (590, 1278), (1179, 2556), 2.2, "Home",
-        "Full-bleed, drawn 393x852 pt at 3x. Halving the linear resolution costs "
-        "a median 0.18 L and never more than 2.8 L on the whole frame — zero "
-        "pixels above 3 L — and saves 9.1 MB decoded. 2.2x is the upscale a "
-        "430 pt screen applies to it; the gate measures the page at 393 pt, "
-        "where it is exactly 2x."),
+        "Flowing glass."),
     Art("gs_home_avatar", "GSHomeAvatar", "home/gs-home-avatar.png",
         (336, 336), (126, 126), 1.0, "Home",
         "Header lockup: a fixed 42 pt frame that no Dynamic Type curve touches."),
@@ -159,13 +154,11 @@ MANIFEST = [
         (600, 300), (720, 480), 1.6, "Home",
         "Lotus reflection."),
     Art("gs_companion_orb", "GSCompanionOrb", "gs-companion-orb.png",
-        (768, 768), (504, 504), 1.0, "welcome/onboarding/chat",
-        "Authored 1920x1920 (14.7 MB decoded) for a 168 pt draw. Android does not "
-        "reference it; the copy is kept at the iOS resolution so the pair cannot "
-        "drift, and shrinking a drawable Android never loads costs repo bytes only."),
+        (440, 440), (504, 504), 1.15, "welcome/onboarding/chat",
+        "Pearl aperture."),
     Art("gs_travel_agent_orb", "GSTravelAgentOrb", "gs-travel-agent-orb.png",
-        (768, 768), (492, 492), 1.0, "travel agent",
-        "Same story at 164 pt."),
+        (440, 440), (492, 492), 1.12, "travel agent",
+        "Glass travel globe."),
     Art("gs_explore_hero", "GSExploreHero", "explore/gs-explore-hero.png",
         (390, 302), (699, 570), 2.5, "explore",
         "Compass."),
@@ -186,10 +179,7 @@ MANIFEST = [
         "Kyoto pagoda."),
     Art("gs_explore_backdrop", "GSExploreBackdrop", "explore/gs-explore-backdrop.png",
         (354, 768), (1179, 2556), 3.4, "explore",
-        "Explore's own backdrop: the Home pearl world with the reference's "
-        "iridescent bubbles composited in from the authored mock (hero "
-        "cluster top-right, the giant right-edge bubble, the bottom-left "
-        "pearl) — the page reads as luminous as the reference does."),
+        "Glass bubbles."),
 ]
 
 
@@ -376,22 +366,18 @@ def check(manifest: list[Art]) -> int:
                 night = folder / (art.name + "_night.png")
                 twin = art.ios_path.with_name(art.ios_path.stem + "-night.png")
                 source = art.source.with_name(art.source.stem + "-night.png")
-                if art.name.startswith(("gs_art_", "gs_explore_col_")) or art.name in {
-                    "gs_home_lotus_new", "gs_home_video_art", "gs_explore_hero",
-                    "gs_explore_kyoto", "gs_discover_hero",
-                }:
-                    catalog = json.loads((twin.parent / "Contents.json").read_text())
-                    appearance = {"appearance": "luminosity", "value": "dark"}
-                    if not any(row.get("filename") == twin.name and
-                               appearance in row.get("appearances", []) for row in catalog["images"]):
-                        problems.append(f"{art.name}: missing iOS dark appearance")
-                    manifest_names.add(night.stem)
-                    if not night.exists() or not twin.exists() or md5(night) != md5(twin):
-                        problems.append(f"{art.name}: night variants missing or different")
-                    elif not source.exists() or md5(source) != md5(night):
-                        problems.append(f"{art.name}: night variant differs from source")
-                    elif night.stem not in used_android or Image.open(night).size != art.target:
-                        problems.append(f"{art.name}: unused or incorrectly sized night variant")
+                catalog = json.loads((twin.parent / "Contents.json").read_text())
+                appearance = {"appearance": "luminosity", "value": "dark"}
+                if not any(row.get("filename") == twin.name and
+                           appearance in row.get("appearances", []) for row in catalog["images"]):
+                    problems.append(f"{art.name}: missing iOS dark appearance")
+                manifest_names.add(night.stem)
+                if not night.exists() or not twin.exists() or md5(night) != md5(twin):
+                    problems.append(f"{art.name}: night variants missing or different")
+                elif not source.exists() or md5(source) != md5(night):
+                    problems.append(f"{art.name}: night variant differs from source")
+                elif night.stem not in used_android or Image.open(night).size != art.target:
+                    problems.append(f"{art.name}: unused or incorrectly sized night variant")
         for entry in sorted(folder.glob(f"*{prefix}")):
             stem = entry.name[: -len(prefix)]
             if stem in manifest_names or stem == "AppIcon":

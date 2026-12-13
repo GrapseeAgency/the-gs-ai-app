@@ -3,6 +3,16 @@
     {
       "filename": "gs-explore-backdrop.png",
       "idiom": "universal"
+    },
+    {
+      "filename": "gs-explore-backdrop-night.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

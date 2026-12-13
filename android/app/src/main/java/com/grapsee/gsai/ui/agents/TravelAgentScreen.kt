@@ -80,7 +80,7 @@ fun TravelAgentScreen(onBack: () -> Unit, onSendToChat: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                RefArtwork(art = RefArt.Bloom, size = 120.dp)
+                RefArtwork(art = RefArt.Travel, size = 120.dp)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Where are we going?",

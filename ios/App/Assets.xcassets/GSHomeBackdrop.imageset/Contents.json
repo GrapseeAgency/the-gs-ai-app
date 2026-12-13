@@ -1,8 +1,22 @@
 {
-  "images" : [
-    { "idiom" : "universal", "scale" : "1x" },
-    { "idiom" : "universal", "scale" : "2x" },
-    { "filename" : "gs-home-backdrop.png", "idiom" : "universal", "scale" : "3x" }
+  "images": [
+    {
+      "filename": "gs-home-backdrop.png",
+      "idiom": "universal"
+    },
+    {
+      "filename": "gs-home-backdrop-night.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
   ],
-  "info" : { "author" : "xcode", "version" : 1 }
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
 }

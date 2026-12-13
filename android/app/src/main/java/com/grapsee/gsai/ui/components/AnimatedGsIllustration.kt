@@ -87,6 +87,12 @@ fun AnimatedGsIllustration(
 internal fun sceneResource(@DrawableRes day: Int): Int {
     if (!LocalGsIsDark.current) return day
     return when (day) {
+        R.drawable.gs_companion_orb -> R.drawable.gs_companion_orb_night
+        R.drawable.gs_home_avatar -> R.drawable.gs_home_avatar_night
+        R.drawable.gs_home_mind_orb -> R.drawable.gs_home_mind_orb_night
+        R.drawable.gs_travel_agent_orb -> R.drawable.gs_travel_agent_orb_night
+        R.drawable.gs_home_backdrop -> R.drawable.gs_home_backdrop_night
+        R.drawable.gs_explore_backdrop -> R.drawable.gs_explore_backdrop_night
         R.drawable.gs_discover_hero -> R.drawable.gs_discover_hero_night
         R.drawable.gs_explore_col_design -> R.drawable.gs_explore_col_design_night
         R.drawable.gs_explore_col_learning -> R.drawable.gs_explore_col_learning_night
