@@ -75,7 +75,23 @@ jobs:
         # shipped APK was debuggable, unoptimized, and 18 dex files wide. Unit
         # tests stay on the debug variant (that is what they are written against);
         # the ARTIFACT is now the release variant. The gate below asserts it.
-        run: gradle --no-build-cache --max-workers=2 :app:testDebugUnitTest :app:assembleRelease
+        run: |
+          set -o pipefail
+          gradle --no-build-cache --max-workers=2 :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee "$RUNNER_TEMP/gs-build.log"
+
+      - name: Summarize build failures
+        if: failure()
+        run: |
+          python3 - <<'PYTHON'
+          import os, re
+          from pathlib import Path
+          log = Path(os.environ['RUNNER_TEMP']) / 'gs-build.log'
+          if log.exists():
+              errors = [line for line in log.read_text(errors='replace').splitlines()
+                        if re.search(r'^e: |^Execution failed for task |^.* > .* FAILED$|^ +Caused by: |^> Task .* FAILED$', line)]
+              for line in errors[:10]:
+                  print('::error::' + line[:350].replace('%', '%25'))
+          PYTHON
 
       - name: Gates (badging, cert, BASE_URL, not-debuggable)
         working-directory: android

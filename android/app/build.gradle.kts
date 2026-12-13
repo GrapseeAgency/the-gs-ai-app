@@ -394,6 +394,8 @@ dependencies {
 // Roborazzi records PNGs for the screenshot harness by default. Verification
 // runs can flip this off in CI if baselines are added later.
 tasks.withType<Test>().configureEach {
+    // Use Maven Central's canonical host for Robolectric's runtime SDK download.
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     systemProperty("roborazzi.test.record", "true")
     // The screenshot tests need Robolectric's native graphics and a ~130 MB
     // android-all jar; they run on demand (`-PgsShots=true`), not on every
