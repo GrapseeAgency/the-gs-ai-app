@@ -196,7 +196,7 @@ final class FluidTextMotionTests: XCTestCase {
         XCTAssertTrue(motion.bands.isEmpty)
         var cluster = FluidTextMotion(initial: "")
         cluster.update("e", now: 0)
-        cluster.update("e\u0301", now: 0.01)
+        cluster.update("e\u{0301}", now: 0.01)
         XCTAssertTrue(cluster.bands.isEmpty)
     }
 }
