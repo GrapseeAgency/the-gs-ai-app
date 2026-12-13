@@ -3,6 +3,16 @@
     {
       "filename": "gs-explore-col-work.png",
       "idiom": "universal"
+    },
+    {
+      "filename": "gs-explore-col-work-night.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

@@ -77,22 +77,17 @@ struct SavedLibraryView: View {
 
     // MARK: Pieces
 
-    /// The library's own artwork card: the lotus the Memory page leads with,
+    /// The library's glass books
     /// and the one honest number on the page — how much is actually here.
     private var hero: some View {
         GsGroupCard {
             HStack(spacing: 11) {
                 ZStack {
-                    Image("GSHomeLotusNew")
-                        .resizable().gsNightArt()
-                        .scaledToFill()
+                    Image("GSArtLibrary")
+                        .resizable()
+                        .scaledToFit()
                         .frame(width: 64, height: 64)
                         .clipped()
-                    Circle()
-                        .fill(.white.opacity(0.34))
-                        .frame(width: 36, height: 36)
-                    NexlyGlyph(name: "bookmark", size: 18,
-                               color: Color(red: 0.353, green: 0.314, blue: 0.839))
                 }
                 .frame(width: 64, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 16))

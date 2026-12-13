@@ -17,7 +17,6 @@ struct PrivacyDataControlsView: View {
 
     @State private var confirmClear = false
 
-    private let lotusAlpha: Double = 0.55
 
     var body: some View {
         GsSettingsPage(
@@ -149,20 +148,9 @@ struct PrivacyDataControlsView: View {
 
     private var hero: some View {
         ZStack(alignment: .leading) {
-            Image("GSHomeLotusNew")
-                .resizable().gsNightArt()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .opacity(lotusAlpha)
-            LinearGradient(
-                colors: [Aero.glassSurface,
-                         Aero.glassSurface.opacity(0.55),
-                         .clear],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
+            Aero.glassSurface
             HStack(spacing: 12) {
-                GsWellTile(glyph: "shield", tone: .peach, size: 56)
+                GsArtwork(art: .privacy, size: 56).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your privacy matters")
                         .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))

@@ -258,8 +258,8 @@ enum ExplorePalette {
     static func glassFill(dark: Bool) -> LinearGradient {
         LinearGradient(
             colors: [
-                dark ? Color(red: 0.23, green: 0.19, blue: 0.24) : Color(red: 1.0, green: 0.980, blue: 0.965).opacity(0.90),
-                dark ? Color(red: 0.15, green: 0.12, blue: 0.17) : Color(red: 0.988, green: 0.929, blue: 0.898).opacity(0.79),
+                dark ? Aero.raisedSurface : Color(red: 1.0, green: 0.980, blue: 0.965).opacity(0.90),
+                dark ? Aero.surface : Color(red: 0.988, green: 0.929, blue: 0.898).opacity(0.79),
             ],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
@@ -609,7 +609,7 @@ struct ExploreView: View {
     private var header: some View {
         HStack(spacing: 10) {
             Image("GSCompanionOrb")
-                .resizable().gsNightArt()
+                .resizable()
                 .scaledToFill()
                 .frame(width: 34, height: 34)
                 .clipShape(Circle())
@@ -696,7 +696,7 @@ struct ExploreView: View {
                 }
                 .padding(.horizontal, 13)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(scheme == .dark ? Color(red: 0.35, green: 0.23, blue: 0.29) : ExplorePalette.ctaPink))
+                .background(Capsule().fill(scheme == .dark ? Color(red: 0.322, green: 0.247, blue: 0.404) : ExplorePalette.ctaPink))
                     .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
                         .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
             }
@@ -713,15 +713,15 @@ struct ExploreView: View {
         // the hero read as a washed-out rectangle the mock never shows.
         .background(alignment: .topTrailing) {
             Image("GSExploreHero")
-                .resizable().gsNightArt(scene: true)
+                .resizable()
                 .scaledToFill()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .clipped()
                 .overlay(
                     LinearGradient(
                         stops: [
-                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.55), location: 0),
-                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.0), location: 0.5),
+                            .init(color: (scheme == .dark ? Aero.elevatedSurface : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.55), location: 0),
+                            .init(color: (scheme == .dark ? Aero.elevatedSurface : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.0), location: 0.5),
                             .init(color: .clear, location: 1),
                         ],
                         startPoint: .leading, endPoint: .trailing
@@ -897,15 +897,15 @@ struct ExploreView: View {
     private func featuredCardFace(_ journey: ExploreCatalog.FeaturedJourney) -> some View {
         ZStack(alignment: .trailing) {
             Image(journey.art)
-                .resizable().gsNightArt(scene: true)
+                .resizable()
                 .scaledToFill()
                 .frame(width: 150)
                 .clipped()
                 .overlay(
                     LinearGradient(
                         stops: [
-                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.984, green: 0.929, blue: 0.906)).opacity(0.88), location: 0),
-                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.984, green: 0.929, blue: 0.906)).opacity(0.18), location: 0.55),
+                            .init(color: (scheme == .dark ? Aero.elevatedSurface : Color(red: 0.984, green: 0.929, blue: 0.906)).opacity(0.88), location: 0),
+                            .init(color: (scheme == .dark ? Aero.elevatedSurface : Color(red: 0.984, green: 0.929, blue: 0.906)).opacity(0.18), location: 0.55),
                             .init(color: .clear, location: 1),
                         ],
                         startPoint: .leading, endPoint: .trailing
@@ -1015,11 +1015,11 @@ struct ExploreView: View {
     private func collectionArt(_ collection: ExploreCatalog.Collection) -> some View {
         switch collection.id {
         case "work":
-            Image("GSExploreColWork").resizable().gsNightArt(scene: true).scaledToFill()
+            Image("GSExploreColWork").resizable().scaledToFill()
         case "learning":
-            Image("GSExploreColLearning").resizable().gsNightArt(scene: true).scaledToFill()
+            Image("GSExploreColLearning").resizable().scaledToFill()
         default:
-            Image("GSExploreColDesign").resizable().gsNightArt(scene: true).scaledToFill()
+            Image("GSExploreColDesign").resizable().scaledToFill()
         }
     }
 }
@@ -1108,7 +1108,7 @@ struct DiscoverView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Back")
             Image("GSCompanionOrb")
-                .resizable().gsNightArt()
+                .resizable()
                 .scaledToFill()
                 .frame(width: 34, height: 34)
                 .clipShape(Circle())
@@ -1188,7 +1188,7 @@ struct DiscoverView: View {
                 }
                 .padding(.horizontal, 13)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(scheme == .dark ? Color(red: 0.35, green: 0.23, blue: 0.29) : ExplorePalette.ctaPearl))
+                .background(Capsule().fill(scheme == .dark ? Color(red: 0.322, green: 0.247, blue: 0.404) : ExplorePalette.ctaPearl))
                     .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
                         .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
             }
@@ -1203,15 +1203,15 @@ struct DiscoverView: View {
             // The Discover mock's own bubble cluster — purple bloom over the
             // orange sphere, cropped from the committed reference.
             Image("GSDiscoverHero")
-                .resizable().gsNightArt(scene: true)
+                .resizable()
                 .scaledToFill()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .clipped()
                 .overlay(
                     LinearGradient(
                         stops: [
-                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.55), location: 0),
-                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.0), location: 0.5),
+                            .init(color: (scheme == .dark ? Aero.elevatedSurface : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.55), location: 0),
+                            .init(color: (scheme == .dark ? Aero.elevatedSurface : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.0), location: 0.5),
                             .init(color: .clear, location: 1),
                         ],
                         startPoint: .leading, endPoint: .trailing

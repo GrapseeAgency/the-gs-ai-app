@@ -195,10 +195,10 @@ fun lightGsColors(highContrast: Boolean = false, accentId: String = "apricot"): 
     )
 }
 
-/** Dark appearance — warm cocoa surfaces with candlelit accents. */
+/** Dark appearance — midnight violet surfaces with candlelit accents. */
 fun darkGsColors(highContrast: Boolean = false, accentId: String = "apricot"): GsColors {
     val family = GsAccents.byId(accentId)
-    // On espresso, the saturated base is too heavy for small text; the pale
+    // On violet, the saturated base is too heavy for small text; the pale
     // sibling keeps the accent's identity while lifting contrast.
     val accent = family.pale
     val textSecondary = if (highContrast) Color(0xFFFFE3D7) else Aeruo.TextMutedDark
@@ -210,26 +210,26 @@ fun darkGsColors(highContrast: Boolean = false, accentId: String = "apricot"): G
         elevatedSurface = Aeruo.ContainerDark,
         raisedSurface = Aeruo.RaisedDark,
         inputSurface = Aeruo.ContainerLowDark,
-        sheetSurface = Color(0xFF2B1D1A),
-        dialogSurface = Color(0xFF2E1F1C),
-        navSurface = Color(0xFF211613),
+        sheetSurface = Color(0xFF2C253A),
+        dialogSurface = Color(0xFF342A46),
+        navSurface = Color(0xFF211B2F),
 
-        glassSurface = Color(0xD92A1C19),
-        glassBorder = Color(0xCC51362F),
+        glassSurface = Color(0xD9282237),
+        glassBorder = Color(0xCC635375),
         glassHighlight = Color(0x33FFE7DE),
-        glassShadowAmbient = Color(0x590B0504),
-        glassShadowSpot = Color(0x73150A07),
+        glassShadowAmbient = Color(0x59090611),
+        glassShadowSpot = Color(0x73120A21),
 
         textPrimary = if (highContrast) Color(0xFFFFFFFF) else Aeruo.TextDark,
         textSecondary = textSecondary,
         textTertiary = textTertiary,
-        textDisabled = Color(0xFF7E5F56),
-        textPlaceholder = Color(0xFFB2958B),
+        textDisabled = Color(0xFF897999),
+        textPlaceholder = Color(0xFFBDAECB),
         textInverted = Aeruo.Obsidian,
         link = accent,
 
         border = if (highContrast) Color(0xFFFFD0BE) else Aeruo.OutlineDark,
-        borderStrong = if (highContrast) Color(0xFFFFB393) else Color(0xFF6A443A),
+        borderStrong = if (highContrast) Color(0xFFFFB393) else Color(0xFF79668D),
         divider = Aeruo.DividerDark,
         selected = accent,
         pressedOverlay = family.base.copy(alpha = 0.18f),

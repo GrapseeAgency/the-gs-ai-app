@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.home
 
-import com.grapsee.gsai.ui.components.illustrationFilter
+import com.grapsee.gsai.ui.components.sceneResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -358,7 +358,6 @@ private fun HomeHeader(onAssistant: () -> Unit, onMenu: () -> Unit) {
             // the app already owns a real render of the companion.
             Image(
                 painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_avatar),
-                colorFilter = illustrationFilter(scene = false),
                 contentDescription = "Nexly",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(42.dp)
@@ -514,13 +513,13 @@ private fun Bento(
 private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = GsRadius.homeCardShape()
     val dark = LocalGsIsDark.current
-    val veil = if (dark) Color(0xFF281F30) else Color(0xFFFBF6F3)
+    val veil = if (dark) Color(0xFF292139) else Color(0xFFFBF6F3)
     Box(
         modifier = modifier
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    if (dark) listOf(Color(0xFF382C3D), Color(0xFF242032)) else listOf(
+                    if (dark) listOf(Color(0xFF3D304E), Color(0xFF221C31)) else listOf(
                         Color(0xFFFDFAF8),
                         Color(0xFFF3EBF5),
                         Color(0xFFF8EBE3),
@@ -536,42 +535,12 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 onClick = onClick
             )
     ) {
-        // The authored pearl render from the reference, filling the card's
-        // bottom-right and trimmed by its clip — the mock composites it so the
-        // colour reaches the copy, not just the corner.
-        //
-        // Crop, not Fit, and the number that says so is the card's own chroma
-        // distribution measured on four real renders (two scales x two asset
-        // orientations, tool-results/measure_video_art_variants.py). Letterboxed
-        // into the 200 pt box the card reads chroma mean 17.2, p90 43.4, 228.7 L;
-        // filled it reads 22.1, 50.2, 226.0 — against the reference card's 20.5,
-        // 52.0, 225.2. Fit leaves the page 3.5 L too light and a quarter short of
-        // the reference's saturation, because a 864x560 asset letterboxed into
-        // 200x200 covers 130 of the card's 214 points and the rest is base
-        // gradient. The orientation of the asset turned out to be worth 0.02 of
-        // the error score, which is why nothing transforms it in the manifest.
-        //
-        // What is still not the reference, and is an artwork rather than a
-        // layout: WHERE the colour sits. Averaging chroma across the card's rows,
-        // the reference's peak is at y 167 pt of 214 with 30.7% of the mass in the
-        // upper half; ours peaks at y 63 with 47.2% up top. The authored asset has
-        // its saturated mass at the top right and the pale swirl at the bottom
-        // left, and the mock reads the other way round — but flipping the asset
-        // moves the peak to y 57, i.e. the wrong way, because the asset's lower
-        // band is not the mirror of its upper one. Matching that needs the art the
-        // mock was drawn from, not another transform of this one.
         Image(
-            painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_video_art),
-            colorFilter = illustrationFilter(scene = true),
-            contentDescription = "Pearlescent bloom",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = 16.dp, y = 12.dp)
-                .size(200.dp)
+            painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_video_art)),
+            contentDescription = "A lotus opens across successive film frames",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.align(Alignment.BottomEnd).fillMaxWidth()
         )
-        // Left-to-right scrim keeps the copy on paper while the art owns the
-        // right third, exactly as the mock composites it.
         Box(
             Modifier
                 .matchParentSize()
@@ -588,7 +557,7 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             // body, and only the play control is pinned to the bottom. A
             // flexible spacer above the headline pushed the copy into the
             // middle of the card instead.
-            ReferenceChip(icon = GsIcons.Play, label = "Video")
+            ReferenceChip(label = "Video")
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "Plan a Short\nVideo",
@@ -676,7 +645,6 @@ private fun MindGuideCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 // the mock uses, not a gradient approximation.
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_mind_orb),
-                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(if (compact) 32.dp else 38.dp)
@@ -771,8 +739,7 @@ private fun ReflectionCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 // The authored lotus from the reference — feathered so it
                 // melts into the card surface rather than sitting on top.
                 Image(
-                    painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
-                    colorFilter = illustrationFilter(scene = false),
+                    painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new)),
                     contentDescription = "A lotus in bloom",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(
@@ -1410,7 +1377,7 @@ private fun GlassPill(
 }
 
 @Composable
-private fun ReferenceChip(icon: ImageVector, label: String) {
+private fun ReferenceChip(label: String) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
@@ -1418,23 +1385,14 @@ private fun ReferenceChip(icon: ImageVector, label: String) {
             .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            icon,
+        Image(
+            painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_art_video)),
             contentDescription = null,
-            tint = GsTheme.colors.textPrimary,
-            modifier = Modifier.size(8.dp)
+            modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(5.dp))
         Text(
             text = label,
-            // 10sp/10dp: the sheet's chip is 7.2 pt tall measured as dark pixels
-            // over the card (icon and text are the same height there). At 11sp the
-            // label rendered an 8.33 pt cap and a 13dp icon made the whole chip 11.0
-            // pt — 3.8 pt more than the sheet's, the "Video 12 vs 13" a review
-            // listed that no gate could see until the lint learned to resolve copy
-            // passed as a parameter. The icon is 8dp because on the sheet the icon
-            // and the label are the same height (7.2 pt); at 10dp it set the chip's
-            // height on its own.
             style = MaterialTheme.typography.labelSmall.untracked().copy(fontSize = 10.sp),
             color = GsTheme.colors.textPrimary
         )

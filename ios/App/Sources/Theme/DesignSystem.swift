@@ -14,7 +14,7 @@ import UIKit
  *  - Reduce motion / reduce animations degrade springs, press scale and the
  *    decorative loops; font scale multiplies every Aero type role.
  *  - Warm reference identity: light mode uses peach / cream surfaces and
- *    orange actions; dark mode shifts to espresso / terracotta surfaces with
+ *    orange actions; dark mode shifts to midnight violet / amethyst surfaces with
  *    candlelit peach actions. Semantic status hues remain reserved for status.
  */
 
@@ -52,15 +52,15 @@ enum Aero {
     // ---- Background hierarchy ------------------------------------------------
     static let background = dynamic(          // window canvas
         light: UIColor(red: 1.0, green: 0.957, blue: 0.937, alpha: 1),                  // FFF4EF
-        dark: UIColor(red: 0.102, green: 0.067, blue: 0.063, alpha: 1)) // 1A1110
+        dark: UIColor(red: 0.098, green: 0.082, blue: 0.137, alpha: 1)) // 191523
     static let secondaryBackground = dynamic( // grouped / under-page canvas
         light: UIColor(red: 1.0, green: 0.910, blue: 0.871, alpha: 1),   // FFE8DE
-        dark: UIColor(red: 0.165, green: 0.114, blue: 0.102, alpha: 1)) // 2A1D1A
+        dark: UIColor(red: 0.157, green: 0.133, blue: 0.216, alpha: 1)) // 282237
     static let surface = dynamic(             // standard content surface
         // Warm milk, matched to the sheet's cards (#F5EDE6); pure white read
         // ten points brighter than the reference render.
         light: UIColor(red: 0.961, green: 0.929, blue: 0.902, alpha: 1),
-        dark: UIColor(red: 0.133, green: 0.090, blue: 0.086, alpha: 1)) // 221716
+        dark: UIColor(red: 0.157, green: 0.133, blue: 0.216, alpha: 1)) // 282237
     /// The translucent glass layer — Android's `glassSurface`, same two numbers.
     ///
     /// Not the same thing as `surface`: that is an opaque panel, and this is a
@@ -69,49 +69,49 @@ enum Aero {
     /// card cannot land 3 L brighter on one platform than the other (b10).
     static let glassSurface = dynamic(
         light: UIColor(red: 0.949, green: 0.918, blue: 0.890, alpha: 1),   // F2EAE3
-        dark: UIColor(red: 0.165, green: 0.110, blue: 0.098, alpha: 1))    // 2A1C19
+        dark: UIColor(red: 0.157, green: 0.133, blue: 0.216, alpha: 1))    // 282237
     static let elevatedSurface = dynamic(     // above-surface content
         light: .white,
-        dark: UIColor(red: 0.208, green: 0.133, blue: 0.118, alpha: 1)) // 35221E
+        dark: UIColor(red: 0.200, green: 0.169, blue: 0.263, alpha: 1)) // 332B43
     static let raisedSurface = dynamic(       // raised controls: pills, tiles
         light: UIColor(red: 1.0, green: 0.910, blue: 0.871, alpha: 1),   // FFE8DE
-        dark: UIColor(red: 0.169, green: 0.114, blue: 0.102, alpha: 1)) // 2B1D1A
+        dark: UIColor(red: 0.173, green: 0.145, blue: 0.227, alpha: 1)) // 2C253A
     static let inputSurface = dynamic(        // text fields, composer field
         light: UIColor(red: 1.0, green: 0.910, blue: 0.871, alpha: 1),   // FFE8DE
-        dark: UIColor(red: 0.165, green: 0.114, blue: 0.102, alpha: 1)) // 2A1D1A
+        dark: UIColor(red: 0.157, green: 0.133, blue: 0.216, alpha: 1)) // 282237
     static let sheetSurface = dynamic(        // bottom sheets
         light: UIColor(red: 1.0, green: 0.984, blue: 0.973, alpha: 1),
-        dark: UIColor(red: 0.133, green: 0.090, blue: 0.086, alpha: 1)) // 221716
+        dark: UIColor(red: 0.157, green: 0.133, blue: 0.216, alpha: 1)) // 282237
     static let dialogSurface = dynamic(       // dialogs / confirmations
         light: .white,
-        dark: UIColor(red: 0.208, green: 0.133, blue: 0.118, alpha: 1)) // 35221E
+        dark: UIColor(red: 0.200, green: 0.169, blue: 0.263, alpha: 1)) // 332B43
     static let navSurface = dynamic(          // drawer / navigation chrome
         light: .white,
-        dark: UIColor(red: 0.102, green: 0.067, blue: 0.063, alpha: 1)) // 1A1110
+        dark: UIColor(red: 0.098, green: 0.082, blue: 0.137, alpha: 1)) // 191523
 
     // ---- Text hierarchy --------------------------------------------------------
     static let text = dynamic(
         light: UIColor(red: 0.169, green: 0.102, blue: 0.090, alpha: 1),               // 2B1A17
-        dark: UIColor(red: 1.0, green: 0.957, blue: 0.937, alpha: 1), // FFF4EF
+        dark: UIColor(red: 0.988, green: 0.965, blue: 1.000, alpha: 1), // FCF6FF
         lightHC: .black,
         darkHC: .white)
     static let textSecondary = dynamic(
         light: UIColor(red: 0.392, green: 0.408, blue: 0.435, alpha: 1),   // 64686F
-        dark: UIColor(red: 0.780, green: 0.631, blue: 0.592, alpha: 1), // C7A197
+        dark: UIColor(red: 0.851, green: 0.796, blue: 0.894, alpha: 1), // D9CBE4
         lightHC: UIColor(red: 0.278, green: 0.298, blue: 0.329, alpha: 1), // 474C54
         darkHC: UIColor(red: 0.780, green: 0.800, blue: 0.827, alpha: 1))  // C7CCD3
     static let textTertiary = dynamic(
         light: UIColor(red: 0.522, green: 0.533, blue: 0.561, alpha: 1),   // 85888F
-        dark: UIColor(red: 0.659, green: 0.518, blue: 0.471, alpha: 1)) // A88478
+        dark: UIColor(red: 0.741, green: 0.682, blue: 0.796, alpha: 1)) // BDAECB
     static let textDisabled = dynamic(
         light: UIColor(red: 0.769, green: 0.780, blue: 0.800, alpha: 1),   // C4C7CC
-        dark: UIColor(red: 0.447, green: 0.318, blue: 0.286, alpha: 1)) // 725149
+        dark: UIColor(red: 0.537, green: 0.475, blue: 0.600, alpha: 1)) // 897999
     static let textPlaceholder = dynamic(
         light: UIColor(red: 0.620, green: 0.639, blue: 0.671, alpha: 1),   // 9EA3AB
-        dark: UIColor(red: 0.659, green: 0.518, blue: 0.471, alpha: 1)) // A88478
+        dark: UIColor(red: 0.741, green: 0.682, blue: 0.796, alpha: 1)) // BDAECB
     static let textInverted = dynamic(        // text on accent / dark imagery
         light: .white,
-        dark: UIColor(red: 0.102, green: 0.067, blue: 0.063, alpha: 1)) // 1A1110
+        dark: UIColor(red: 0.098, green: 0.082, blue: 0.137, alpha: 1)) // 191523
     static let link = dynamic(
         light: UIColor(red: 0.953, green: 0.435, blue: 0.173, alpha: 1),               // F36F2C
         dark: UIColor(red: 1.0, green: 0.682, blue: 0.451, alpha: 1)) // FFAE73
@@ -119,17 +119,17 @@ enum Aero {
     // ---- Structural --------------------------------------------------------------
     static let outline = dynamic(
         light: UIColor(red: 0.941, green: 0.824, blue: 0.776, alpha: 1),   // F0D2C6
-        dark: UIColor(red: 0.290, green: 0.169, blue: 0.145, alpha: 1), // 4A2B25
+        dark: UIColor(red: 0.318, green: 0.263, blue: 0.373, alpha: 1), // 51435F
         lightHC: UIColor(red: 0.749, green: 0.749, blue: 0.761, alpha: 1), // BFBFC2
         darkHC: UIColor(red: 0.337, green: 0.353, blue: 0.384, alpha: 1))  // 565A62
     static let outlineStrong = dynamic(
         light: UIColor(red: 0.835, green: 0.835, blue: 0.847, alpha: 1),   // D5D5D8
-        dark: UIColor(red: 0.412, green: 0.251, blue: 0.216, alpha: 1), // 694037
+        dark: UIColor(red: 0.475, green: 0.400, blue: 0.553, alpha: 1), // 79668D
         lightHC: UIColor(red: 0.588, green: 0.588, blue: 0.600, alpha: 1), // 969699
         darkHC: UIColor(red: 0.431, green: 0.451, blue: 0.490, alpha: 1))  // 6E737D
     static let divider = dynamic(
         light: UIColor(red: 0.933, green: 0.933, blue: 0.941, alpha: 1),   // EEEEEF
-        dark: UIColor(red: 0.290, green: 0.169, blue: 0.145, alpha: 1)) // 4A2B25
+        dark: UIColor(red: 0.318, green: 0.263, blue: 0.373, alpha: 1)) // 51435F
     static let selected = dynamic(
         light: UIColor(red: 0.953, green: 0.435, blue: 0.173, alpha: 1),               // F36F2C
         dark: UIColor(red: 1.0, green: 0.682, blue: 0.451, alpha: 1)) // FFAE73
@@ -215,10 +215,10 @@ enum Aero {
     // ---- Code ---------------------------------------------------------------------------
     static let codeSurface = dynamic(
         light: UIColor(red: 0.945, green: 0.945, blue: 0.933, alpha: 1),   // F1F1EE
-        dark: UIColor(red: 0.051, green: 0.067, blue: 0.090, alpha: 1))    // 0D1117
+        dark: UIColor(red: 0.075, green: 0.063, blue: 0.114, alpha: 1))    // 13101D
     static let codeText = dynamic(
         light: UIColor(red: 0.141, green: 0.161, blue: 0.184, alpha: 1),   // 24292F
-        dark: UIColor(red: 0.835, green: 0.855, blue: 0.886, alpha: 1))    // D5DAE2
+        dark: UIColor(red: 0.929, green: 0.898, blue: 0.980, alpha: 1))    // EDE5FA
     static let codeKeyword = dynamic(
         light: UIColor(red: 0.424, green: 0.247, blue: 0.878, alpha: 1),   // 6C3FE0
         dark: UIColor(red: 0.780, green: 0.573, blue: 0.918, alpha: 1))    // C792EA
@@ -227,7 +227,7 @@ enum Aero {
         dark: UIColor(red: 0.765, green: 0.910, blue: 0.553, alpha: 1))    // C3E88D
     static let codeComment = dynamic(
         light: UIColor(red: 0.420, green: 0.486, blue: 0.549, alpha: 1),   // 6B7C8C
-        dark: UIColor(red: 0.494, green: 0.549, blue: 0.600, alpha: 1))    // 7E8C99
+        dark: UIColor(red: 0.722, green: 0.651, blue: 0.780, alpha: 1))    // B8A6C7
     static let codeNumber = dynamic(
         light: UIColor(red: 0.847, green: 0.263, blue: 0.082, alpha: 1),   // D84315
         dark: UIColor(red: 0.969, green: 0.549, blue: 0.424, alpha: 1))    // F78C6C
@@ -248,7 +248,7 @@ enum Aero {
     static let container = inputSurface
     static let containerHigh = dynamic(
         light: UIColor(red: 0.878, green: 0.878, blue: 0.886, alpha: 1),       // E0E0E2 — one step
-        dark: UIColor(red: 0.125, green: 0.133, blue: 0.145, alpha: 1))        // 202225   stronger container
+        dark: UIColor(red: 0.267, green: 0.212, blue: 0.318, alpha: 1))        // 443651   stronger container
 
     // MARK: Typography — serif display voice, sans interface.
     // Dynamic Type is the scaling mechanism, and the Settings › font-scale

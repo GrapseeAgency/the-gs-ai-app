@@ -249,10 +249,10 @@ struct SettingsView: View {
         // `.gsGlass` fills a shape but does not clip the content above it.
         .background(alignment: .trailing) {
             GeometryReader { geo in
-                Image("GSHomeLotusNew")
-                    .resizable().gsNightArt()
-                    .scaledToFill()
-                    .frame(width: 190, height: geo.size.height)
+                Image("GSArtPearl")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: geo.size.height, height: geo.size.height)
                     .clipped()
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .opacity(0.45)

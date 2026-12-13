@@ -83,9 +83,10 @@ struct ChatsListView: View {
                 .gsListRowChrome(rowInsets)
             } else if filtered.isEmpty {
                 EmptyStateView(
-                    icon: "tray",
+                    icon: "bubble.left.and.bubble.right",
                     title: emptyTitle,
-                    message: emptyMessage
+                    message: emptyMessage,
+                    art: .conversation
                 )
                 .gsListRowChrome(rowInsets)
             } else {

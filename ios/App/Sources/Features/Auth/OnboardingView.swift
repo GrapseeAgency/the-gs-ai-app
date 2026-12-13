@@ -398,7 +398,10 @@ struct OnboardingView: View {
 
     private var readyStep: some View {
         VStack(alignment: .leading, spacing: Aero.Spacing.m) {
-            onboardingOrb
+            GsArtwork(art: .success, size: 138)
+                .frame(maxWidth: .infinity)
+                .frame(height: 190)
+                .accessibilityHidden(true)
             StaggerIn(index: 0) {
                 VStack(alignment: .leading, spacing: Aero.Spacing.s) {
                     GeometryReader { proxy in

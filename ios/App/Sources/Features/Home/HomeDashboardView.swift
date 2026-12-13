@@ -111,10 +111,10 @@ struct HomeDashboardView: View {
         .background(
             ZStack {
                 // The authored pearl backdrop from the reference render.
-                // In dark mode, fall back to the warm gradient + pearls.
+                // In dark mode, fall back to the violet gradient + pearls.
                 if colorScheme == .dark {
                     LinearGradient(
-                        colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background],
+                        colors: [Aero.elevatedSurface, Aero.background],
                         startPoint: .topLeading,
                         endPoint: .center
                     )
@@ -137,7 +137,7 @@ struct HomeDashboardView: View {
         HStack(spacing: 12) {
             // The authored pearl avatar from the reference render.
             Image("GSHomeAvatar")
-                .resizable().gsNightArt()
+                .resizable()
                 .scaledToFit()
                 .frame(width: 42, height: 42)
             VStack(alignment: .leading, spacing: 2) {
@@ -619,33 +619,11 @@ private struct VideoCard: View {
                              Color(red: 0.95, green: 0.92, blue: 0.96),
                              Color(red: 0.97, green: 0.92, blue: 0.89)],
                     startPoint: .topLeading, endPoint: .bottomTrailing)
-                // The authored pearl render from the reference, on a clear layer
-                // rather than as a plain sibling. `frame(width: 200, height: 200)`
-                // sets a MINIMUM of 200 as well as an ideal, so as a ZStack child it
-                // made the card 200 pt wide inside the 186.9 pt slot the bento gave
-                // it; the outer `.frame(width:)` then centred the 13 pt excess, and
-                // 6.5 pt of glass and rim hung OUTSIDE the page's 20 pt margin on
-                // each side. Measured on the capture: the sheet's card edge is at
-                // 17.5 pt, Android's at 20.0, iOS's at 13.5. `Color.clear` is what
-                // Android's Box already does — the card's size comes from the
-                // constraint, the art overflows it and the clipShape trims it.
                 Color.clear.overlay(alignment: .bottomTrailing) {
                     Image("GSHomeVideoArt")
-                        .resizable().gsNightArt(scene: true)
-                        // Fill the 200 pt box and trim the sides: the twin of
-                        // Android's `ContentScale.Crop`, and the reason is the
-                        // card's own colour. `scaledToFit()` letterboxes this
-                        // 864x560 asset to 200x130, so 84 pt of the card's 214
-                        // show only their base gradient — measured across four
-                        // renders, that leaves the card 3.5 L lighter and a
-                        // quarter short of the reference's saturation (chroma
-                        // mean 17.2 against the reference's 20.5; filled, 22.1).
-                        // `.clipped()` is what makes this a crop rather than an
-                        // overflow: a SwiftUI frame does not clip by itself.
-                        .scaledToFill()
-                        .frame(width: 200, height: 200)
-                        .clipped()
-                        .offset(x: 16, y: 12)
+                        .resizable()
+                        .scaledToFit()
+                        .accessibilityLabel("A lotus opens across successive film frames")
                 }
                 .allowsHitTesting(false)
                 LinearGradient(
@@ -660,9 +638,7 @@ private struct VideoCard: View {
                     // Copy stacks from the top exactly as the sheet does; only
                     // the play control is pinned to the bottom of the card.
                     HStack(spacing: 5) {
-                        GsIconView(GsIcons.play,
-                                   size: Aero.scaledLength(8, relativeTo: .caption2),
-                                   color: Aero.text)
+                        GsArtwork(art: .video, size: 18).accessibilityHidden(true)
                         // 10 pt: the sheet's chip is 7.2 pt tall with its icon. 11 was
                         // 3.8 pt over; 13 (Aero.caption()) was the iOS half of the
                         // "Video 12 vs 13" pair a review listed.
@@ -731,7 +707,7 @@ private struct MindGuideCard: View {
                 // chevron overlaid in the corner rather than reserving a gutter.
                 HStack(spacing: 6) {
                     Image("GSHomeMindOrb")
-                        .resizable().gsNightArt()
+                        .resizable()
                         .scaledToFit()
                         .frame(width: Aero.scaledLength(38, relativeTo: .caption),
                                height: Aero.scaledLength(38, relativeTo: .caption))
@@ -809,7 +785,7 @@ private struct ReflectionCard: View {
             .background(alignment: .bottomTrailing) {
                 // The authored lotus from the reference — feathered edges.
                 Image("GSHomeLotusNew")
-                    .resizable().gsNightArt()
+                    .resizable()
                     .scaledToFit()
                     .frame(width: Aero.scaledLength(150, relativeTo: .body),
                            height: Aero.scaledLength(100, relativeTo: .body))

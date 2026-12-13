@@ -30,18 +30,18 @@ object Aeruo {
     val ContainerLight = Color(0xFFFFE7DB)
     val ContainerHighLight = Color(0xFFFFD8C5)
 
-    // ---- dark appearance (warm cocoa, never grey chrome) --------------------
-    val Obsidian = Color(0xFF1C1211)
-    val SurfaceDark = Color(0xFF2A1C19)
-    val RaisedDark = Color(0xFF33231F)
-    val TextDark = Color(0xFFFFF5F0)
-    val TextMutedDark = Color(0xFFD6B8AE)
-    val TextTertiaryDark = Color(0xFFAD8B80)
-    val OutlineDark = Color(0xFF4B2F28)
-    val DividerDark = Color(0xFF3D2722)
-    val ContainerLowDark = Color(0xFF2A1C19)
-    val ContainerDark = Color(0xFF35241F)
-    val ContainerHighDark = Color(0xFF432D26)
+    // ---- dark appearance (midnight violet, never grey chrome) --------------------
+    val Obsidian = Color(0xFF191523)
+    val SurfaceDark = Color(0xFF282237)
+    val RaisedDark = Color(0xFF352C46)
+    val TextDark = Color(0xFFFCF6FF)
+    val TextMutedDark = Color(0xFFD9CBE4)
+    val TextTertiaryDark = Color(0xFFBDAECB)
+    val OutlineDark = Color(0xFF51435F)
+    val DividerDark = Color(0xFF40364E)
+    val ContainerLowDark = Color(0xFF282237)
+    val ContainerDark = Color(0xFF332B43)
+    val ContainerHighDark = Color(0xFF443651)
 
     // ---- default accent (kept for the semantic constructors) ---------------
     val Accent = Color(0xFFFFAC7E)
@@ -61,15 +61,15 @@ object Aeruo {
 
     // ---- code ink well ------------------------------------------------------
     val CodeSurfaceLight = Color(0xFFF6F1ED)
-    val CodeSurfaceDark = Color(0xFF140F0E)
+    val CodeSurfaceDark = Color(0xFF13101D)
     val CodeTextLight = Color(0xFF2E2320)
-    val CodeTextDark = Color(0xFFE4DAD6)
+    val CodeTextDark = Color(0xFFEDE5FA)
     val SyntaxKwLight = Color(0xFF8A4BC2)
     val SyntaxKwDark = Color(0xFFC792EA)
     val SyntaxStrLight = Color(0xFF2F7D57)
     val SyntaxStrDark = Color(0xFFC3E88D)
     val SyntaxComLight = Color(0xFF7A6A63)
-    val SyntaxComDark = Color(0xFF9A8B84)
+    val SyntaxComDark = Color(0xFFB8A6C7)
     val SyntaxNumLight = Color(0xFFC0562C)
     val SyntaxNumDark = Color(0xFFF78C6C)
 

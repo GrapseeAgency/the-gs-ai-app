@@ -3,6 +3,16 @@
     {
       "filename": "gs-explore-kyoto.png",
       "idiom": "universal"
+    },
+    {
+      "filename": "gs-explore-kyoto-night.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

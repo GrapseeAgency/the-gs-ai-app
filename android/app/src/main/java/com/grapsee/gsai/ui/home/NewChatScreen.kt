@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.home
 
-import com.grapsee.gsai.ui.components.illustrationTint
+import com.grapsee.gsai.ui.components.sceneResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,7 +59,6 @@ import com.grapsee.gsai.ui.components.GsWellTone
 import com.grapsee.gsai.ui.components.RefArt
 import com.grapsee.gsai.ui.components.RefArtwork
 import com.grapsee.gsai.ui.components.RefCard
-import com.grapsee.gsai.ui.components.drawLotusOrbScene
 import com.grapsee.gsai.ui.components.RefGroupHeader
 import com.grapsee.gsai.ui.components.RefWellTile
 import com.grapsee.gsai.ui.icons.GsIcons
@@ -144,18 +143,12 @@ fun NewChatScreen(
             CompanionHeader(onOpenMenu)
             Spacer(Modifier.height(4.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                // The mock's lotus-in-dome, drawn: dome rims, two petal
-                // rings, the violet crystal and the sparkles, from primitives.
                 val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-                androidx.compose.foundation.Canvas(
-                    Modifier
-                        .illustrationTint()
-                        .width((screenW * 0.47f).dp)
-                        .height((screenW * 0.36f).dp)
-                        .semantics { contentDescription = "GS companion" },
-                ) {
-                    drawLotusOrbScene()
-                }
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_art_clarity)),
+                    contentDescription = "GS companion",
+                    modifier = Modifier.width((screenW * 0.47f).dp).height((screenW * 0.36f).dp)
+                )
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 androidx.compose.material3.Text(

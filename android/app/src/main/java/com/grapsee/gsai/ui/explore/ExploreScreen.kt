@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.explore
 
-import com.grapsee.gsai.ui.components.illustrationFilter
+import com.grapsee.gsai.ui.components.sceneResource
 import com.grapsee.gsai.ui.components.argentComponentBorder
 
 import androidx.compose.animation.AnimatedVisibility
@@ -428,7 +428,6 @@ private fun ExplorePageHeader(
     ) {
         Image(
             painter = painterResource(com.grapsee.gsai.R.drawable.gs_companion_orb),
-            colorFilter = illustrationFilter(scene = false),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(34.dp),
@@ -634,8 +633,8 @@ private fun Modifier.exploreGlass(
         .clip(shape)
         .background(
             Brush.linearGradient(
-                0f to (if (isDark) Color(0xF53B303E) else Color(0xFFFFFAF6).copy(alpha = 0.90f)),
-                1f to (if (isDark) Color(0xEE261F2B) else Color(0xFFFCEDE5).copy(alpha = 0.79f)),
+                0f to (if (isDark) Color(0xF5352C46) else Color(0xFFFFFAF6).copy(alpha = 0.90f)),
+                1f to (if (isDark) Color(0xEE282237) else Color(0xFFFCEDE5).copy(alpha = 0.79f)),
                 start = androidx.compose.ui.geometry.Offset.Zero,
                 end = androidx.compose.ui.geometry.Offset.Infinite,
             ),
@@ -866,8 +865,7 @@ fun ExploreScreen(
                                 .width(216.dp),
                         ) {
                             Image(
-                                painter = painterResource(com.grapsee.gsai.R.drawable.gs_explore_hero),
-                                colorFilter = illustrationFilter(scene = true),
+                                painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_explore_hero)),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 alignment = Alignment.TopEnd,
@@ -879,8 +877,8 @@ fun ExploreScreen(
                                 .matchParentSize()
                                 .background(
                                     Brush.horizontalGradient(
-                                        0f to (if (isDark) Color(0xFF302735) else Color(0xFFFDF1EC)).copy(alpha = 0.94f),
-                                        0.45f to (if (isDark) Color(0xFF302735) else Color(0xFFFDF1EC)).copy(alpha = 0.22f),
+                                        0f to (if (isDark) Color(0xFF302740) else Color(0xFFFDF1EC)).copy(alpha = 0.94f),
+                                        0.45f to (if (isDark) Color(0xFF302740) else Color(0xFFFDF1EC)).copy(alpha = 0.22f),
                                         1f to Color.Transparent,
                                     ),
                                 ),
@@ -937,7 +935,7 @@ fun ExploreScreen(
                                     spotColor = Color(0x59EB9E72),
                                 )
                                 .background(
-                                    if (isDark) Color(0xFF593B4A) else ExploreTones.CtaPink,
+                                    if (isDark) Color(0xFF523F67) else ExploreTones.CtaPink,
                                     RoundedCornerShape(16.dp),
                                 )
                                 .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))
@@ -1089,15 +1087,14 @@ private fun ExploreCollectionCard(
                 .fillMaxWidth()
                 .height(72.dp),
         ) {
-            val wash = if (LocalGsIsDark.current) Color(0xFF302735) else Color.White
+            val wash = if (LocalGsIsDark.current) Color(0xFF302740) else Color.White
             val art = when (collection.id) {
                 "work" -> com.grapsee.gsai.R.drawable.gs_explore_col_work
                 "learning" -> com.grapsee.gsai.R.drawable.gs_explore_col_learning
                 else -> com.grapsee.gsai.R.drawable.gs_explore_col_design
             }
             Image(
-                painter = painterResource(art),
-                colorFilter = illustrationFilter(scene = true),
+                painter = painterResource(sceneResource(art)),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
@@ -1210,7 +1207,7 @@ private fun ExploreFeaturedCard(
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
             .clickable(role = Role.Button, onClickLabel = journey.title) { onOpen() },
     ) {
-        val veil = if (LocalGsIsDark.current) Color(0xFF302735) else Color(0xFFFBEDE7)
+        val veil = if (LocalGsIsDark.current) Color(0xFF302740) else Color(0xFFFBEDE7)
         // the authored scene fills the card's right side under a veil
         Box(
             Modifier
@@ -1219,8 +1216,7 @@ private fun ExploreFeaturedCard(
                 .width(150.dp),
         ) {
             Image(
-                painter = painterResource(journey.artRes),
-                colorFilter = illustrationFilter(scene = true),
+                painter = painterResource(sceneResource(journey.artRes)),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
@@ -1384,8 +1380,7 @@ fun DiscoverScreen(
                     // over the orange sphere, cropped from the committed
                     // reference. Full-card bleed, same de-seaming as Explore.
                     Image(
-                        painter = painterResource(com.grapsee.gsai.R.drawable.gs_discover_hero),
-                        colorFilter = illustrationFilter(scene = true),
+                        painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_discover_hero)),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.TopEnd,
@@ -1396,7 +1391,7 @@ fun DiscoverScreen(
                             .matchParentSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    0f to (if (isDark) Color(0xFF302735) else Color(0xFFFDF1EC)).copy(alpha = 0.55f),
+                                    0f to (if (isDark) Color(0xFF302740) else Color(0xFFFDF1EC)).copy(alpha = 0.55f),
                                     0.5f to Color.Transparent,
                                     1f to Color.Transparent,
                                 ),
@@ -1439,7 +1434,7 @@ fun DiscoverScreen(
                                     spotColor = Color(0x59EB9E72),
                                 )
                                 .background(
-                                    if (isDark) Color(0xFF593B4A) else ExploreTones.CtaPearl,
+                                    if (isDark) Color(0xFF523F67) else ExploreTones.CtaPearl,
                                     RoundedCornerShape(16.dp),
                                 )
                                 .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))

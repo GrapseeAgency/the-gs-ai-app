@@ -429,10 +429,9 @@ private struct BreathingArt: View {
     @State private var isAlive = false
 
     var body: some View {
-        Canvas { context, size in
-            GsRefScenes.lotusOrb(&context, size)
-        }
-        .gsNightArt()
+        Image("GSArtClarity")
+            .resizable()
+            .scaledToFit()
         .frame(width: UIScreen.main.bounds.width * 0.47,
                height: UIScreen.main.bounds.width * 0.36)
         .accessibilityLabel("GS companion")

@@ -50,6 +50,7 @@ import com.grapsee.gsai.di.ServiceLocator
 import com.grapsee.gsai.ui.components.ConversationActionsSheet
 import com.grapsee.gsai.ui.components.GsConfirmDialog
 import com.grapsee.gsai.ui.components.RefArt
+import com.grapsee.gsai.ui.components.RefArtwork
 import com.grapsee.gsai.ui.components.RefCard
 import com.grapsee.gsai.ui.components.RefDivider
 import com.grapsee.gsai.ui.components.RefEmptyState
@@ -164,6 +165,7 @@ fun ChatsScreen(onNavigate: (String) -> Unit) {
         if (offline) {
             InfoCard(
                 icon = GsIcons.WifiOff,
+                illustration = RefArt.Offline,
                 title = "Working offline",
                 body = "New replies will use the built-in responder until the connection is back."
             )
@@ -341,6 +343,7 @@ fun ChatsScreen(onNavigate: (String) -> Unit) {
 @Composable
 private fun InfoCard(
     icon: ImageVector,
+    illustration: RefArt? = null,
     title: String,
     body: String,
     onClick: (() -> Unit)? = null,
@@ -362,7 +365,8 @@ private fun InfoCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            RefIconTile(icon)
+            if (illustration == null) RefIconTile(icon)
+            else RefArtwork(illustration, size = 42.dp, contentDescription = "")
             Column(Modifier.weight(1f)) {
                 Text(
                     title,

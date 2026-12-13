@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.subscription
 
-import com.grapsee.gsai.ui.components.illustrationFilter
+import com.grapsee.gsai.ui.components.sceneResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -188,12 +188,9 @@ fun SubscriptionUsageScreen(
                         // the app's own pearl-lotus photograph is the artwork set
                         // this build actually ships.
                         androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(
-                                com.grapsee.gsai.R.drawable.gs_home_lotus_new
-                            ),
-                            colorFilter = illustrationFilter(scene = false),
+                            painter = androidx.compose.ui.res.painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_art_lotus)),
                             contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)

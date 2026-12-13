@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
-import com.grapsee.gsai.ui.components.illustrationFilter
+import com.grapsee.gsai.ui.components.sceneResource
 import com.grapsee.gsai.ui.components.gsGlass
 
 import android.content.Intent
@@ -100,7 +100,6 @@ import com.grapsee.gsai.ui.components.RefSettingsPage
 import com.grapsee.gsai.ui.components.RefGroupHeader
 import com.grapsee.gsai.ui.components.RefWellTile
 import com.grapsee.gsai.ui.components.GsWellTone
-import com.grapsee.gsai.ui.components.LOTUS_BLEED_ALPHA
 import com.grapsee.gsai.ui.components.RefNavRow
 import com.grapsee.gsai.ui.components.RefRowDivider
 import com.grapsee.gsai.ui.components.RefInlinePill
@@ -211,36 +210,14 @@ fun PrivacySettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit = {})
         onBack = onBack,
     ) {
         RefCard(role = GsGlassRole.CardLight) {
-            // The mock's blossom bleed, using the same shipped lotus photograph
-            // and recipe as the Settings hub — no new raster is minted.
             Box(Modifier.fillMaxWidth()) {
-                Image(
-                    painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
-                    colorFilter = illustrationFilter(scene = false),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .matchParentSize()
-                        .alpha(LOTUS_BLEED_ALPHA),
-                )
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                0f to colors.glassSurface,
-                                0.45f to colors.glassSurface.copy(alpha = 0.55f),
-                                1f to Color.Transparent,
-                            )
-                        ),
-                )
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RefWellTile(GsIcons.Shield, GsWellTone.Peach, 56.dp)
+                    RefArtwork(RefArt.Privacy, size = 56.dp, contentDescription = "")
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -999,25 +976,11 @@ fun MemorySettingsScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
-                        colorFilter = illustrationFilter(scene = false),
+                        painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_art_reflection)),
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier.matchParentSize(),
                     )
-                    Box(
-                        Modifier
-                            .size(46.dp)
-                            .background(Color.White.copy(alpha = 0.30f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            GsIcons.Brain,
-                            contentDescription = null,
-                            tint = Color(0xFF5A50D6),
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
                 }
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {

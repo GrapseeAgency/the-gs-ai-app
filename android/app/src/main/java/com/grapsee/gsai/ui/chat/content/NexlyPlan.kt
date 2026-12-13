@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.chat.content
 
+import com.grapsee.gsai.ui.components.sceneResource
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
@@ -1167,9 +1168,10 @@ private fun timeLabelForPlan(iso: String): String? {
 fun Modifier.nexlyPearlBackdrop(): Modifier {
     val dark = LocalGsIsDark.current
     val context = LocalContext.current
-    val lotus = remember(context) {
+    val lotusResource = sceneResource(com.grapsee.gsai.R.drawable.gs_art_lotus)
+    val lotus = remember(context, lotusResource) {
         runCatching {
-            BitmapFactory.decodeResource(context.resources, com.grapsee.gsai.R.drawable.gs_home_lotus_new)
+            BitmapFactory.decodeResource(context.resources, lotusResource)
                 .asImageBitmap()
         }.getOrNull()
     }
@@ -1185,8 +1187,8 @@ fun Modifier.nexlyPearlBackdrop(): Modifier {
                     // visible horizontal crease across the whole page, and it
                     // was sitting in the middle of every conversation.
                     listOf(
-                        Color(0xFF171210),
-                        Color(0xFF1B1412)
+                        Color(0xFF191523),
+                        Color(0xFF2A213A)
                     )
                 } else {
                     listOf(

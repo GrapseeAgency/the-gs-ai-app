@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "gs-art-search.png",
+      "idiom": "universal"
+    },
+    {
+      "filename": "gs-art-search-night.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -15,7 +15,7 @@ struct AnimatedGsIllustration: View {
 
     var body: some View {
         Image(imageName)
-            .resizable().gsNightArt()
+            .resizable()
             .scaledToFit()
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))

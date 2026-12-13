@@ -1,11 +1,6 @@
 package com.grapsee.gsai.ui.components
 
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
+import com.grapsee.gsai.R
 import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -74,7 +69,6 @@ fun AnimatedGsIllustration(
     )
     Image(
         painter = painterResource(resourceId),
-        colorFilter = illustrationFilter(scene = false),
         contentDescription = contentDescription,
         modifier = modifier
             .size(size)
@@ -88,39 +82,35 @@ fun AnimatedGsIllustration(
     )
 }
 
-// Opaque scenes sit under copy. Transparent ornaments retain brighter highlights.
-private fun nightFilter(red: Float, green: Float, blue: Float) =
-    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-        red, 0f, 0f, 0f, 0f,
-        0f, green, 0f, 0f, 0f,
-        0f, 0f, blue, 0f, 0f,
-        0f, 0f, 0f, 1f, 0f,
-    )))
-
-private val nightScene = nightFilter(0.36f, 0.32f, 0.44f)
-private val nightOrnament = nightFilter(0.84f, 0.76f, 0.94f)
-
 @Composable
-internal fun illustrationFilter(scene: Boolean): ColorFilter? = when {
-    !LocalGsIsDark.current -> null
-    scene -> nightScene
-    else -> nightOrnament
-}
-
-// Composite overlapping glass petals before applying the night tint.
-@Composable
-internal fun Modifier.illustrationTint(): Modifier {
-    val filter = illustrationFilter(scene = false) ?: return this
-    val paint = androidx.compose.runtime.remember(filter) {
-        Paint().apply { colorFilter = filter }
-    }
-    return drawWithContent {
-        val canvas = drawContext.canvas
-        canvas.saveLayer(Rect(Offset.Zero, size), paint)
-        try {
-            drawContent()
-        } finally {
-            canvas.restore()
-        }
+@DrawableRes
+internal fun sceneResource(@DrawableRes day: Int): Int {
+    if (!LocalGsIsDark.current) return day
+    return when (day) {
+        R.drawable.gs_discover_hero -> R.drawable.gs_discover_hero_night
+        R.drawable.gs_explore_col_design -> R.drawable.gs_explore_col_design_night
+        R.drawable.gs_explore_col_learning -> R.drawable.gs_explore_col_learning_night
+        R.drawable.gs_explore_col_work -> R.drawable.gs_explore_col_work_night
+        R.drawable.gs_explore_hero -> R.drawable.gs_explore_hero_night
+        R.drawable.gs_explore_kyoto -> R.drawable.gs_explore_kyoto_night
+        R.drawable.gs_home_lotus_new -> R.drawable.gs_home_lotus_new_night
+        R.drawable.gs_home_video_art -> R.drawable.gs_home_video_art_night
+        R.drawable.gs_art_bloom -> R.drawable.gs_art_bloom_night
+        R.drawable.gs_art_conversation -> R.drawable.gs_art_conversation_night
+        R.drawable.gs_art_search -> R.drawable.gs_art_search_night
+        R.drawable.gs_art_offline -> R.drawable.gs_art_offline_night
+        R.drawable.gs_art_error -> R.drawable.gs_art_error_night
+        R.drawable.gs_art_library -> R.drawable.gs_art_library_night
+        R.drawable.gs_art_voice -> R.drawable.gs_art_voice_night
+        R.drawable.gs_art_success -> R.drawable.gs_art_success_night
+        R.drawable.gs_art_privacy -> R.drawable.gs_art_privacy_night
+        R.drawable.gs_art_archive -> R.drawable.gs_art_archive_night
+        R.drawable.gs_art_notifications -> R.drawable.gs_art_notifications_night
+        R.drawable.gs_art_video -> R.drawable.gs_art_video_night
+        R.drawable.gs_art_clarity -> R.drawable.gs_art_clarity_night
+        R.drawable.gs_art_reflection -> R.drawable.gs_art_reflection_night
+        R.drawable.gs_art_pearl -> R.drawable.gs_art_pearl_night
+        R.drawable.gs_art_lotus -> R.drawable.gs_art_lotus_night
+        else -> day
     }
 }

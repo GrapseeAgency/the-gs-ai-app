@@ -393,6 +393,7 @@ struct ErrorStateView: View {
     var body: some View {
         let _ = hc.highContrast
         VStack(spacing: Aero.Spacing.s) {
+            GsArtwork(art: .error, size: 88).accessibilityHidden(true)
             Text(message).font(Aero.body()).foregroundStyle(Aero.textMuted)
             Button("Try again", action: retry)
                 .font(Aero.label())
@@ -424,7 +425,7 @@ struct OfflineBanner: View {
         let _ = hc.highContrast
         if isVisible {
             HStack(spacing: Aero.Spacing.s) {
-                Image(systemName: "wifi.slash").font(.system(size: 12))
+                GsArtwork(art: .offline, size: 40).accessibilityHidden(true)
                 Text("You're offline, changes will sync when you reconnect.")
                     .font(Aero.label())
             }

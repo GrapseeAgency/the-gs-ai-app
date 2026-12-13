@@ -258,7 +258,7 @@ struct AccountSecurityView: View {
         } label: {
             HStack(spacing: 12) {
                 Image("GSHomeAvatar")
-                    .resizable().gsNightArt()
+                    .resizable()
                     .scaledToFill()
                     .frame(width: 56, height: 56)
                     .clipShape(Circle())

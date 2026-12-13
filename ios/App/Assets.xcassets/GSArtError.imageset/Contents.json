@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "gs-art-error.png",
+      "idiom": "universal"
+    },
+    {
+      "filename": "gs-art-error-night.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

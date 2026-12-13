@@ -46,6 +46,8 @@ size, not its decoded cost, and every call site here frames its image explicitly
 from __future__ import annotations
 
 import hashlib
+import json
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -128,7 +130,15 @@ class Art:
         return GENERATED / self.authored
 
 
+SCULPTURES = (
+    "bloom conversation search offline error library voice success privacy archive "
+    "notifications video clarity reflection pearl lotus"
+).split()
+
 MANIFEST = [
+    *[Art(f"gs_art_{name}", f"GSArt{name.title()}", f"art/gs-art-{name}.png",
+          (210, 210), (450, 450), 2.2, "shared", "Transparent glass illustration.")
+      for name in SCULPTURES],
     Art("gs_home_backdrop", "GSHomeBackdrop", "home/gs-home-backdrop.png",
         (590, 1278), (1179, 2556), 2.2, "Home",
         "Full-bleed, drawn 393x852 pt at 3x. Halving the linear resolution costs "
@@ -143,21 +153,11 @@ MANIFEST = [
         (336, 336), (183, 183), 1.0, "Home",
         "Mind Guide orb, 38 dp/pt and 61 pt at the design system's 1.6x chrome cap."),
     Art("gs_home_video_art", "GSHomeVideoArt", "home/gs-home-video-art.png",
-        (864, 560), (600, 462), 1.0, "Home",
-        "Video card art, in a fixed 200 pt box inside the 214 pt card. Drawn "
-        "Crop, not Fit — see the note on VideoCard in HomeDashboardScreen.kt — and "
-        "SHIPPED UPSIDE DOWN. The flip is decided by the art region's chroma-map "
-        "correlation with the reference card, measured on real renders: 0.372 as "
-        "authored, 0.604 flipped. An earlier retraction of this flip used the "
-        "card's mean chroma, p90 and luminance, which move by 0.0 between the two "
-        "orientations because they do not see arrangement at all; that retraction "
-        "was wrong and is recorded in docs/HOME_REFERENCE_STATUS.md.",
-        flip_v=True),
+        (610, 306), (600, 301), 1.0, "Home",
+        "Storyboard frames."),
     Art("gs_home_lotus_new", "GSHomeLotusNew", "home/gs-home-lotus.png",
-        (880, 416), (720, 480), 1.2, "Home",
-        "Reflection card: 150x100 dp/pt, 240x160 pt at the chrome cap. The "
-        "authored art is 880x416, so 480 px of height would be an upscale from "
-        "source rather than a resample; 1.2x is declared, not assumed."),
+        (600, 300), (720, 480), 1.6, "Home",
+        "Lotus reflection."),
     Art("gs_companion_orb", "GSCompanionOrb", "gs-companion-orb.png",
         (768, 768), (504, 504), 1.0, "welcome/onboarding/chat",
         "Authored 1920x1920 (14.7 MB decoded) for a 168 pt draw. Android does not "
@@ -167,36 +167,23 @@ MANIFEST = [
         (768, 768), (492, 492), 1.0, "travel agent",
         "Same story at 164 pt."),
     Art("gs_explore_hero", "GSExploreHero", "explore/gs-explore-hero.png",
-        (280, 228), (699, 570), 2.5, "explore",
-        "The Explore reference's own iridescent bubbles, cropped from the "
-        "authored mock (docs/reference/explore), carry the hero card's right "
-        "side. Fixed 233x190 dp frame inside fixed-width cards; need is the "
-        "3x draw; the target is the reference crop rescaled inside the declared tolerance."),
+        (390, 302), (699, 570), 2.5, "explore",
+        "Compass."),
     Art("gs_discover_hero", "GSDiscoverHero", "explore/gs-discover-hero.png",
-        (298, 172), (1083, 450), 3.7, "discover",
-        "The Discover reference's own bubble cluster (purple bloom over the "
-        "orange sphere), cropped from the committed mock crop inside the card "
-        "rims. The crop's left 148px carried the mock's headline tail — it is "
-        "mirror-patched and blurred (veil territory; the right-side bubbles "
-        "keep their crispness). The hero bleeds the full card, so need is the "
-        "3x card; the source is the mock's own pixels at 1.48 px/pt, and the "
-        "3.7x draw of a soft-focus bubble crop invents no detail — declared."),
+        (602, 302), (1083, 450), 3.7, "discover",
+        "Prompt search."),
     Art("gs_explore_col_design", "GSExploreColDesign", "explore/gs-explore-col-design.png",
-        (212, 108), (504, 258), 2.4, "explore",
-        "Collection scene (Design & Visuals): the reference's lotus band, "
-        "cropped from the authored mock. Fixed 168x86 dp tiles."),
+        (360, 184), (504, 258), 2.4, "explore",
+        "Brush and liquid pigment."),
     Art("gs_explore_col_work", "GSExploreColWork", "explore/gs-explore-col-work.png",
-        (212, 108), (504, 258), 2.4, "explore",
-        "Collection scene (Work & Productivity): the reference's misty "
-        "pagoda landscape band. Fixed 168x86 dp tiles."),
+        (360, 184), (504, 258), 2.4, "explore",
+        "Journal and hourglass."),
     Art("gs_explore_col_learning", "GSExploreColLearning", "explore/gs-explore-col-learning.png",
-        (212, 108), (504, 258), 2.4, "explore",
-        "Collection scene (Learning & Growth): the reference's orange lotus "
-        "close-up band. Fixed 168x86 dp tiles."),
+        (360, 184), (504, 258), 2.4, "explore",
+        "Open book and lotus."),
     Art("gs_explore_kyoto", "GSExploreKyoto", "explore/gs-explore-kyoto.png",
-        (192, 124), (456, 294), 2.4, "explore",
-        "Featured journey card: the reference's Kyoto pagoda scene fills the "
-        "card's right side under a pearl veil."),
+        (384, 248), (456, 294), 2.4, "explore",
+        "Kyoto pagoda."),
     Art("gs_explore_backdrop", "GSExploreBackdrop", "explore/gs-explore-backdrop.png",
         (354, 768), (1179, 2556), 3.4, "explore",
         "Explore's own backdrop: the Home pearl world with the reference's "
@@ -245,6 +232,22 @@ def source_names() -> tuple[set[str], set[str]]:
     return android, ios
 
 
+def check_placements() -> list[str]:
+    """A catalog declaration alone cannot make an illustration visible."""
+    android = "\n".join(p.read_text() for p in ANDROID_SRC.rglob("*.kt")
+                        if p.name not in {"ReferenceArt.kt", "AnimatedGsIllustration.kt"})
+    ios = "\n".join(p.read_text() for p in (IOS_SRC / "Features").rglob("*.swift"))
+    shared = (IOS_SRC / "Components/AeroComponents.swift").read_text()
+    issues = []
+    for name in SCULPTURES:
+        if not re.search(rf"\b(?:RefArt\.{name.title()}|R\.drawable\.gs_art_{name})\b", android):
+            issues.append(f"{name}: no Android screen reference")
+        if not (f'Image("GSArt{name.title()}")' in ios or
+                re.search(rf"\bart: \.{name}\b", ios + shared)):
+            issues.append(f"{name}: no iOS screen reference")
+    return issues
+
+
 def write(manifest: list[Art]) -> int:
     for a in manifest:
         if not a.source.is_file():
@@ -263,6 +266,11 @@ def write(manifest: list[Art]) -> int:
             for dest in (a.android_path, a.ios_path):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 img.save(dest, optimize=True)
+        night = a.source.with_name(a.source.stem + "-night.png")
+        if night.exists():
+            data = night.read_bytes()
+            a.android_path.with_name(a.name + "_night.png").write_bytes(data)
+            a.ios_path.with_name(a.ios_path.stem + "-night.png").write_bytes(data)
         print(f"wrote {a.name} -> {a.target}  (android {md5(a.android_path)[:8]}, "
               f"ios {md5(a.ios_path)[:8]})")
     return 0
@@ -280,7 +288,7 @@ def derived(a: Art) -> np.ndarray:
 
 
 def check(manifest: list[Art]) -> int:
-    problems: list[str] = []
+    problems = check_placements()
     cost = {"android": {}, "ios": {}}
     live = {"android": set(), "ios": set()}
     used_android, used_ios = source_names()
@@ -339,7 +347,7 @@ def check(manifest: list[Art]) -> int:
         # screenshot of a card. It is the check that makes "derive the art from the
         # reference" a safe move if it is ever approved, and a guard against a bad
         # crop today.
-        if "video" in a.name or "video" in a.ios_set.lower():
+        if a.name == "gs_home_video_art":
             for side, path in (("android", a.android_path), ("ios", a.ios_path)):
                 if not path.is_file():
                     continue
@@ -362,6 +370,28 @@ def check(manifest: list[Art]) -> int:
                                  ("ios", IOS_ASSETS, ".imageset")):
         manifest_names = {a.name for a in manifest} if side == "android" \
             else {a.ios_set for a in manifest}
+        if side == "android":
+            # Only one appearance is decoded at a time. Both have the same footprint.
+            for art in manifest:
+                night = folder / (art.name + "_night.png")
+                twin = art.ios_path.with_name(art.ios_path.stem + "-night.png")
+                source = art.source.with_name(art.source.stem + "-night.png")
+                if art.name.startswith(("gs_art_", "gs_explore_col_")) or art.name in {
+                    "gs_home_lotus_new", "gs_home_video_art", "gs_explore_hero",
+                    "gs_explore_kyoto", "gs_discover_hero",
+                }:
+                    catalog = json.loads((twin.parent / "Contents.json").read_text())
+                    appearance = {"appearance": "luminosity", "value": "dark"}
+                    if not any(row.get("filename") == twin.name and
+                               appearance in row.get("appearances", []) for row in catalog["images"]):
+                        problems.append(f"{art.name}: missing iOS dark appearance")
+                    manifest_names.add(night.stem)
+                    if not night.exists() or not twin.exists() or md5(night) != md5(twin):
+                        problems.append(f"{art.name}: night variants missing or different")
+                    elif not source.exists() or md5(source) != md5(night):
+                        problems.append(f"{art.name}: night variant differs from source")
+                    elif night.stem not in used_android or Image.open(night).size != art.target:
+                        problems.append(f"{art.name}: unused or incorrectly sized night variant")
         for entry in sorted(folder.glob(f"*{prefix}")):
             stem = entry.name[: -len(prefix)]
             if stem in manifest_names or stem == "AppIcon":

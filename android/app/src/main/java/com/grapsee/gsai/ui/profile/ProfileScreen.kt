@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.profile
 
-import com.grapsee.gsai.ui.components.illustrationFilter
+import com.grapsee.gsai.ui.components.sceneResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,10 +81,9 @@ fun ProfileScreen(
         RefCard(role = GsGlassRole.CardLight) {
             Box(Modifier.fillMaxWidth()) {
                 Image(
-                    painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
-                    colorFilter = illustrationFilter(scene = false),
+                    painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_art_lotus)),
                     contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     modifier = Modifier
                         .matchParentSize()
                         .alpha(LOTUS_BLEED_ALPHA),

@@ -104,13 +104,13 @@ fun ReferenceBackdrop(
 
     // Sampled from the reference photography: a cream paper that warms to
     // beige, not a peach wash.
-    val top = if (dark) Color(0xFF241715) else Color(0xFFFBF6F1)
-    val middle = if (dark) Color(0xFF1D1211) else Color(0xFFF6EDE7)
-    val bottom = if (dark) Color(0xFF1A1110) else Color(0xFFF2E7DF)
+    val top = if (dark) Color(0xFF312741) else Color(0xFFFBF6F1)
+    val middle = if (dark) Color(0xFF211B30) else Color(0xFFF6EDE7)
+    val bottom = if (dark) Color(0xFF191523) else Color(0xFFF2E7DF)
     val petalLight = if (dark) colors.accent.copy(alpha = 0.20f) else Color(0xFFFFC9B6)
     val petalDeep = if (dark) colors.accentStrong.copy(alpha = 0.14f) else Color(0xFFF7A98F)
     val petalCore = if (dark) colors.accent.copy(alpha = 0.45f) else Color(0xFFFFD9A8)
-    val stem = if (dark) Color(0xFF6A4A40).copy(alpha = 0.35f) else Color(0xFFD9A996).copy(alpha = 0.55f)
+    val stem = if (dark) Color(0xFF937EA6).copy(alpha = 0.35f) else Color(0xFFD9A996).copy(alpha = 0.55f)
     val glowA = if (dark) colors.accent.copy(alpha = 0.10f) else Color(0xFFFFB98F).copy(alpha = 0.22f)
     val glowB = if (dark) Color(0xFF8C6FE0).copy(alpha = 0.08f) else Color(0xFFFFC6D8).copy(alpha = 0.20f)
     val glowC = if (dark) Color(0xFFFFC98C).copy(alpha = 0.06f) else Color(0xFFFFE0B8).copy(alpha = 0.24f)

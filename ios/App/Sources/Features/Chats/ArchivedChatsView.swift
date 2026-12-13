@@ -34,7 +34,8 @@ struct ArchivedChatsView: View {
                 EmptyStateView(
                     icon: "archivebox",
                     title: "Nothing archived",
-                    message: "Conversations you archive will rest here until you bring them back."
+                    message: "Conversations you archive will rest here until you bring them back.",
+                    art: .archive
                 )
                 .gsListRowChrome(rowInsets)
             } else {

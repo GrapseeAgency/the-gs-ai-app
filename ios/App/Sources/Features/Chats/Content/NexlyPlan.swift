@@ -1298,9 +1298,7 @@ struct NexlyChatBackdrop: View {
             ZStack {
                 LinearGradient(
                     colors: scheme == .dark
-                        ? [Color(red: 0.10, green: 0.07, blue: 0.065),
-                           Color(red: 0.15, green: 0.10, blue: 0.09),
-                           Color(red: 0.11, green: 0.075, blue: 0.07)]
+                        ? [Aero.background, Aero.surface]
                         : [Color(red: 0.949, green: 0.875, blue: 0.953),
                            Color(red: 0.969, green: 0.894, blue: 0.957),
                            Color(red: 0.984, green: 0.878, blue: 0.941)],
@@ -1323,8 +1321,8 @@ struct NexlyChatBackdrop: View {
                        opacity: scheme == .dark ? 0.18 : 0.72)
                 bubble(size: w * 0.20, x: w * 0.78, y: h * 0.22,
                        opacity: scheme == .dark ? 0.14 : 0.55)
-                Image("GSHomeLotusNew")
-                    .resizable().gsNightArt()
+                Image("GSArtLotus")
+                    .resizable()
                     .scaledToFit()
                     .frame(width: w * 1.18)
                     .opacity(scheme == .dark ? 0.16 : 0.72)

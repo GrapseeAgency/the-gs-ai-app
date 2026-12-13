@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
-import com.grapsee.gsai.ui.components.illustrationFilter
+import com.grapsee.gsai.ui.components.sceneResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,19 +84,11 @@ fun SettingsHubScreen(
         // ---- Identity card ------------------------------------------------
         RefCard(role = GsGlassRole.CardLight) {
             Box(Modifier.fillMaxWidth()) {
-                // The mock's blossom bleed: the shipped lotus photograph, faded
-                // into the card's right edge (no new raster minted).
-                //
-                // `matchParentSize`, not `fillMaxHeight`: a 190dp-wide lotus is
-                // 89.8dp tall at its own aspect, and `fillMaxHeight` does nothing
-                // against the unbounded height a Column hands its child — so the
-                // image was sizing THIS CARD (114.4pt against the mock's ~78) and
-                // the fade overlay below measured zero height and never painted.
                 Image(
-                    painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
-                    colorFilter = illustrationFilter(scene = false),
+                    painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_art_pearl)),
+                    alignment = Alignment.CenterEnd,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .matchParentSize()
                         .alpha(LOTUS_BLEED_ALPHA),

@@ -1,6 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
-import com.grapsee.gsai.ui.components.illustrationFilter
+import com.grapsee.gsai.ui.components.sceneResource
 import com.grapsee.gsai.ui.components.argentComponentBorder
 
 import com.grapsee.gsai.ui.components.gsGlass
@@ -278,13 +278,10 @@ fun NotificationsAlertsScreen(onBack: () -> Unit) {
             text = "You're in control. Notifications help you stay connected, without getting in the way.",
             trailing = {
                 Image(
-                    painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
-                    colorFilter = illustrationFilter(scene = false),
+                    painter = painterResource(sceneResource(com.grapsee.gsai.R.drawable.gs_art_notifications)),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(38.dp),
                 )
             },
         )

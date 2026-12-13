@@ -611,7 +611,7 @@ struct ChatSearchView: View {
 
     private var emptyResults: some View {
         VStack(spacing: 10) {
-            GsWellTile(glyph: "search", tone: .lilac, size: 54)
+            GsArtwork(art: .search, size: 72).accessibilityHidden(true)
             Text("No matches")
                 .font(.custom(Aero.productName(.semibold), size: 16, relativeTo: .headline))
                 .foregroundStyle(Aero.text)

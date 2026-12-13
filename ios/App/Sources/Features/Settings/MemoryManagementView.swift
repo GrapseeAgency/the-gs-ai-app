@@ -115,15 +115,11 @@ struct MemoryManagementView: View {
         GsGroupCard {
             HStack(alignment: .top, spacing: 11) {
                 ZStack {
-                    Image("GSHomeLotusNew")
-                        .resizable().gsNightArt()
-                        .scaledToFill()
+                    Image("GSArtReflection")
+                        .resizable()
+                        .scaledToFit()
                         .frame(width: 84, height: 84)
                         .clipped()
-                    Circle()
-                        .fill(.white.opacity(0.30))
-                        .frame(width: 46, height: 46)
-                    NexlyGlyph(name: "brain", size: 22, color: Color(red: 0.353, green: 0.314, blue: 0.839))
                 }
                 .frame(width: 84, height: 84)
                 .clipShape(RoundedRectangle(cornerRadius: 18))

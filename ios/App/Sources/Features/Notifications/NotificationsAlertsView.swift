@@ -129,11 +129,11 @@ struct NotificationsAlertsView: View {
             // ---- Closing card -------------------------------------------------
             Spacer().frame(height: 14)
             HStack(spacing: 10) {
-                Image("GSHomeLotusNew")
-                    .resizable().gsNightArt()
-                    .scaledToFill()
+                Image("GSArtNotifications")
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 38, height: 38)
-                    .clipShape(Circle())
+                    .accessibilityHidden(true)
                 Text("You're in control. Notifications help you stay connected, without getting in the way.")
                     .font(.custom(Aero.productName(.regular), size: 11.5, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
