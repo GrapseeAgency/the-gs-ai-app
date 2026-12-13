@@ -3,7 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>CFBundleDisplayName</key>
 	<string>GS AI</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

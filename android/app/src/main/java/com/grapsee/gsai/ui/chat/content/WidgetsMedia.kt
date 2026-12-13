@@ -577,7 +577,7 @@ private fun CitationList(items: List<MediaItem>) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.78f))
+                    .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.78f))
                     .border(1.dp, Color(0xFFE3DCFA), RoundedCornerShape(14.dp))
                     .clickable { openUrl(uri, item.url) }
                     .padding(horizontal = 12.dp, vertical = 10.dp)

@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
+import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import com.grapsee.gsai.ui.components.sceneResource
 import com.grapsee.gsai.ui.components.gsGlass
 
@@ -168,7 +169,7 @@ fun ThemeCustomisationScreen(onBack: () -> Unit) {
         RefSection(label = "Accent", role = GsGlassRole.CardLight) {
             Column(Modifier.padding(16.dp)) {
                 RefAccentRow(
-                    selectedId = SettingsStore.accentId,
+                    selectedId = SettingsStore.resolvedAccentId(LocalGsIsDark.current),
                     onSelect = { SettingsStore.updateAccentId(it) }
                 )
                 Spacer(Modifier.height(12.dp))

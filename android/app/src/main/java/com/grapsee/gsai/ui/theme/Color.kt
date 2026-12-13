@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 object Aeruo {
     // ---- light appearance ---------------------------------------------------
     // Sampled from the sheet: cream paper, neutral ink — not warm-on-warm.
-    val Paper = Color(0xFFF8F1EA)
+    val Paper = Color(0xFFFFF4EF)
     val SurfaceLight = Color(0xFFFBF5EF)
     val SurfaceRaisedLight = Color(0xFFFFF6F0)
     val Ink = Color(0xFF1A2026)

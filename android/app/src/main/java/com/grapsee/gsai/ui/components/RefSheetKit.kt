@@ -577,7 +577,7 @@ fun RefSheetPillButton(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.78f))
+            .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.78f))
             .argentComponentBorder(RoundedCornerShape(999.dp), Color.White.copy(alpha = 0.90f))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp),

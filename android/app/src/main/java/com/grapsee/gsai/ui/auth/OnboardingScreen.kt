@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.auth
 
+import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
@@ -140,9 +141,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     var responseStyle by remember { mutableStateOf(OnboardingProfileStore.responseStyle) }
     var personality by remember { mutableStateOf(OnboardingProfileStore.personality) }
     var displayName by remember { mutableStateOf(AccountStore.displayName(context)) }
-    var accentIndex by remember {
-        mutableIntStateOf(GsAccents.all.indexOfFirst { it.id == SettingsStore.accentId }.coerceAtLeast(0))
-    }
+    val currentAccent = SettingsStore.resolvedAccentId(LocalGsIsDark.current)
+    val accentIndex = GsAccents.all.indexOfFirst { it.id == currentAccent }.coerceAtLeast(0)
 
     val canContinue = when (currentStep) {
         SetupStep.Interests -> interests.isNotEmpty()
@@ -258,7 +258,6 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     onName = { displayName = it },
                     accentIndex = accentIndex,
                     onAccent = { index ->
-                        accentIndex = index
                         SettingsStore.updateAccentId(GsAccents.all[index].id)
                     },
                     onDone = { next() }

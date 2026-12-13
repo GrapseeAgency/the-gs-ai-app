@@ -92,7 +92,7 @@ enum GsGlassRole {
     /// measuring the reference and measuring 3 L brighter than the same glass on
     /// the other platform. `Aero.surface` stays what it is: the right number for
     /// an OPAQUE surface, the wrong one for a layer you see a bloom through.
-    /// Dark matches Android's `0xD92A1C19`.
+    /// Dark matches Android's `0xD9282237`.
     var tintColor: Color {
         Aero.glassSurface
     }

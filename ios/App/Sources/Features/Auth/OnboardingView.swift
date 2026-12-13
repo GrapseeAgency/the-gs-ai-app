@@ -89,7 +89,7 @@ struct OnboardingView: View {
         }
         .background(
             LinearGradient(
-                colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.22), Aero.background, Aero.background],
+                colors: [Aero.backdropGlow.opacity(0.22), Aero.background, Aero.background],
                 startPoint: .topLeading,
                 endPoint: .center
             )

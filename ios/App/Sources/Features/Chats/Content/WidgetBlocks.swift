@@ -930,7 +930,7 @@ struct HtmlBlockView: View {
                                 }
                                 .padding(9)
                                 .frame(minWidth: 140, alignment: .leading)
-                                .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                                .background(Aero.elevatedSurface.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
                             }
                         }
                     }
@@ -1139,7 +1139,7 @@ private struct ChartAxisLabelIOS: View {
     }
 
     private var labelColor: Color {
-        isActive ? Color(red: 0.357, green: 0.239, blue: 0.961) : Aero.textSecondary
+        isActive ? Aero.refAccentStrong : Aero.textSecondary
     }
 
     var body: some View {
@@ -1342,13 +1342,13 @@ private struct ChartBodyView: View {
                             NexlyGlyph(
                                 name: tab.icon,
                                 size: 12,
-                                color: isSel ? .white : Color(red: 0.243, green: 0.212, blue: 0.400)
+                                color: isSel ? .white : Aero.textSecondary
                             )
                             Text(tab.label)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(isSel ? Color.white : Color(red: 0.243, green: 0.212, blue: 0.400))
+                                .foregroundStyle(isSel ? Color.white : Aero.textSecondary)
                         }
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -1361,7 +1361,7 @@ private struct ChartBodyView: View {
                 }
             }
             .padding(3)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.929, green: 0.902, blue: 1.0)))
+            .background(RoundedRectangle(cornerRadius: 10).fill(Aero.refAccentSoft))
             }
             .frame(minWidth: 0, maxWidth: .infinity)
             .frame(height: 34)
@@ -1376,16 +1376,16 @@ private struct ChartBodyView: View {
                     NexlyGlyph(
                         name: "calendar",
                         size: 12,
-                        color: Color(red: 0.263, green: 0.231, blue: 0.420)
+                        color: Aero.textSecondary
                     )
                     Text("\(rangeLabel) ▾")
                         .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.263, green: 0.231, blue: 0.420))
+                        .foregroundStyle(Aero.textSecondary)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.82)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.875, green: 0.843, blue: 0.980), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Aero.elevatedSurface.opacity(0.82)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Aero.outline, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .fixedSize(horizontal: true, vertical: false)
@@ -1417,8 +1417,8 @@ private struct ChartBodyView: View {
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.86)))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(red: 0.863, green: 0.827, blue: 0.980), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 10).fill(Aero.elevatedSurface.opacity(0.86)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Aero.outline, lineWidth: 1))
         }
     }
 
@@ -1585,7 +1585,7 @@ private struct ChartBodyView: View {
                             }.frame(height: 110)
                             Text(pt.label)
                                 .font(.system(size: 10, weight: isSel ? .bold : .medium))
-                                .foregroundStyle(isSel ? Color(red: 0.357, green: 0.239, blue: 0.961) : Aero.textSecondary)
+                                .foregroundStyle(isSel ? Aero.refAccentStrong : Aero.textSecondary)
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
@@ -1674,7 +1674,7 @@ private struct ChartBodyView: View {
                                     : compactNumber(pt.value, unit: unit)
                             )
                             .font(Aero.mono(11))
-                            .foregroundStyle(isSel ? Color(red: 0.357, green: 0.239, blue: 0.961) : Aero.textSecondary)
+                            .foregroundStyle(isSel ? Aero.refAccentStrong : Aero.textSecondary)
                         }
 
                     }
@@ -1714,13 +1714,13 @@ private struct ChartBodyView: View {
                         .foregroundStyle(Aero.accentDeep)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color(red: 0.937, green: 0.918, blue: 1.0)))
+                        .background(Capsule().fill(Aero.refAccentSoft))
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.82)))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.882, green: 0.855, blue: 0.980), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Aero.elevatedSurface.opacity(0.82)))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 3) {
                     NexlyGlassGlyphTile(
@@ -1740,21 +1740,21 @@ private struct ChartBodyView: View {
                         NexlyGlyph(
                             name: "star",
                             size: 10,
-                            color: Color(red: 0.357, green: 0.239, blue: 0.961)
+                            color: Aero.refAccentStrong
                         )
                         Text("Highest")
                             .font(.system(size: 9.5, weight: .bold))
-                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .foregroundStyle(Aero.refAccentStrong)
                     }
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Capsule().fill(Color(red: 0.937, green: 0.918, blue: 1.0)))
+                    .background(Capsule().fill(Aero.refAccentSoft))
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.82)))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.882, green: 0.855, blue: 0.980), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Aero.elevatedSurface.opacity(0.82)))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 3) {
                     NexlyGlassGlyphTile(
@@ -1780,8 +1780,8 @@ private struct ChartBodyView: View {
                 .padding(.horizontal, 9)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.82)))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.882, green: 0.855, blue: 0.980), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Aero.elevatedSurface.opacity(0.82)))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
             }
 
             HStack(alignment: .top, spacing: 8) {
@@ -1794,17 +1794,17 @@ private struct ChartBodyView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Key Insights:")
                         .font(.system(size: 11.5, weight: .bold))
-                        .foregroundStyle(Color(red: 0.129, green: 0.094, blue: 0.271))
+                        .foregroundStyle(Aero.text)
                     Text("Peak in \(peakPt.label) (\(compactNumber(peakPt.value, unit: unit))) · \(growthText) overall change across \(rangeLabel.lowercased())")
                         .font(.system(size: 11))
-                        .foregroundStyle(Color(red: 0.224, green: 0.196, blue: 0.361))
+                        .foregroundStyle(Aero.textSecondary)
                 }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 9)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.949, green: 0.925, blue: 1.0)))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.851, green: 0.800, blue: 1.0), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Aero.refAccentSoft))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
         }
     }
 }
@@ -1868,8 +1868,8 @@ private struct StatBodyView: View {
         .padding(.horizontal, compact ? 4 : 10)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.46), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.886, green: 0.859, blue: 0.980), lineWidth: 1))
+        .background(Aero.elevatedSurface.opacity(0.46), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
     }
 }
 
@@ -1984,7 +1984,7 @@ private struct TableBodyView: View {
                 TextField("Filter rows…", text: $query)
                     .font(.system(size: 12))
                     .padding(7)
-                    .background(Color.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                    .background(Aero.elevatedSurface.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
             }
 
             VStack(alignment: .leading, spacing: 0) {
@@ -1996,7 +1996,7 @@ private struct TableBodyView: View {
                             } label: {
                                 Text(sortCol == ci ? "\(col) \(sortAsc ? "↑" : "↓")" : col)
                                     .font(.system(size: 11.5, weight: .bold))
-                                    .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
+                                    .foregroundStyle(Aero.text)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .buttonStyle(.plain)
@@ -2004,7 +2004,7 @@ private struct TableBodyView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(Color(red: 0.929, green: 0.902, blue: 1.0))
+                    .background(Aero.refAccentSoft)
 
                     Divider()
                 }
@@ -2105,21 +2105,21 @@ private struct TableBodyView: View {
                     } label: {
                         Text("Show: \(pageSize == -1 ? "All" : String(effPageSize)) ▾")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.243, green: 0.212, blue: 0.400))
+                            .foregroundStyle(Aero.textSecondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.85)))
-                            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(red: 0.875, green: 0.843, blue: 0.980), lineWidth: 1))
+                            .background(RoundedRectangle(cornerRadius: 7).fill(Aero.elevatedSurface.opacity(0.85)))
+                            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Aero.outline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color(red: 0.965, green: 0.949, blue: 1.0))
+                .background(Aero.refAccentSoft)
             }
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Aero.elevatedSurface.opacity(0.75)))
             .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.886, green: 0.859, blue: 0.980), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
 
             if filteredRows.count >= 2, let firstRow = filteredRows.first, primaryNameCol < firstRow.count {
                 let topName = firstRow[primaryNameCol].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2137,17 +2137,17 @@ private struct TableBodyView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Key Insights")
                                 .font(.system(size: 11.5, weight: .bold))
-                                .foregroundStyle(Color(red: 0.129, green: 0.094, blue: 0.271))
+                                .foregroundStyle(Aero.text)
                             Text("• \(topName) leads\(topMetric.isEmpty ? "" : " (\(topMetric))")\(secondName.isEmpty ? "" : " followed by \(secondName)\(secondMetric.isEmpty ? "" : " (\(secondMetric))")") across \(filteredRows.count) entries")
                                 .font(.system(size: 11))
-                                .foregroundStyle(Color(red: 0.224, green: 0.196, blue: 0.361))
+                                .foregroundStyle(Aero.textSecondary)
                         }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 11)
                     .padding(.vertical, 9)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.949, green: 0.925, blue: 1.0)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.851, green: 0.800, blue: 1.0), lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Aero.refAccentSoft))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
                 }
             }
         }
@@ -2180,10 +2180,10 @@ private struct CompareBodyView: View {
                     widgetAction?("Deep dive into \(activeName)")
                 }
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                .foregroundStyle(Aero.refAccentStrong)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Color(red: 0.933, green: 0.910, blue: 1.0), in: Capsule())
+                .background(Aero.refAccentSoft, in: Capsule())
                 .buttonStyle(.plain)
             }
         }
@@ -2224,7 +2224,7 @@ private struct CompareBodyView: View {
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                (isSelected ? Color(red: 0.953, green: 0.933, blue: 1.0) : Color.white.opacity(0.55)),
+                (isSelected ? Aero.refAccentSoft : Aero.elevatedSurface.opacity(0.55)),
                 in: RoundedRectangle(cornerRadius: 12)
             )
             .overlay(
@@ -2316,7 +2316,7 @@ private struct TimelineBodyView: View {
                     }
                     .padding(isSelected ? 8 : 2)
                     .background(
-                        (isSelected ? Color(red: 0.957, green: 0.937, blue: 1.0) : Color.clear),
+                        (isSelected ? Aero.refAccentSoft : Color.clear),
                         in: RoundedRectangle(cornerRadius: 10)
                     )
                 }
@@ -2445,7 +2445,7 @@ private struct TabsBodyView: View {
                                 .foregroundStyle(idx == safeIdx ? accent : Aero.textSecondary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(idx == safeIdx ? accent.opacity(0.15) : Color.white.opacity(0.45), in: Capsule())
+                                .background(idx == safeIdx ? accent.opacity(0.15) : Aero.elevatedSurface.opacity(0.45), in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -2495,7 +2495,7 @@ private struct AccordionBodyView: View {
                     }
                 }
                 .padding(9)
-                .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                .background(Aero.elevatedSurface.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
             }
         }
     }
@@ -2611,7 +2611,7 @@ private struct PollBodyView: View {
                             Text("\(String(format: "%.0f", votes)) (\(pct)%)").font(Aero.mono(11)).foregroundStyle(accent)
                         }
                         .padding(9)
-                        .background(voted == idx ? accent.opacity(0.16) : Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+                        .background(voted == idx ? accent.opacity(0.16) : Aero.elevatedSurface.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
                     }
                     .buttonStyle(.plain)
                 }
@@ -2679,7 +2679,7 @@ private struct DiffBodyView: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+        .background(Aero.elevatedSurface.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -2835,7 +2835,7 @@ private struct ChecklistBodyView: View {
                     } label: {
                         HStack(spacing: 9) {
                             ZStack {
-                                RoundedRectangle(cornerRadius: 5).fill(task.done ? accent : Color.white.opacity(0.85)).frame(width: 18, height: 18)
+                                RoundedRectangle(cornerRadius: 5).fill(task.done ? accent : Aero.elevatedSurface.opacity(0.85)).frame(width: 18, height: 18)
                                 RoundedRectangle(cornerRadius: 5).stroke(accent, lineWidth: 1).frame(width: 18, height: 18)
                                 if task.done { NexlyGlyph(name: "check", size: 11, color: .white) }
                             }
@@ -2880,7 +2880,7 @@ private struct ChecklistBodyView: View {
                         Text("Add Task").font(.system(size: 11, weight: .bold))
                     }
                     .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Capsule().fill(Color.white.opacity(0.82)))
+                    .background(Capsule().fill(Aero.elevatedSurface.opacity(0.82)))
                     .overlay(Capsule().stroke(accent.opacity(0.2), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
@@ -2923,7 +2923,7 @@ private struct ChoicesBodyView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(active ? accent.opacity(0.16) : Color.white.opacity(0.55), in: Capsule())
+                    .background(active ? accent.opacity(0.16) : Aero.elevatedSurface.opacity(0.55), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -3121,7 +3121,7 @@ private struct GenericStructuredBodyView: View {
                         }
                         .padding(8)
                         .background(
-                            (isSelected ? Color(red: 0.953, green: 0.933, blue: 1.0) : Color.white.opacity(0.50)),
+                            (isSelected ? Aero.refAccentSoft : Aero.elevatedSurface.opacity(0.50)),
                             in: RoundedRectangle(cornerRadius: 8)
                         )
                         .overlay(
@@ -3205,7 +3205,7 @@ private struct FormBodyView: View {
                 ))
                 .font(.system(size: 12))
                 .padding(7)
-                .background(Color.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                .background(Aero.elevatedSurface.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
             }
         }
     }
@@ -3229,7 +3229,7 @@ private struct FormBodyView: View {
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
-                        .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
+                        .background(active ? accent : Aero.elevatedSurface.opacity(0.65), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -3254,7 +3254,7 @@ private struct FormBodyView: View {
                             .foregroundStyle(active ? .white : Aero.text)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
+                            .background(active ? accent : Aero.elevatedSurface.opacity(0.65), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -3331,7 +3331,7 @@ private struct FormBodyView: View {
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
-                        .background(active ? accent : Color.white.opacity(0.65), in: Capsule())
+                        .background(active ? accent : Aero.elevatedSurface.opacity(0.65), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -3731,7 +3731,7 @@ private struct CalcBodyView: View {
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)
                                 .frame(maxWidth: .infinity)
-                                .background(selected ? accent : Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
+                                .background(selected ? accent : Aero.elevatedSurface.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
                         }
                         .buttonStyle(.plain)
                         .disabled(!cVal.isFinite)
@@ -3763,7 +3763,7 @@ private struct CalcBodyView: View {
                     .frame(width: 72)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
-                    .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 6))
+                    .background(Aero.elevatedSurface.opacity(0.85), in: RoundedRectangle(cornerRadius: 6))
                     if !unit.isEmpty {
                         Text(unit).font(Aero.mono(11)).foregroundStyle(Aero.textSecondary)
                     }
@@ -3818,7 +3818,7 @@ private struct CalcBodyView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
+        .background(Aero.elevatedSurface.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(accent.opacity(0.22), lineWidth: 1))
     }
 }
@@ -3846,9 +3846,9 @@ private struct MediaBodyView: View {
                     HStack(alignment: .top, spacing: 10) {
                         Text("\(idx + 1)")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .foregroundStyle(Aero.refAccentStrong)
                             .frame(width: 24, height: 24)
-                            .background(Circle().fill(Color(red: 0.929, green: 0.898, blue: 1.0)))
+                            .background(Circle().fill(Aero.refAccentSoft))
                             .overlay(Circle().stroke(Color(red: 0.835, green: 0.776, blue: 1.0), lineWidth: 1))
                             .padding(.top, 1)
 
@@ -3870,11 +3870,11 @@ private struct MediaBodyView: View {
                                     NexlyGlyph(
                                         name: "external-link",
                                         size: 11,
-                                        color: Color(red: 0.357, green: 0.239, blue: 0.961)
+                                        color: Aero.refAccentStrong
                                     )
                                     Text(domain.isEmpty ? url : domain)
                                         .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                                        .foregroundStyle(Aero.refAccentStrong)
                                         .lineLimit(1)
                                 }
                                 Spacer()
@@ -3883,14 +3883,14 @@ private struct MediaBodyView: View {
                                         name: academic ? "building-bank" : "shield-check",
                                         size: 11,
                                         color: academic
-                                            ? Color(red: 0.357, green: 0.239, blue: 0.961)
+                                            ? Aero.refAccentStrong
                                             : Color(red: 0.071, green: 0.604, blue: 0.353)
                                     )
                                     Text(academic ? "Academic" : "Trusted Source")
                                         .font(.system(size: 10, weight: .bold))
                                         .foregroundStyle(
                                             academic
-                                                ? Color(red: 0.357, green: 0.239, blue: 0.961)
+                                                ? Aero.refAccentStrong
                                                 : Color(red: 0.071, green: 0.604, blue: 0.353)
                                         )
                                 }
@@ -3899,7 +3899,7 @@ private struct MediaBodyView: View {
                                 .background(
                                     Capsule().fill(
                                         academic
-                                            ? Color(red: 0.937, green: 0.918, blue: 1.0)
+                                            ? Aero.refAccentSoft
                                             : Color(red: 0.902, green: 0.976, blue: 0.941)
                                     )
                                 )
@@ -3908,8 +3908,8 @@ private struct MediaBodyView: View {
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.886, green: 0.859, blue: 0.980), lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Aero.elevatedSurface.opacity(0.75)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline, lineWidth: 1))
                 }
             }
         } else {
@@ -3936,7 +3936,7 @@ private struct MediaBodyView: View {
                         }
                         .padding(10)
                         .frame(width: rawItems.count > 1 ? 180 : 250, alignment: .leading)
-                        .background(Color.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Aero.elevatedSurface.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
                     }
                 }
             }
@@ -4167,14 +4167,14 @@ private struct AppBodyView: View {
                                     }
                                     .padding(8)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 8))
+                                    .background(Aero.elevatedSurface.opacity(0.68), in: RoundedRectangle(cornerRadius: 8))
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                         .padding(8)
                         .frame(width: 148, alignment: .leading)
-                        .background(Color.white.opacity(0.42), in: RoundedRectangle(cornerRadius: 10))
+                        .background(Aero.elevatedSurface.opacity(0.42), in: RoundedRectangle(cornerRadius: 10))
                     }
                 }
             }
@@ -4216,7 +4216,7 @@ private struct AppBodyView: View {
                         .foregroundStyle(safeStep > 0 ? Aero.text : Aero.textTertiary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(Color.white.opacity(0.65), in: Capsule())
+                        .background(Aero.elevatedSurface.opacity(0.65), in: Capsule())
                 }
                 .disabled(safeStep == 0)
                 .buttonStyle(.plain)
@@ -4280,7 +4280,7 @@ private struct AppBodyView: View {
                                     .foregroundStyle(active ? .white : Aero.text)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(active ? accent : Color.white.opacity(0.68), in: Capsule())
+                                    .background(active ? accent : Aero.elevatedSurface.opacity(0.68), in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -4298,7 +4298,7 @@ private struct AppBodyView: View {
                     .foregroundStyle(accent)
             }
             .padding(8)
-            .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+            .background(Aero.elevatedSurface.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
         }
     }
 
@@ -4340,7 +4340,7 @@ private struct AppBodyView: View {
                         }
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 10))
+                        .background(Aero.elevatedSurface.opacity(0.68), in: RoundedRectangle(cornerRadius: 10))
                     }
                     if pair.count == 1 {
                         Spacer().frame(maxWidth: .infinity)
@@ -4533,7 +4533,7 @@ private struct EditorBodyView: View {
                 .font(Aero.mono(11.5))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 6))
+                .background(Aero.elevatedSurface.opacity(0.82), in: RoundedRectangle(cornerRadius: 6))
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -4545,7 +4545,7 @@ private struct EditorBodyView: View {
                                 .font(Aero.mono(10.5))
                                 .foregroundStyle(Aero.textSecondary)
                                 .frame(width: 72, height: 22)
-                                .background(Color(red: 0.933, green: 0.910, blue: 1.0))
+                                .background(Aero.refAccentSoft)
                         }
                     }
                     ForEach(0..<5, id: \.self) { (rIdx: Int) in
@@ -4555,7 +4555,7 @@ private struct EditorBodyView: View {
                                 .font(Aero.mono(10))
                                 .foregroundStyle(Aero.textSecondary)
                                 .frame(width: 24, height: 26)
-                                .background(Color(red: 0.953, green: 0.937, blue: 1.0))
+                                .background(Aero.refAccentSoft)
                             ForEach(0..<4, id: \.self) { (c: Int) in
                                 let ref = "\(colName(c))\(r)"
                                 let isSel = selectedCell == ref
@@ -4569,7 +4569,7 @@ private struct EditorBodyView: View {
                                         .foregroundStyle(Aero.text)
                                         .lineLimit(1)
                                         .frame(width: 72, height: 26)
-                                        .background(isSel ? accent.opacity(0.16) : Color.white.opacity(0.78))
+                                        .background(isSel ? accent.opacity(0.16) : Aero.elevatedSurface.opacity(0.78))
                                         .overlay(
                                             Rectangle().stroke(isSel ? accent : Aero.outline.opacity(0.25), lineWidth: isSel ? 1.5 : 0.5)
                                         )
@@ -4682,7 +4682,7 @@ private struct SimBodyView: View {
                                     if alive { lifeGrid.remove(key) } else { lifeGrid.insert(key) }
                                 } label: {
                                     RoundedRectangle(cornerRadius: 3)
-                                        .fill(alive ? accent : Color.white.opacity(0.65))
+                                        .fill(alive ? accent : Aero.elevatedSurface.opacity(0.65))
                                         .frame(height: 18)
                                 }
                                 .buttonStyle(.plain)
@@ -4691,7 +4691,7 @@ private struct SimBodyView: View {
                     }
                 }
                 .padding(6)
-                .background(Color.white.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+                .background(Aero.elevatedSurface.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
             } else {
                 Canvas { ctx, size in
                     let w = size.width
@@ -4728,7 +4728,7 @@ private struct SimBodyView: View {
                     }
                 }
                 .frame(height: 136)
-                .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
+                .background(Aero.elevatedSurface.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
                 .onTapGesture {
                     tick += 3
                 }
@@ -4815,7 +4815,7 @@ private struct Stage3DBodyView: View {
                 }
             }
             .frame(height: 150)
-            .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
+            .background(Aero.elevatedSurface.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
             .gesture(
                 DragGesture(minimumDistance: 2)
                     .onChanged { g in
@@ -4893,7 +4893,7 @@ private struct CanvasBodyView: View {
                             .foregroundStyle(selectedNode == idx ? .white : Aero.text)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
-                            .background(selectedNode == idx ? accent : Color.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                            .background(selectedNode == idx ? accent : Aero.elevatedSurface.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(accent.opacity(0.45), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
@@ -4908,7 +4908,7 @@ private struct CanvasBodyView: View {
             }
             .frame(height: 146)
             .frame(maxWidth: .infinity)
-            .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
+            .background(Aero.elevatedSurface.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
             .clipped()
 
             HStack {
@@ -5027,7 +5027,7 @@ private struct CollabBodyView: View {
                                 .foregroundStyle(accent)
                         }
                         .padding(8)
-                        .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Aero.elevatedSurface.opacity(0.68), in: RoundedRectangle(cornerRadius: 8))
                     }
                     .buttonStyle(.plain)
                     .disabled(voted.contains(idx))
@@ -5056,7 +5056,7 @@ private struct CollabBodyView: View {
                             .buttonStyle(.plain)
                         }
                         .padding(7)
-                        .background(Color.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Aero.elevatedSurface.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
                 HStack(spacing: 6) {
@@ -5078,7 +5078,7 @@ private struct CollabBodyView: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+                .background(Aero.elevatedSurface.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
             }
         }
     }

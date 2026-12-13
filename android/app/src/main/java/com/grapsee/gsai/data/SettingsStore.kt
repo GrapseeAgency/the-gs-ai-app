@@ -30,7 +30,10 @@ object SettingsStore {
     // Appearance
     var themeMode by mutableStateOf("System"); private set
     /** One of the six families in `GsAccents` — a real re-theme, not a swatch. */
-    var accentId by mutableStateOf("apricot"); private set
+    private var chosenAccent by mutableStateOf<String?>(null)
+    val accentId: String get() = chosenAccent ?: "apricot"
+    fun resolvedAccentId(dark: Boolean): String =
+        chosenAccent ?: if (dark) "lilac" else "apricot"
     /** Blurred | Gradient | Solid — how much of the bloom backdrop is drawn. */
     var backgroundStyle by mutableStateOf("Blurred"); private set
     var reduceAnimations by mutableStateOf(false); private set
@@ -158,7 +161,7 @@ object SettingsStore {
         // onCreate, which reads on the device as "app opens, instantly
         // closes, every single time".
         themeMode = p.string(K.themeMode, themeMode)
-        accentId = p.string(K.accentId, accentId)
+        chosenAccent = if (p.contains(K.accentId)) p.string(K.accentId, "apricot") else null
         backgroundStyle = p.string(K.backgroundStyle, backgroundStyle)
         reduceAnimations = p.bool(K.reduceAnimations, reduceAnimations)
         // false is the field's own value, so an unset key means OFF. Turning
@@ -422,7 +425,7 @@ object SettingsStore {
 
     // Appearance
     fun updateThemeMode(v: String) { themeMode = v; put(K.themeMode, v) }
-    fun updateAccentId(v: String) { accentId = v; put(K.accentId, v) }
+    fun updateAccentId(v: String) { chosenAccent = v; put(K.accentId, v) }
     fun updateBackgroundStyle(v: String) { backgroundStyle = v; put(K.backgroundStyle, v) }
     fun updateReduceAnimations(v: Boolean) { reduceAnimations = v; put(K.reduceAnimations, v) }
 

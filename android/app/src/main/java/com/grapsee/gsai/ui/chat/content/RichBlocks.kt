@@ -562,7 +562,7 @@ private fun StructuredBlockSequenceContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFEDE6FF))
+                .background(GsTheme.colors.accentSoft)
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -572,7 +572,7 @@ private fun StructuredBlockSequenceContent(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(9.dp))
-                        .background(if (selected) Color.White.copy(alpha = 0.92f) else Color.Transparent)
+                        .background(if (selected) GsTheme.colors.elevatedSurface.copy(alpha = 0.92f) else Color.Transparent)
                         .clickable { activeDashboardTab = tab }
                         .padding(horizontal = 11.dp, vertical = 5.dp)
                 ) {
@@ -580,7 +580,7 @@ private fun StructuredBlockSequenceContent(
                         text = tab,
                         fontSize = 11.5.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) Color(0xFF4F35E8) else Color(0xFF564E7A)
+                        color = if (selected) GsTheme.colors.accentStrong else GsTheme.colors.textSecondary
                     )
                 }
             }
@@ -950,7 +950,7 @@ private fun NexlyContextualActionPillsRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.82f))
+                    .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.82f))
                     .border(1.dp, Color(0xFFE1DAFA), RoundedCornerShape(999.dp))
                     .clickable {
                         runCatching {
@@ -1480,7 +1480,7 @@ private fun NexlyCalloutCard(
     extraBlocks: (@Composable () -> Unit)? = null
 ) {
     val isWarn = callout.tone == CalloutTone.WARNING
-    val bgColor = if (isWarn) Color(0xFFFFF4E6) else Color(0xFFF2ECFF)
+    val bgColor = if (isWarn) Color(0xFFFFF4E6) else GsTheme.colors.accentSoft
     val borderColor = if (isWarn) Color(0xFFF6C88F) else Color(0xFFD9CCFF)
     val titleColor = NexlyInk.title
     val bodyColor = NexlyInk.prose
@@ -1762,8 +1762,8 @@ sourceScenarioNumberText(seedRate)
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.78f))
-            .border(1.dp, Color(0xFFE2DAFA), RoundedCornerShape(14.dp))
+            .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.78f))
+            .border(1.dp, GsTheme.colors.border, RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1794,14 +1794,14 @@ sourceScenarioNumberText(seedRate)
                     text = NexlyIcons.cleanPlainText(title).ifBlank { "Quick Calculator" },
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF211845)
+                    color = GsTheme.colors.textPrimary
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xFFEDE5FF))
+                        .background(GsTheme.colors.accentSoft)
 
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
@@ -1809,7 +1809,7 @@ sourceScenarioNumberText(seedRate)
                         text = modeLabels[mode],
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF5B3DF5)
+                        color = GsTheme.colors.accentStrong
                     )
                 }
                 Text(
@@ -1837,8 +1837,8 @@ sourceScenarioNumberText(seedRate)
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.92f))
-                        .border(1.dp, Color(0xFFE0D8FA), RoundedCornerShape(8.dp))
+                        .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.92f))
+                        .border(1.dp, GsTheme.colors.border, RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 7.dp)
                 ) {
                     BasicTextField(
@@ -1852,7 +1852,7 @@ sourceScenarioNumberText(seedRate)
                         textStyle = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF211845)
+                            color = GsTheme.colors.textPrimary
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1864,8 +1864,8 @@ sourceScenarioNumberText(seedRate)
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.92f))
-                        .border(1.dp, Color(0xFFE0D8FA), RoundedCornerShape(8.dp))
+                        .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.92f))
+                        .border(1.dp, GsTheme.colors.border, RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 7.dp)
                 ) {
                     BasicTextField(
@@ -1879,7 +1879,7 @@ sourceScenarioNumberText(seedRate)
                         textStyle = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF211845)
+                            color = GsTheme.colors.textPrimary
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1891,7 +1891,7 @@ sourceScenarioNumberText(seedRate)
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFEDE5FF))
+                        .background(GsTheme.colors.accentSoft)
                         .padding(horizontal = 8.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1899,7 +1899,7 @@ sourceScenarioNumberText(seedRate)
                         text = formattedResult,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF5B3DF5),
+                        color = GsTheme.colors.accentStrong,
                         maxLines = 1
                     )
                 }
@@ -1918,7 +1918,7 @@ sourceScenarioNumberText(seedRate)
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(if (active) Color(0xFF6C4CF6) else Color(0xFFF3EEFF))
+                                .background(if (active) Color(0xFF6C4CF6) else GsTheme.colors.accentSoft)
                                 .clickable { years = yr }
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
@@ -1926,7 +1926,7 @@ sourceScenarioNumberText(seedRate)
                                 text = "${yr}Y",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) Color.White else Color(0xFF4F35E8)
+                                color = if (active) Color.White else GsTheme.colors.accentStrong
                             )
                         }
                     }
@@ -1961,7 +1961,7 @@ sourceScenarioNumberText(seedRate)
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (active) Color(0xFF6C4CF6) else Color(0xFFF3EEFF))
+                            .background(if (active) Color(0xFF6C4CF6) else GsTheme.colors.accentSoft)
                             .clickable { rateText = preset.toString() }
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
@@ -1969,7 +1969,7 @@ sourceScenarioNumberText(seedRate)
                             text = if (mode == 5) "${preset}g/kg" else "$preset%",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (active) Color.White else Color(0xFF4F35E8)
+                            color = if (active) Color.White else GsTheme.colors.accentStrong
                         )
                     }
                 }
@@ -1985,7 +1985,7 @@ sourceScenarioNumberText(seedRate)
                 },
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF5B3DF5)
+                color = GsTheme.colors.accentStrong
             )
         }
     }
@@ -2113,8 +2113,8 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.82f))
-            .border(1.dp, Color(0xFFE2DAFA), RoundedCornerShape(14.dp))
+            .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.82f))
+            .border(1.dp, GsTheme.colors.border, RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -2134,13 +2134,13 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                     text = if (quizMode) "Interactive Self-Test" else "Interactive Concept Deck",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF211845)
+                    color = GsTheme.colors.textPrimary
                 )
             }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFEDE5FF))
+                    .background(GsTheme.colors.accentSoft)
                     .padding(2.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
@@ -2157,7 +2157,7 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                             text = label,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (active) Color.White else Color(0xFF4F35E8)
+                            color = if (active) Color.White else GsTheme.colors.accentStrong
                         )
                     }
                 }
@@ -2169,8 +2169,8 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(11.dp))
-                    .background(if (flipped) Color(0xFFEDE5FF) else Color(0xFFF6F2FF))
-                    .border(1.dp, Color(0xFFD9CEFA), RoundedCornerShape(11.dp))
+                    .background(if (flipped) GsTheme.colors.accentSoft else GsTheme.colors.accentSoft)
+                    .border(1.dp, GsTheme.colors.border, RoundedCornerShape(11.dp))
                     .clickable { flipped = !flipped }
                     .padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -2191,7 +2191,7 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                             text = if (flipped) "DEFINITION · TAP TO FLIP" else "CONCEPT ${safeCardIdx + 1}/${concepts.size} · TAP TO FLIP",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF5B3DF5)
+                            color = GsTheme.colors.accentStrong
                         )
                     }
                     if (safeCardIdx in masteredSet) {
@@ -2213,7 +2213,7 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                     text = if (flipped) currentCard.definition else currentCard.term,
                     fontSize = if (flipped) 12.5.sp else 14.sp,
                     fontWeight = if (flipped) FontWeight.Medium else FontWeight.Bold,
-                    color = Color(0xFF211845)
+                    color = GsTheme.colors.textPrimary
                 )
             }
 
@@ -2226,33 +2226,33 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(Color(0xFFF3EEFF))
+                            .background(GsTheme.colors.accentSoft)
                             .clickable {
                                 cardIdx = (safeCardIdx - 1 + concepts.size) % concepts.size
                                 flipped = false
                             }
                             .padding(horizontal = 9.dp, vertical = 4.dp)
                     ) {
-                        Text("Prev", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF4F35E8))
+                        Text("Prev", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = GsTheme.colors.accentStrong)
                     }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
-                            .background(Color(0xFFF3EEFF))
+                            .background(GsTheme.colors.accentSoft)
                             .clickable {
                                 cardIdx = (safeCardIdx + 1) % concepts.size
                                 flipped = false
                             }
                             .padding(horizontal = 9.dp, vertical = 4.dp)
                     ) {
-                        Text("Next", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF4F35E8))
+                        Text("Next", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = GsTheme.colors.accentStrong)
                     }
                 }
                 val isMastered = safeCardIdx in masteredSet
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (isMastered) Color(0xFFE6F9F0) else Color(0xFFEDE5FF))
+                        .background(if (isMastered) Color(0xFFE6F9F0) else GsTheme.colors.accentSoft)
                         .clickable {
                             masteredSet = if (isMastered) masteredSet - safeCardIdx else masteredSet + safeCardIdx
                         }
@@ -2263,13 +2263,13 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                     NexlyGlyph(
                         name = if (isMastered) "circle-check" else "sparkles",
                         size = 12.dp,
-                        color = if (isMastered) Color(0xFF129A5A) else Color(0xFF5B3DF5)
+                        color = if (isMastered) Color(0xFF129A5A) else GsTheme.colors.accentStrong
                     )
                     Text(
                         text = "${masteredSet.size}/${concepts.size} Mastered",
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isMastered) Color(0xFF129A5A) else Color(0xFF5B3DF5)
+                        color = if (isMastered) Color(0xFF129A5A) else GsTheme.colors.accentStrong
                     )
                 }
             }
@@ -2278,11 +2278,11 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                 text = quizTarget.definition,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF211845),
+                color = GsTheme.colors.textPrimary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFF6F2FF))
+                    .background(GsTheme.colors.accentSoft)
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             )
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -2294,12 +2294,12 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                     val bg = when {
                         revealed && isCorrect -> Color(0xFFE6F9F0)
                         revealed && isChosen -> Color(0xFFFDECEC)
-                        else -> Color(0xFFF3EEFF)
+                        else -> GsTheme.colors.accentSoft
                     }
                     val borderCol = when {
                         revealed && isCorrect -> Color(0xFF129A5A)
                         revealed && isChosen -> Color(0xFFE04F5F)
-                        else -> Color(0xFFD9CEFA)
+                        else -> GsTheme.colors.border
                     }
                     Row(
                         modifier = Modifier
@@ -2327,7 +2327,7 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                                 text = optConcept.term,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF211845)
+                                color = GsTheme.colors.textPrimary
                             )
                         }
                         if (revealed && (isCorrect || isChosen)) {
@@ -2349,7 +2349,7 @@ private fun NexlyInteractiveConceptDeckCard(concepts: List<SpontaneousConceptIte
                     text = "Score: $quizScore / ${quizAnsweredCount.coerceAtLeast(1)}",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF5B3DF5)
+                    color = GsTheme.colors.accentStrong
                 )
                 if (quizSelected != null) {
                     Box(
@@ -2502,7 +2502,7 @@ private fun BulletListBlock(block: Block.BulletList, selectable: Boolean, citati
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFF3EEFF))
+                    .background(GsTheme.colors.accentSoft)
                     .padding(horizontal = 9.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -2518,14 +2518,14 @@ private fun BulletListBlock(block: Block.BulletList, selectable: Boolean, citati
                         text = "$completedTaskCount of $totalTaskCount completed",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF211845)
+                        color = GsTheme.colors.textPrimary
                     )
                 }
                 Text(
                     text = "$completionPct%",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (completedTaskCount == totalTaskCount) Color(0xFF129A5A) else Color(0xFF5B3DF5)
+                    color = if (completedTaskCount == totalTaskCount) Color(0xFF129A5A) else GsTheme.colors.accentStrong
                 )
             }
         }
@@ -2583,7 +2583,7 @@ private fun BulletListBlock(block: Block.BulletList, selectable: Boolean, citati
                         .fillMaxWidth()
                         .padding(top = 2.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White.copy(alpha = 0.92f))
+                        .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.92f))
                         .border(1.dp, Color(0xFFD6CBF9), RoundedCornerShape(10.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2605,7 +2605,7 @@ private fun BulletListBlock(block: Block.BulletList, selectable: Boolean, citati
                             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { saveTask() }),
                             textStyle = TextStyle(
                                 fontSize = 12.5.sp,
-                                color = Color(0xFF211845)
+                                color = GsTheme.colors.textPrimary
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -2641,8 +2641,8 @@ private fun BulletListBlock(block: Block.BulletList, selectable: Boolean, citati
                     modifier = Modifier
                         .padding(top = 2.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.8f))
-                        .border(1.dp, Color(0xFFE0D8FA), RoundedCornerShape(999.dp))
+                        .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.8f))
+                        .border(1.dp, GsTheme.colors.border, RoundedCornerShape(999.dp))
                         .clickable { editingTask = null; draftTaskText = ""; isAddingTask = true }
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2651,13 +2651,13 @@ private fun BulletListBlock(block: Block.BulletList, selectable: Boolean, citati
                     NexlyGlyph(
                         name = "plus",
                         size = 12.dp,
-                        color = Color(0xFF5B3DF5)
+                        color = GsTheme.colors.accentStrong
                     )
                     Text(
                         text = "Add Task",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF5B3DF5)
+                        color = GsTheme.colors.accentStrong
                     )
                 }
             }
@@ -2712,7 +2712,7 @@ private fun InteractiveChecklistItemRow(
                 modifier = Modifier
                     .size(18.dp)
                     .clip(RoundedCornerShape(5.dp))
-                    .background(if (checked) Color(0xFF6C4CF6) else Color.White.copy(alpha = 0.85f))
+                    .background(if (checked) Color(0xFF6C4CF6) else GsTheme.colors.elevatedSurface.copy(alpha = 0.85f))
                     .border(
                         width = if (checked) 0.dp else 1.5.dp,
                         color = if (checked) Color.Transparent else Color(0xFF9C88F8),
@@ -2753,7 +2753,7 @@ private fun InteractiveChecklistItemRow(
                             checked -> Color(0xFFE6F9F0)
                             statusLabel.equals("High", true) || statusLabel.equals("Urgent", true) -> Color(0xFFFDECEC)
                             statusLabel == "In Progress" -> Color(0xFFFEF3C7)
-                            else -> Color(0xFFF3EEFF)
+                            else -> GsTheme.colors.accentSoft
                         }
                     )
                     .clickable(enabled = !checked && explicitTag == null) {
@@ -2769,7 +2769,7 @@ private fun InteractiveChecklistItemRow(
                         checked -> Color(0xFF129A5A)
                         statusLabel.equals("High", true) || statusLabel.equals("Urgent", true) -> Color(0xFFE04F5F)
                         statusLabel == "In Progress" -> Color(0xFFB45309)
-                        else -> Color(0xFF5B3DF5)
+                        else -> GsTheme.colors.accentStrong
                     }
                 )
             }
@@ -2867,7 +2867,7 @@ private fun OrderedListBlock(block: Block.OrderedList, selectable: Boolean, cita
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFFF3EEFF))
+                    .background(GsTheme.colors.accentSoft)
                     .padding(horizontal = 9.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -2876,13 +2876,13 @@ private fun OrderedListBlock(block: Block.OrderedList, selectable: Boolean, cita
                     text = "${completedSet.size} of ${block.items.size} steps completed",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF5B3DF5)
+                    color = GsTheme.colors.accentStrong
                 )
                 Text(
                     text = "${(completedSet.size * 100) / block.items.size}%",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (completedSet.size == block.items.size) Color(0xFF129A5A) else Color(0xFF5B3DF5)
+                    color = if (completedSet.size == block.items.size) Color(0xFF129A5A) else GsTheme.colors.accentStrong
                 )
             }
         }
@@ -2963,7 +2963,7 @@ private fun StepOrderedListItemRow(
                     .padding(top = 1.dp)
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(if (completed) Color(0xFFDCFCE7) else Color(0xFFEDE5FF))
+                    .background(if (completed) Color(0xFFDCFCE7) else GsTheme.colors.accentSoft)
                     .border(1.dp, if (completed) Color(0xFF22C55E) else Color(0xFFD5C6FF), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -2978,7 +2978,7 @@ private fun StepOrderedListItemRow(
                         text = number.toString(),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF5B3DF5)
+                        color = GsTheme.colors.accentStrong
                     )
                 }
             }
@@ -3276,7 +3276,7 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.72f))
+                    .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.72f))
                     .border(1.dp, outline.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             ) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -3319,7 +3319,7 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFFEDE6FF)),
+                                    .background(GsTheme.colors.accentSoft),
                                 content = tableHeader
                             )
                             Box(
@@ -3357,7 +3357,7 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                     } else {
                         Column(Modifier.horizontalScroll(rememberScrollState())) {
                             Row(
-                                modifier = Modifier.background(Color(0xFFEDE6FF)),
+                                modifier = Modifier.background(GsTheme.colors.accentSoft),
                                 content = tableHeader
                             )
                             Box(
@@ -3399,7 +3399,7 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFFF6F2FF))
+                            .background(GsTheme.colors.accentSoft)
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -3456,7 +3456,7 @@ private fun TableBlockView(block: Block.TableBlock, selectable: Boolean, citatio
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(7.dp))
-                                .background(Color.White.copy(alpha = 0.85f))
+                                .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.85f))
                                 .border(1.dp, outline.copy(alpha = 0.35f), RoundedCornerShape(7.dp))
                                 .clickable {
                                     pageSize = when (pageSize) {
@@ -3519,10 +3519,10 @@ private fun androidx.compose.foundation.layout.RowScope.TableCell(
         AnnotatedString("${if (isNegTrend) "↓" else "↑"} $stripped")
     } else text
     val cellColor = when {
-        emphasize -> Color(0xFF221A47)
+        emphasize -> GsTheme.colors.textPrimary
         isTrend && isNegTrend -> Color(0xFFE04F5F)
         isTrend -> Color(0xFF129A5A)
-        isPrimaryNameCol && !raw.all { it.isDigit() } -> Color(0xFF221A47)
+        isPrimaryNameCol && !raw.all { it.isDigit() } -> GsTheme.colors.textPrimary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val entityBadge = if (!emphasize && isPrimaryNameCol) markdownEntityBadgeForCell(raw) else null
@@ -3912,7 +3912,7 @@ private fun CitationsBlockView(block: Block.CitationsBlock, title: String = "Key
             Text(
                 text = "${block.citations.size} ${if (block.citations.size == 1) "source" else "sources"}",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = Color(0xFF5B3DF5)
+                color = GsTheme.colors.accentStrong
             )
         }
         block.citations.forEach { citation ->
@@ -3926,8 +3926,8 @@ private fun CitationsBlockView(block: Block.CitationsBlock, title: String = "Key
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.78f))
-                    .border(1.dp, Color(0xFFE3DCFA), RoundedCornerShape(14.dp))
+                    .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.78f))
+                    .border(1.dp, GsTheme.colors.border, RoundedCornerShape(14.dp))
                     .clickable(enabled = link != null) {
                         link?.let { com.grapsee.gsai.ui.components.GsLinks.openInApp(context, it.toExternalForm()) }
                     }
@@ -3938,14 +3938,14 @@ private fun CitationsBlockView(block: Block.CitationsBlock, title: String = "Key
                         .padding(top = 1.dp)
                         .size(26.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFEDE5FF))
+                        .background(GsTheme.colors.accentSoft)
                         .border(1.dp, Color(0xFFD5C6FF), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = citation.number.toString(),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF5B3DF5)
+                        color = GsTheme.colors.accentStrong
                     )
                 }
                 Spacer(Modifier.width(10.dp))
@@ -3956,7 +3956,7 @@ private fun CitationsBlockView(block: Block.CitationsBlock, title: String = "Key
                     Text(
                         text = NexlyIcons.cleanPlainText(citation.title),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF1F1842)
+                        color = GsTheme.colors.textPrimary
                     )
                     if (citation.snippet.isNotBlank()) {
                         Text(
@@ -3974,27 +3974,27 @@ private fun CitationsBlockView(block: Block.CitationsBlock, title: String = "Key
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                            NexlyGlyph(name = "external-link", size = 11.dp, color = Color(0xFF5B3DF5))
-                            Text(text = domain, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = Color(0xFF5B3DF5), maxLines = 1)
+                            NexlyGlyph(name = "external-link", size = 11.dp, color = GsTheme.colors.accentStrong)
+                            Text(text = domain, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = GsTheme.colors.accentStrong, maxLines = 1)
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFEFEAFF))
+                                .background(GsTheme.colors.accentSoft)
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             NexlyGlyph(
                                 name = if (academic) "building-bank" else "external-link",
                                 size = 11.dp,
-                                color = Color(0xFF5B3DF5)
+                                color = GsTheme.colors.accentStrong
                             )
                             Text(
                                 text = if (link == null) "Invalid link" else if (academic) "Academic domain" else "Source link",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF5B3DF5)
+                                color = GsTheme.colors.accentStrong
                             )
                         }
                     }

@@ -4,7 +4,7 @@
     <color name="ic_launcher_background">#000000</color>
 
     <!-- Launch window backgrounds — mirror ui/theme/Color.kt:
-         day = Aeruo.Paper, night = true black (monochrome). -->
-    <color name="gs_launch_background">#F7F7F5</color>
-    <color name="gs_launch_background_night">#000000</color>
+         day = Aeruo.Paper, night = Aeruo.Obsidian. -->
+    <color name="gs_launch_background">#FFF4EF</color>
+    <color name="gs_launch_background_night">#191523</color>
 </resources>

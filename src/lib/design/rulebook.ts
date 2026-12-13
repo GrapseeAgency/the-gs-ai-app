@@ -64,12 +64,12 @@ export const PALETTES: readonly Palette[] = [
 
 export const INK = {
   light: { primary: '#14171C', secondary: '#5B6472', tertiary: '#8A93A0', rule: '#E5E5E1' },
-  dark: { primary: '#F2F5F9', secondary: '#B4BCC9', tertiary: '#8B93A1', rule: '#2A3038' },
+  dark: { primary: '#FCF6FF', secondary: '#D9CBE4', tertiary: '#BDAECB', rule: '#51435F' },
 } as const
 
 export const SURFACE = {
   light: { canvas: '#FFFFFF', card: '#F7F7F5', raised: '#EFEFEC' },
-  dark: { canvas: '#0F1216', card: '#171B21', raised: '#20262E' },
+  dark: { canvas: '#191523', card: '#282237', raised: '#332B43' },
 } as const
 
 export const TYPE = {

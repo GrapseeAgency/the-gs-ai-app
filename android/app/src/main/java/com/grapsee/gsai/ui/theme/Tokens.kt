@@ -195,14 +195,14 @@ fun lightGsColors(highContrast: Boolean = false, accentId: String = "apricot"): 
     )
 }
 
-/** Dark appearance — midnight violet surfaces with candlelit accents. */
-fun darkGsColors(highContrast: Boolean = false, accentId: String = "apricot"): GsColors {
+/** Dark appearance — midnight violet surfaces with a customizable accent. */
+fun darkGsColors(highContrast: Boolean = false, accentId: String = "lilac"): GsColors {
     val family = GsAccents.byId(accentId)
     // On violet, the saturated base is too heavy for small text; the pale
     // sibling keeps the accent's identity while lifting contrast.
     val accent = family.pale
-    val textSecondary = if (highContrast) Color(0xFFFFE3D7) else Aeruo.TextMutedDark
-    val textTertiary = if (highContrast) Color(0xFFE7C6BA) else Aeruo.TextTertiaryDark
+    val textSecondary = if (highContrast) Color(0xFFF1E8FF) else Aeruo.TextMutedDark
+    val textTertiary = if (highContrast) Color(0xFFE0D2F4) else Aeruo.TextTertiaryDark
     return GsColors(
         appBackground = Aeruo.Obsidian,
         secondaryBackground = Aeruo.ContainerLowDark,
@@ -216,7 +216,7 @@ fun darkGsColors(highContrast: Boolean = false, accentId: String = "apricot"): G
 
         glassSurface = Color(0xD9282237),
         glassBorder = Color(0xCC635375),
-        glassHighlight = Color(0x33FFE7DE),
+        glassHighlight = Color(0x33EDE3FF),
         glassShadowAmbient = Color(0x59090611),
         glassShadowSpot = Color(0x73120A21),
 
@@ -228,18 +228,18 @@ fun darkGsColors(highContrast: Boolean = false, accentId: String = "apricot"): G
         textInverted = Aeruo.Obsidian,
         link = accent,
 
-        border = if (highContrast) Color(0xFFFFD0BE) else Aeruo.OutlineDark,
-        borderStrong = if (highContrast) Color(0xFFFFB393) else Color(0xFF79668D),
+        border = if (highContrast) Color(0xFFB8A6D1) else Aeruo.OutlineDark,
+        borderStrong = if (highContrast) Color(0xFFD9C8F1) else Color(0xFF79668D),
         divider = Aeruo.DividerDark,
         selected = accent,
         pressedOverlay = family.base.copy(alpha = 0.18f),
         focus = accent,
         scrim = Color(SCRIM_DARK),
 
-        accent = family.base,
+        accent = accent,
         accentStrong = accent,
         accentSoft = family.base.copy(alpha = 0.22f),
-        onAccent = family.on,
+        onAccent = Aeruo.Obsidian,
         success = Aeruo.SuccessDark,
         successSoft = Color(0x244CC38A),
         warning = Aeruo.WarningDark,

@@ -667,12 +667,12 @@ private struct StructuredProseSequenceView: View {
                     } label: {
                         Text(tab)
                             .font(.system(size: 11.5, weight: selected ? .bold : .medium))
-                            .foregroundStyle(selected ? Color(red: 0.310, green: 0.208, blue: 0.910) : Color(red: 0.337, green: 0.306, blue: 0.478))
+                            .foregroundStyle(selected ? Aero.refAccentStrong : Aero.textSecondary)
                             .padding(.horizontal, 11)
                             .padding(.vertical, 5)
                             .background(
                                 RoundedRectangle(cornerRadius: 9)
-                                    .fill(selected ? Color.white.opacity(0.92) : Color.clear)
+                                    .fill(selected ? Aero.elevatedSurface.opacity(0.92) : Color.clear)
                             )
                     }
                     .buttonStyle(.plain)
@@ -680,7 +680,7 @@ private struct StructuredProseSequenceView: View {
                 Spacer(minLength: 0)
             }
             .padding(3)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.929, green: 0.902, blue: 1.0)))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Aero.refAccentSoft))
         }
 
         ForEach(entries, id: \.motionID) { entry in
@@ -986,7 +986,7 @@ private struct NexlyContextualActionPillsRowView: View {
                                 NexlyGlyph(
                                     name: pair.0,
                                     size: 13,
-                                    color: Color(red: 0.357, green: 0.239, blue: 0.961)
+                                    color: Aero.refAccentStrong
                                 )
                                 Text(pair.1)
                                     .font(.system(size: 11.5, weight: .semibold))
@@ -994,8 +994,8 @@ private struct NexlyContextualActionPillsRowView: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(Capsule().fill(Color.white.opacity(0.84)))
-                            .overlay(Capsule().stroke(Color(red: 0.882, green: 0.855, blue: 0.980), lineWidth: 1))
+                            .background(Capsule().fill(Aero.elevatedSurface.opacity(0.84)))
+                            .overlay(Capsule().stroke(Aero.outline, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -1069,7 +1069,7 @@ private struct NexlyAssistantOrb: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(Color.white.opacity(0.94))
+                .fill(Aero.elevatedSurface.opacity(0.94))
                 .frame(width: 30, height: 30)
                 .overlay(Circle().strokeBorder(Color.white, lineWidth: 1))
                 .shadow(color: Color(red: 0.50, green: 0.40, blue: 0.85).opacity(0.18), radius: 3, y: 1)
@@ -1390,8 +1390,8 @@ private struct NexlyCalloutCardView: View {
 
     var body: some View {
         let isWarn = callout.tone == .warning
-        let bg = isWarn ? Color(red: 1.0, green: 0.957, blue: 0.902) : Color(red: 0.949, green: 0.925, blue: 1.0)
-        let border = isWarn ? Color(red: 0.965, green: 0.784, blue: 0.561) : Color(red: 0.851, green: 0.800, blue: 1.0)
+        let bg = isWarn ? Color(red: 1.0, green: 0.957, blue: 0.902) : Aero.refAccentSoft
+        let border = isWarn ? Color(red: 0.965, green: 0.784, blue: 0.561) : Aero.outline
         let titleColor = NexlyInk.title
         let bodyColor = NexlyInk.prose
 
@@ -1618,8 +1618,8 @@ private struct NexlyQuickCalculatorCardView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.76)))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.886, green: 0.855, blue: 0.980), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Aero.elevatedSurface.opacity(0.76)))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Aero.outline, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -1634,7 +1634,7 @@ private struct NexlyQuickCalculatorCardView: View {
                 )
                 Text(spec.title)
                     .font(.system(size: 13.5, weight: .bold))
-                    .foregroundStyle(Color(red: 0.129, green: 0.094, blue: 0.271))
+                    .foregroundStyle(Aero.text)
             }
             Spacer()
             HStack(spacing: 6) {
@@ -1676,8 +1676,8 @@ private struct NexlyQuickCalculatorCardView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.92)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.878, green: 0.847, blue: 0.980), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Aero.elevatedSurface.opacity(0.92)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Aero.outline, lineWidth: 1))
             }
             .frame(maxWidth: .infinity)
 
@@ -1696,8 +1696,8 @@ private struct NexlyQuickCalculatorCardView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.92)))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.878, green: 0.847, blue: 0.980), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Aero.elevatedSurface.opacity(0.92)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Aero.outline, lineWidth: 1))
             }
             .frame(maxWidth: .infinity)
 
@@ -1707,12 +1707,12 @@ private struct NexlyQuickCalculatorCardView: View {
                     .foregroundStyle(Aero.textSecondary)
                 Text(formattedResultText)
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                    .foregroundStyle(Aero.refAccentStrong)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 7)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.929, green: 0.898, blue: 1.0)))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Aero.refAccentSoft))
             }
             .frame(maxWidth: .infinity)
         }
@@ -1734,12 +1734,12 @@ private struct NexlyQuickCalculatorCardView: View {
                     } label: {
                         Text("\(yr)Y")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(active ? Color.white : Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .foregroundStyle(active ? Color.white : Aero.refAccentStrong)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(active ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color(red: 0.941, green: 0.918, blue: 1.0))
+                                    .fill(active ? Color(red: 0.424, green: 0.298, blue: 0.965) : Aero.refAccentSoft)
                             )
                     }
                     .buttonStyle(.plain)
@@ -1777,12 +1777,12 @@ private struct NexlyQuickCalculatorCardView: View {
                         } label: {
                             Text("\(Int(p))%")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(selected ? Color.white : Color(red: 0.357, green: 0.239, blue: 0.961))
+                                .foregroundStyle(selected ? Color.white : Aero.refAccentStrong)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(
                                     RoundedRectangle(cornerRadius: 6)
-                                        .fill(selected ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color(red: 0.941, green: 0.918, blue: 1.0))
+                                        .fill(selected ? Color(red: 0.424, green: 0.298, blue: 0.965) : Aero.refAccentSoft)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -1932,8 +1932,8 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.82)))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.886, green: 0.855, blue: 0.980), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Aero.elevatedSurface.opacity(0.82)))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Aero.outline, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -1948,7 +1948,7 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                 )
                 Text(quizMode ? "Interactive Self-Test" : "Interactive Concept Deck")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(red: 0.129, green: 0.094, blue: 0.271))
+                    .foregroundStyle(Aero.text)
             }
             Spacer()
             HStack(spacing: 2) {
@@ -1960,7 +1960,7 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                     } label: {
                         Text(isQuiz ? "Quick Quiz" : "Flashcards")
                             .font(.system(size: 10.5, weight: .bold))
-                            .foregroundStyle(active ? Color.white : Color(red: 0.310, green: 0.208, blue: 0.910))
+                            .foregroundStyle(active ? Color.white : Aero.refAccentStrong)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(RoundedRectangle(cornerRadius: 6).fill(active ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.clear))
@@ -1969,7 +1969,7 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                 }
             }
             .padding(2)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.929, green: 0.898, blue: 1.0)))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Aero.refAccentSoft))
         }
     }
 
@@ -1992,7 +1992,7 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                         )
                         Text(flipped ? "DEFINITION · TAP TO FLIP" : "CONCEPT \(safeCardIdx + 1)/\(concepts.count) · TAP TO FLIP")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .foregroundStyle(Aero.refAccentStrong)
                     }
                     Spacer()
                     if isMastered {
@@ -2006,13 +2006,13 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                 }
                 Text(flipped ? current.definition : current.term)
                     .font(.system(size: flipped ? 12.5 : 14, weight: flipped ? .medium : .bold))
-                    .foregroundStyle(Color(red: 0.129, green: 0.094, blue: 0.271))
+                    .foregroundStyle(Aero.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
-            .background(RoundedRectangle(cornerRadius: 11).fill(flipped ? Color(red: 0.929, green: 0.898, blue: 1.0) : Color(red: 0.965, green: 0.949, blue: 1.0)))
-            .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color(red: 0.851, green: 0.808, blue: 0.980), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 11).fill(flipped ? Aero.refAccentSoft : Aero.refAccentSoft))
+            .overlay(RoundedRectangle(cornerRadius: 11).stroke(Aero.outline, lineWidth: 1))
         }
         .buttonStyle(.plain)
 
@@ -2024,10 +2024,10 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                     flipped = false
                 }
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color(red: 0.310, green: 0.208, blue: 0.910))
+                .foregroundStyle(Aero.refAccentStrong)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Color(red: 0.953, green: 0.933, blue: 1.0)))
+                .background(RoundedRectangle(cornerRadius: 7).fill(Aero.refAccentSoft))
                 .buttonStyle(.plain)
 
                 Button("Next") {
@@ -2036,10 +2036,10 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                     flipped = false
                 }
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color(red: 0.310, green: 0.208, blue: 0.910))
+                .foregroundStyle(Aero.refAccentStrong)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Color(red: 0.953, green: 0.933, blue: 1.0)))
+                .background(RoundedRectangle(cornerRadius: 7).fill(Aero.refAccentSoft))
                 .buttonStyle(.plain)
             }
             Spacer()
@@ -2051,15 +2051,15 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                     NexlyGlyph(
                         name: isMastered ? "circle-check" : "sparkles",
                         size: 12,
-                        color: isMastered ? Color(red: 0.071, green: 0.604, blue: 0.353) : Color(red: 0.357, green: 0.239, blue: 0.961)
+                        color: isMastered ? Color(red: 0.071, green: 0.604, blue: 0.353) : Aero.refAccentStrong
                     )
                     Text("\(masteredSet.count)/\(concepts.count) Mastered")
                         .font(.system(size: 10.5, weight: .bold))
-                        .foregroundStyle(isMastered ? Color(red: 0.071, green: 0.604, blue: 0.353) : Color(red: 0.357, green: 0.239, blue: 0.961))
+                        .foregroundStyle(isMastered ? Color(red: 0.071, green: 0.604, blue: 0.353) : Aero.refAccentStrong)
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
-                .background(Capsule().fill(isMastered ? Color(red: 0.902, green: 0.976, blue: 0.941) : Color(red: 0.929, green: 0.898, blue: 1.0)))
+                .background(Capsule().fill(isMastered ? Color(red: 0.902, green: 0.976, blue: 0.941) : Aero.refAccentSoft))
             }
             .buttonStyle(.plain)
         }
@@ -2070,11 +2070,11 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
         let target = concepts[safeQuizIdx]
         Text(target.definition)
             .font(.system(size: 12.5, weight: .medium))
-            .foregroundStyle(Color(red: 0.129, green: 0.094, blue: 0.271))
+            .foregroundStyle(Aero.text)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.965, green: 0.949, blue: 1.0)))
+            .background(RoundedRectangle(cornerRadius: 10).fill(Aero.refAccentSoft))
 
         VStack(alignment: .leading, spacing: 5) {
             ForEach(quizOptions, id: \.self) { (optIdx: Int) in
@@ -2085,7 +2085,7 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
         HStack {
             Text("Score: \(quizScore) / \(max(1, quizAnsweredCount))")
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                .foregroundStyle(Aero.refAccentStrong)
             Spacer()
             if quizSelected != nil {
                 Button("Next Question") {
@@ -2112,12 +2112,12 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
         let bg: Color = {
             if revealed && isCorrect { return Color(red: 0.902, green: 0.976, blue: 0.941) }
             if revealed && isChosen { return Color(red: 0.992, green: 0.925, blue: 0.925) }
-            return Color(red: 0.953, green: 0.933, blue: 1.0)
+            return Aero.refAccentSoft
         }()
         let borderCol: Color = {
             if revealed && isCorrect { return Color(red: 0.071, green: 0.604, blue: 0.353) }
             if revealed && isChosen { return Color(red: 0.878, green: 0.310, blue: 0.373) }
-            return Color(red: 0.851, green: 0.808, blue: 0.980)
+            return Aero.outline
         }()
         Button {
             guard !revealed else { return }
@@ -2136,7 +2136,7 @@ private struct NexlyInteractiveConceptDeckCardIOS: View {
                     )
                     Text(optConcept.term)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.129, green: 0.094, blue: 0.271))
+                        .foregroundStyle(Aero.text)
                 }
                 Spacer()
                 if revealed && (isCorrect || isChosen) {
@@ -2454,11 +2454,11 @@ private struct BulletListView: View {
                         NexlyGlyph(
                             name: "list-check",
                             size: 13,
-                            color: Color(red: 0.357, green: 0.239, blue: 0.961)
+                            color: Aero.refAccentStrong
                         )
                         Text("\(completedTasks)/\(totalTasks) completed")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.290, green: 0.251, blue: 0.451))
+                            .foregroundStyle(Aero.textSecondary)
                     }
                     Spacer()
                     Text("\(Int(round(Double(completedTasks) / Double(max(1, totalTasks)) * 100)))%")
@@ -2466,7 +2466,7 @@ private struct BulletListView: View {
                         .foregroundStyle(
                             completedTasks == totalTasks
                                 ? Color(red: 0.071, green: 0.604, blue: 0.353)
-                                : Color(red: 0.357, green: 0.239, blue: 0.961)
+                                : Aero.refAccentStrong
                         )
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
@@ -2474,14 +2474,14 @@ private struct BulletListView: View {
                             Capsule().fill(
                                 completedTasks == totalTasks
                                     ? Color(red: 0.902, green: 0.976, blue: 0.941)
-                                    : Color(red: 0.933, green: 0.910, blue: 1.0)
+                                    : Aero.refAccentSoft
                             )
                         )
                 }
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Color(red: 0.898, green: 0.871, blue: 0.988))
+                            .fill(Aero.refAccentSoft)
                             .frame(height: 5)
                         Capsule()
                             .fill(
@@ -2545,8 +2545,8 @@ private struct BulletListView: View {
                         .font(.system(size: 12.5))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.92)))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(red: 0.847, green: 0.808, blue: 0.976), lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Aero.elevatedSurface.opacity(0.92)))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Aero.outline, lineWidth: 1))
                     Button(editingTarget == nil ? "Add" : "Save task", action: saveTask)
                     .disabled(NexlyIcons.cleanPlainText(newTaskText).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .font(.system(size: 11, weight: .bold))
@@ -2576,16 +2576,16 @@ private struct BulletListView: View {
                         NexlyGlyph(
                             name: "plus",
                             size: 11,
-                            color: Color(red: 0.357, green: 0.239, blue: 0.961)
+                            color: Aero.refAccentStrong
                         )
                         Text("Add Task")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .foregroundStyle(Aero.refAccentStrong)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(Color.white.opacity(0.82)))
-                    .overlay(Capsule().stroke(Color(red: 0.878, green: 0.847, blue: 0.980), lineWidth: 1))
+                    .background(Capsule().fill(Aero.elevatedSurface.opacity(0.82)))
+                    .overlay(Capsule().stroke(Aero.outline, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
@@ -2614,7 +2614,7 @@ private struct InteractiveChecklistItemRowView: View {
                     HStack(alignment: .center, spacing: 9) {
                         ZStack {
                             RoundedRectangle(cornerRadius: 5)
-                                .fill(checked ? Color(red: 0.424, green: 0.298, blue: 0.965) : Color.white.opacity(0.85))
+                                .fill(checked ? Color(red: 0.424, green: 0.298, blue: 0.965) : Aero.elevatedSurface.opacity(0.85))
                                 .frame(width: 18, height: 18)
                             if !checked {
                                 RoundedRectangle(cornerRadius: 5)
@@ -2639,7 +2639,7 @@ private struct InteractiveChecklistItemRowView: View {
                                 Capsule().fill(
                                     checked
                                         ? Color(red: 0.902, green: 0.976, blue: 0.941)
-                                        : Color(red: 0.945, green: 0.929, blue: 1.0)
+                                        : Aero.refAccentSoft
                                 )
                             )
                     }
@@ -2722,19 +2722,19 @@ private struct OrderedListView: View {
                     HStack {
                         Text("\(completedSet.count) of \(items.count) steps completed")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .foregroundStyle(Aero.refAccentStrong)
                         Spacer()
                         Text("\(Int(round(Double(completedSet.count) / Double(max(1, items.count)) * 100)))%")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(
                                 completedSet.count == items.count
                                     ? Color(red: 0.071, green: 0.604, blue: 0.353)
-                                    : Color(red: 0.357, green: 0.239, blue: 0.961)
+                                    : Aero.refAccentStrong
                             )
                     }
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.953, green: 0.933, blue: 1.0)))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Aero.refAccentSoft))
                 }
                 ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                     let number = item.number ?? (start + index)
@@ -2816,7 +2816,7 @@ private struct StepOrderedListItemRowView: View {
                 HStack(alignment: .top, spacing: 10) {
                     ZStack {
                         Circle()
-                            .fill(completed ? Color(red: 0.863, green: 0.988, blue: 0.906) : Color(red: 0.929, green: 0.898, blue: 1.0))
+                            .fill(completed ? Color(red: 0.863, green: 0.988, blue: 0.906) : Aero.refAccentSoft)
                             .frame(width: 24, height: 24)
                         Circle()
                             .stroke(completed ? Color(red: 0.133, green: 0.773, blue: 0.369) : Color(red: 0.835, green: 0.776, blue: 1.0), lineWidth: 1)
@@ -2826,7 +2826,7 @@ private struct StepOrderedListItemRowView: View {
                         } else {
                             Text("\(number)")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                                .foregroundStyle(Aero.refAccentStrong)
                         }
                     }
                     .padding(.top, 1)
@@ -2948,7 +2948,7 @@ private struct BlockQuoteView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.957, green: 0.937, blue: 1.0).opacity(0.65)))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Aero.refAccentSoft.opacity(0.65)))
         }
     }
 }
@@ -3606,7 +3606,7 @@ private struct TableBlockView: View {
                         tablePaginationFooter(startRow: startRow, endRow: endRow)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.75)))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Aero.elevatedSurface.opacity(0.75)))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Aero.outline.opacity(0.4), lineWidth: 1))
             }
@@ -3650,14 +3650,14 @@ private struct TableBlockView: View {
                 } label: {
                     Text(isChart ? "Chart" : "Table")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(active ? Color.white : Color(red: 0.357, green: 0.239, blue: 0.961))
+                        .foregroundStyle(active ? Color.white : Aero.refAccentStrong)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(
                             Capsule().fill(
                                 active
                                     ? Color(red: 0.424, green: 0.298, blue: 0.965)
-                                    : Color(red: 0.933, green: 0.910, blue: 1.0)
+                                    : Aero.refAccentSoft
                             )
                         )
                 }
@@ -3723,14 +3723,14 @@ private struct TableBlockView: View {
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(0.85)))
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Aero.elevatedSurface.opacity(0.85)))
                     .overlay(RoundedRectangle(cornerRadius: 7).stroke(Aero.outline.opacity(0.45), lineWidth: 1))
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Color(red: 0.965, green: 0.949, blue: 1.0))
+        .background(Aero.refAccentSoft)
     }
 
     @ViewBuilder
@@ -3763,7 +3763,7 @@ private struct TableBlockView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .background(Color(red: 0.929, green: 0.902, blue: 1.0))
+            .background(Aero.refAccentSoft)
 
             Rectangle().fill(Aero.outline.opacity(0.4)).frame(height: 1)
             ForEach(Array(visibleRows.enumerated()), id: \.offset) { r, row in
@@ -3831,7 +3831,7 @@ private struct TableBlockView: View {
                 )
                 Text(NexlyIcons.cleanPlainText(trimmed))
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.133, green: 0.102, blue: 0.278))
+                    .foregroundStyle(Aero.text)
                     .lineLimit(1)
             }
             .padding(.horizontal, 10)
@@ -3840,7 +3840,7 @@ private struct TableBlockView: View {
         } else {
             Text(text)
                 .font((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? .system(size: 12.5, weight: .bold) : Aero.caption())
-                .foregroundStyle((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? Color(red: 0.133, green: 0.102, blue: 0.278) : Aero.textSecondary)
+                .foregroundStyle((emphasize || (isPrimaryNameCol && Int(trimmed) == nil)) ? Aero.text : Aero.textSecondary)
                 .padding(.horizontal, 10)
                 .frame(width: width, alignment: frameAlignment(for: align))
                 .padding(.vertical, 7)
@@ -4075,7 +4075,7 @@ private struct CitationsBlockView: View {
                 Spacer()
                 Text("\(citations.count) \(citations.count == 1 ? "source" : "sources")")
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                    .foregroundStyle(Aero.refAccentStrong)
             }
 
             ForEach(Array(citations.enumerated()), id: \.offset) { _, citation in
@@ -4090,22 +4090,22 @@ private struct CitationsBlockView: View {
                     HStack(alignment: .top, spacing: 10) {
                         Text("\(citation.number)")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                            .foregroundStyle(Aero.refAccentStrong)
                             .frame(width: 26, height: 26)
-                            .background(Circle().fill(Color(red: 0.929, green: 0.898, blue: 1.0)))
+                            .background(Circle().fill(Aero.refAccentSoft))
                             .overlay(Circle().stroke(Color(red: 0.835, green: 0.776, blue: 1.0), lineWidth: 1))
                             .padding(.top, 1)
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(citation.title)
                                 .font(.system(size: 13.5, weight: .bold))
-                                .foregroundStyle(Color(red: 0.122, green: 0.094, blue: 0.259))
+                                .foregroundStyle(Aero.text)
                                 .multilineTextAlignment(.leading)
 
                             if !citation.snippet.isEmpty {
                                 Text(citation.snippet)
                                     .font(.system(size: 12.5))
-                                    .foregroundStyle(Color(red: 0.310, green: 0.282, blue: 0.447))
+                                    .foregroundStyle(Aero.textSecondary)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                             }
@@ -4115,11 +4115,11 @@ private struct CitationsBlockView: View {
                                     NexlyGlyph(
                                         name: "external-link",
                                         size: 11,
-                                        color: Color(red: 0.357, green: 0.239, blue: 0.961)
+                                        color: Aero.refAccentStrong
                                     )
                                     Text(domain)
                                         .font(.system(size: 11.5, weight: .semibold))
-                                        .foregroundStyle(Color(red: 0.357, green: 0.239, blue: 0.961))
+                                        .foregroundStyle(Aero.refAccentStrong)
                                         .lineLimit(1)
                                 }
                                 Spacer()
@@ -4128,15 +4128,15 @@ private struct CitationsBlockView: View {
                                         name: academic ? "building-bank" : "external-link",
                                         size: 11,
                                         color: academic
-                                            ? Color(red: 0.357, green: 0.239, blue: 0.961)
-                                            : Color(red: 0.357, green: 0.239, blue: 0.961)
+                                            ? Aero.refAccentStrong
+                                            : Aero.refAccentStrong
                                     )
                                     Text(link == nil ? "Invalid link" : academic ? "Academic domain" : "Source link")
                                         .font(.system(size: 10.5, weight: .bold))
                                         .foregroundStyle(
                                             academic
-                                                ? Color(red: 0.357, green: 0.239, blue: 0.961)
-                                                : Color(red: 0.357, green: 0.239, blue: 0.961)
+                                                ? Aero.refAccentStrong
+                                                : Aero.refAccentStrong
                                         )
                                 }
                                 .padding(.horizontal, 8)
@@ -4144,8 +4144,8 @@ private struct CitationsBlockView: View {
                                 .background(
                                     Capsule().fill(
                                         academic
-                                            ? Color(red: 0.937, green: 0.918, blue: 1.0)
-                                            : Color(red: 0.937, green: 0.918, blue: 1.0)
+                                            ? Aero.refAccentSoft
+                                            : Aero.refAccentSoft
                                     )
                                 )
                             }
@@ -4155,8 +4155,8 @@ private struct CitationsBlockView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.78)))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(red: 0.890, green: 0.863, blue: 0.980), lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 14).fill(Aero.elevatedSurface.opacity(0.78)))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Aero.refAccentSoft, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .disabled(link == nil)

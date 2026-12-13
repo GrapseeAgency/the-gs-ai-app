@@ -1593,7 +1593,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFEDE6FF))
+                        .background(GsTheme.colors.accentSoft)
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -1612,13 +1612,13 @@ private fun ChartWidgetView(w: ChartWidget) {
                             NexlyGlyph(
                                 name = iconName,
                                 size = 12.dp,
-                                color = if (selected) Color.White else Color(0xFF3E3666)
+                                color = if (selected) Color.White else GsTheme.colors.textSecondary
                             )
                             Text(
                                 text = label,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (selected) Color.White else Color(0xFF3E3666)
+                                color = if (selected) Color.White else GsTheme.colors.textSecondary
                             )
                         }
                     }
@@ -1629,15 +1629,15 @@ private fun ChartWidgetView(w: ChartWidget) {
                     modifier = Modifier
                         .padding(start = 6.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.8f))
-                        .border(1.dp, Color(0xFFDFD7FA), RoundedCornerShape(8.dp))
+                        .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.8f))
+                        .border(1.dp, GsTheme.colors.border, RoundedCornerShape(8.dp))
                         .clickable { rangeIndex = (rangeIndex + 1) % 4 }
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     NexlyGlyph(
                         name = "calendar",
                         size = 12.dp,
-                        color = Color(0xFF433B6B)
+                        color = GsTheme.colors.textSecondary
                     )
                     Text(
                         text = "$rangeLabel ▾",
@@ -1645,7 +1645,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                         softWrap = false,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF433B6B)
+                        color = GsTheme.colors.textSecondary
                     )
                 }
             }
@@ -1751,8 +1751,8 @@ private fun ChartWidgetView(w: ChartWidget) {
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.82f))
-                            .border(1.dp, Color(0xFFE3DCFA), RoundedCornerShape(12.dp))
+                            .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.82f))
+                            .border(1.dp, GsTheme.colors.border, RoundedCornerShape(12.dp))
                             .padding(horizontal = 9.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
@@ -1767,14 +1767,14 @@ private fun ChartWidgetView(w: ChartWidget) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFEFEAFF))
+                                .background(GsTheme.colors.accentSoft)
                                 .padding(horizontal = 6.dp, vertical = 1.5.dp)
                         ) {
                             Text(
                                 text = "$summaryPointCount points",
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF5B3DF5)
+                                color = GsTheme.colors.accentStrong
                             )
                         }
                     }
@@ -1782,8 +1782,8 @@ private fun ChartWidgetView(w: ChartWidget) {
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.82f))
-                            .border(1.dp, Color(0xFFE3DCFA), RoundedCornerShape(12.dp))
+                            .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.82f))
+                            .border(1.dp, GsTheme.colors.border, RoundedCornerShape(12.dp))
                             .padding(horizontal = 9.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
@@ -1800,23 +1800,23 @@ private fun ChartWidgetView(w: ChartWidget) {
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFEFEAFF))
+                                .background(GsTheme.colors.accentSoft)
                                 .padding(horizontal = 6.dp, vertical = 1.5.dp)
                         ) {
                             NexlyGlyph(
                                 name = "star",
                                 size = 10.dp,
-                                color = Color(0xFF5B3DF5)
+                                color = GsTheme.colors.accentStrong
                             )
-                            Text("Highest", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5B3DF5))
+                            Text("Highest", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = GsTheme.colors.accentStrong)
                         }
                     }
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.82f))
-                            .border(1.dp, Color(0xFFE3DCFA), RoundedCornerShape(12.dp))
+                            .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.82f))
+                            .border(1.dp, GsTheme.colors.border, RoundedCornerShape(12.dp))
                             .padding(horizontal = 9.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
@@ -1854,7 +1854,7 @@ private fun ChartWidgetView(w: ChartWidget) {
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF2ECFF))
+                        .background(GsTheme.colors.accentSoft)
                         .border(1.dp, Color(0xFFD9CCFF), RoundedCornerShape(12.dp))
                         .padding(horizontal = 11.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.Top
@@ -1871,12 +1871,12 @@ private fun ChartWidgetView(w: ChartWidget) {
                             text = "Key Insights:",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF211845)
+                            color = GsTheme.colors.textPrimary
                         )
                         Text(
                             text = "Peak in ${peakPair.first} (${peakPair.second}) · $pctStr overall change across ${rangeLabel.lowercase()}",
                             fontSize = 11.sp,
-                            color = Color(0xFF39325C)
+                            color = GsTheme.colors.textSecondary
                         )
                     }
                 }
@@ -1976,7 +1976,7 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.94f))
+                    .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.94f))
                     .border(1.dp, Color(0xFFDCD3FA), RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
@@ -1987,7 +1987,7 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
                     text = activeDatum.label,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF564E7A)
+                    color = GsTheme.colors.textSecondary
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1997,7 +1997,7 @@ private fun LineChart(w: ChartWidget, filled: Boolean) {
                         text = axisLabel(activeDatum.value, w.unit),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1F1842)
+                        color = GsTheme.colors.textPrimary
                     )
                     Text(
                         text = stepPct?.let { String.format(java.util.Locale.US, "%s %s%.1f%%", if (stepPos) "↑" else "↓", if (stepPos) "+" else "", it) } ?: "N/A (no prior baseline)",
@@ -2656,7 +2656,7 @@ private fun TableWidgetView(w: TableWidget) {
                 .fillMaxWidth()
                 .padding(top = 8.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.72f))
+                .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.72f))
                 .border(1.dp, Color(0xFFE2DBFA), RoundedCornerShape(12.dp))
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -2673,7 +2673,7 @@ private fun TableWidgetView(w: TableWidget) {
             Column(Modifier.horizontalScroll(rememberScrollState())) {
                 Row(
                     modifier = Modifier
-                        .background(Color(0xFFEDE6FF))
+                        .background(GsTheme.colors.accentSoft)
                         .padding(horizontal = 10.dp)
                 ) {
                     w.columns.forEachIndexed { ci, col ->
@@ -2681,7 +2681,7 @@ private fun TableWidgetView(w: TableWidget) {
                         Text(
                             if (w.sortable) "$col ${if (sortCol == ci) (if (asc) "▲" else "▼") else ""}" else col,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF221A47),
+                            color = GsTheme.colors.textPrimary,
                             fontWeight = FontWeight.Bold,
                             textAlign = if (numericCols[ci] && ci > 0) TextAlign.End else TextAlign.Start,
                             modifier = Modifier
@@ -2772,7 +2772,7 @@ private fun TableWidgetView(w: TableWidget) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFF6F2FF))
+                    .background(GsTheme.colors.accentSoft)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -2829,8 +2829,8 @@ private fun TableWidgetView(w: TableWidget) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(7.dp))
-                        .background(Color.White.copy(alpha = 0.85f))
-                        .border(1.dp, Color(0xFFDFD7FA), RoundedCornerShape(7.dp))
+                        .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.85f))
+                        .border(1.dp, GsTheme.colors.border, RoundedCornerShape(7.dp))
                         .clickable {
                             pageSize = when (pageSize) {
                                 3 -> 5
@@ -2846,7 +2846,7 @@ private fun TableWidgetView(w: TableWidget) {
                         text = "Show: ${if (pageSize == -1) "All" else pageSize.toString()} ▾",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF3E3666)
+                        color = GsTheme.colors.textSecondary
                     )
                 }
             }
@@ -2862,7 +2862,7 @@ private fun TableWidgetView(w: TableWidget) {
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF2ECFF))
+                        .background(GsTheme.colors.accentSoft)
                         .border(1.dp, Color(0xFFD9CCFF), RoundedCornerShape(12.dp))
                         .padding(horizontal = 11.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.Top
@@ -2879,12 +2879,12 @@ private fun TableWidgetView(w: TableWidget) {
                             text = "Key Insights",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF211845)
+                            color = GsTheme.colors.textPrimary
                         )
                         Text(
                             text = "• $topName leads${if (topMetric.isNotBlank()) " ($topMetric)" else ""}${if (secondName.isNotBlank()) " followed by $secondName${if (secondMetric.isNotBlank()) " ($secondMetric)" else ""}" else ""} across ${rows.size} entries",
                             fontSize = 11.sp,
-                            color = Color(0xFF39325C)
+                            color = GsTheme.colors.textSecondary
                         )
                     }
                 }

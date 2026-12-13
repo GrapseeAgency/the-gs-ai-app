@@ -100,7 +100,7 @@ struct TravelAgentView: View {
             .padding(.top, Aero.Spacing.s)
             .padding(.bottom, Aero.Spacing.l)
         }
-        .background(LinearGradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.24), Aero.background], startPoint: .topLeading, endPoint: .center).ignoresSafeArea())
+        .background(LinearGradient(colors: [Aero.backdropGlow.opacity(0.24), Aero.background], startPoint: .topLeading, endPoint: .center).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
     }
 

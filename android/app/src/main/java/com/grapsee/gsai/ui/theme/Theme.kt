@@ -76,9 +76,9 @@ fun TheGsAiTheme(
     val fontScale = SettingsStore.fontScale
 
     val gsColors = if (dark) {
-        darkGsColors(highContrast, SettingsStore.accentId)
+        darkGsColors(highContrast, SettingsStore.resolvedAccentId(dark))
     } else {
-        lightGsColors(highContrast, SettingsStore.accentId)
+        lightGsColors(highContrast, SettingsStore.resolvedAccentId(dark))
     }
     // LocalDensity scales the WHOLE tree (every sp value). The semantic text
     // roles (code/metadata/button) are not sp-resolved through Density in every

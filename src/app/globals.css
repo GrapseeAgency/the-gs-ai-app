@@ -79,37 +79,37 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #191523;
+  --foreground: #fcf6ff;
+  --card: #282237;
+  --card-foreground: #fcf6ff;
+  --popover: #2c253a;
+  --popover-foreground: #fcf6ff;
+  --primary: #c9b9ff;
+  --primary-foreground: #191523;
+  --secondary: #332b43;
+  --secondary-foreground: #fcf6ff;
+  --muted: #332b43;
+  --muted-foreground: #d9cbe4;
+  --accent: #443651;
+  --accent-foreground: #fcf6ff;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: #51435f;
+  --input: #79668d;
+  --ring: #c9b9ff;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #211b2f;
+  --sidebar-foreground: #fcf6ff;
+  --sidebar-primary: #c9b9ff;
+  --sidebar-primary-foreground: #191523;
+  --sidebar-accent: #443651;
+  --sidebar-accent-foreground: #fcf6ff;
+  --sidebar-border: #51435f;
+  --sidebar-ring: #c9b9ff;
 }
 
 @layer base {
@@ -137,21 +137,22 @@ html, body { min-height: 100%; }
   --chat-glow: .30;
 }
 .dark {
-  --chat-bg: #17141c;
-  --chat-surface: #211d26;
-  --chat-raised: #2a2530;
-  --chat-container: #392e36;
-  --chat-text: #fff4ed;
-  --chat-muted: #d2bdc5;
-  --chat-outline: #544450;
-  --chat-accent: #ffb077;
-  --chat-accentDeep: #ffc59c;
+  --chat-bg: #191523;
+  --chat-surface: #282237;
+  --chat-raised: #332b43;
+  --chat-container: #443651;
+  --chat-text: #fcf6ff;
+  --chat-muted: #d9cbe4;
+  --chat-outline: #51435f;
+  --chat-accent: #c9b9ff;
+  --chat-accentDeep: #e0d2f4;
   --chat-danger: #ff9797;
   --chat-glow: .09;
 }
 body { background: var(--chat-bg); }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
 ::selection { background: #FFC38F; color: #2B1A17; }
+.dark ::selection { background: #c9b9ff; color: #191523; }
 
 
 /* App-owned transient glass. The shader texture is transparent everywhere

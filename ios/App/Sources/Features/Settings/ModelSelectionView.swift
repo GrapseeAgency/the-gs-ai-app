@@ -197,7 +197,7 @@ struct ModelSelectionView: View {
                                 .foregroundStyle(Aero.textSecondary)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 3)
-                                .background(RoundedRectangle(cornerRadius: 7).fill(.white.opacity(0.55)))
+                                .background(RoundedRectangle(cornerRadius: 7).fill(Aero.elevatedSurface.opacity(0.55)))
                         }
                     }
                     .padding(.top, 5)

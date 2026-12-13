@@ -929,7 +929,7 @@ private fun SuggestionsCard(title: String, subtitle: String, onClick: () -> Unit
                 modifier = Modifier
                     .size(32.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.55f))
+                    .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.55f))
                     .border(1.dp, GsTheme.colors.glassBorder, RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
@@ -1263,7 +1263,7 @@ private fun DockCircle(
         modifier = Modifier
             .size(46.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = if (selected) 0.62f else 0.44f))
+            .background(GsTheme.colors.elevatedSurface.copy(alpha = if (selected) 0.62f else 0.44f))
             .argentComponentBorder(CircleShape, Color.White.copy(alpha = 0.55f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

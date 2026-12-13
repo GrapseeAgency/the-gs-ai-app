@@ -13,7 +13,7 @@ struct ReferenceWelcomeView: View {
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
-                    .background(Capsule().fill(Color.white.opacity(0.42)))
+                    .background(Capsule().fill(Aero.elevatedSurface.opacity(0.42)))
             }
             .padding(.top, Aero.Spacing.s)
             Spacer()
@@ -23,7 +23,7 @@ struct ReferenceWelcomeView: View {
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .background(Capsule().fill(Color.white.opacity(0.46)))
+                    .background(Capsule().fill(Aero.elevatedSurface.opacity(0.46)))
                 AnimatedGsIllustration(imageName: "GSCompanionOrb", size: 168, breathDuration: 2.9, rotationDegrees: 1.1, lift: -2, startDelay: 0.12)
                     .accessibilityLabel("Nexly companion")
                 VStack(spacing: Aero.Spacing.s) {
@@ -52,6 +52,6 @@ struct ReferenceWelcomeView: View {
             .padding(.bottom, Aero.Spacing.l)
         }
         .padding(.horizontal, Aero.Spacing.m)
-        .background(LinearGradient(colors: [Color(red: 1, green: 0.70, blue: 0.43).opacity(0.30), Aero.background], startPoint: .topLeading, endPoint: .center).ignoresSafeArea())
+        .background(LinearGradient(colors: [Aero.backdropGlow.opacity(0.30), Aero.background], startPoint: .topLeading, endPoint: .center).ignoresSafeArea())
     }
 }

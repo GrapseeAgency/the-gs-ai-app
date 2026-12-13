@@ -137,7 +137,7 @@ private fun ModelTabs(selected: String, onSelect: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.42f), RoundedCornerShape(18.dp))
+            .background(GsTheme.colors.elevatedSurface.copy(alpha = 0.42f), RoundedCornerShape(18.dp))
             .argentComponentBorder(RoundedCornerShape(18.dp), Color.White.copy(alpha = 0.65f))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

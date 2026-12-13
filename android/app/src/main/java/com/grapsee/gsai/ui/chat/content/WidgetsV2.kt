@@ -758,7 +758,7 @@ internal fun ChecklistWidgetView(w: ChecklistWidget) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp))
-                                .background(if (item.done) accent else Color.White.copy(alpha = 0.85f))
+                                .background(if (item.done) accent else GsTheme.colors.elevatedSurface.copy(alpha = 0.85f))
                                 .border(1.dp, accent, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
                                 if (item.done) NexlyGlyph(name = "check", size = 11.dp, color = Color.White)
                             }
@@ -783,7 +783,7 @@ internal fun ChecklistWidgetView(w: ChecklistWidget) {
             if (adding || editingId != null) {
                 BasicTextField(value = draft, onValueChange = { draft = NexlyIcons.normalize(it).replace(Regex(":([a-z0-9][a-z0-9-]{1,42}):"), "") }, singleLine = true,
                     textStyle = TextStyle(fontSize = 13.sp, color = c.textPrimary), cursorBrush = SolidColor(accent),
-                    modifier = Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(8.dp)).padding(10.dp)
+                    modifier = Modifier.fillMaxWidth().background(GsTheme.colors.elevatedSurface.copy(alpha = 0.92f), RoundedCornerShape(8.dp)).padding(10.dp)
                         .semantics { contentDescription = "Task text" })
                 Row {
                     TextButton(enabled = draft.trim().isNotEmpty(), onClick = {

@@ -471,7 +471,7 @@ struct HomeDashboardView: View {
             HStack(spacing: 12) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.white.opacity(0.55))
+                        .fill(Aero.elevatedSurface.opacity(0.55))
                         .frame(width: 32, height: 32)
                     GsIconView(GsIcons.lightbulb,
                                size: Aero.scaledLength(15, relativeTo: .body),
@@ -1043,7 +1043,7 @@ private struct PearlOrb: View {
             .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 0.8))
             .overlay(alignment: .topLeading) {
                 Circle()
-                    .fill(Color.white.opacity(0.7))
+                    .fill(Aero.elevatedSurface.opacity(0.7))
                     .frame(width: size * 0.24, height: size * 0.24)
                     .padding(.leading, size * 0.22)
                     .padding(.top, size * 0.18)

@@ -50,6 +50,9 @@ enum Aero {
     }
 
     // ---- Background hierarchy ------------------------------------------------
+    static let backdropGlow = dynamic(
+        light: UIColor(red: 1, green: 0.70, blue: 0.43, alpha: 1),
+        dark: UIColor(red: 0.53, green: 0.39, blue: 0.82, alpha: 1))
     static let background = dynamic(          // window canvas
         light: UIColor(red: 1.0, green: 0.957, blue: 0.937, alpha: 1),                  // FFF4EF
         dark: UIColor(red: 0.098, green: 0.082, blue: 0.137, alpha: 1)) // 191523
@@ -99,7 +102,7 @@ enum Aero {
         light: UIColor(red: 0.392, green: 0.408, blue: 0.435, alpha: 1),   // 64686F
         dark: UIColor(red: 0.851, green: 0.796, blue: 0.894, alpha: 1), // D9CBE4
         lightHC: UIColor(red: 0.278, green: 0.298, blue: 0.329, alpha: 1), // 474C54
-        darkHC: UIColor(red: 0.780, green: 0.800, blue: 0.827, alpha: 1))  // C7CCD3
+        darkHC: UIColor(red: 0.945, green: 0.910, blue: 1.0, alpha: 1))  // F1E8FF
     static let textTertiary = dynamic(
         light: UIColor(red: 0.522, green: 0.533, blue: 0.561, alpha: 1),   // 85888F
         dark: UIColor(red: 0.741, green: 0.682, blue: 0.796, alpha: 1)) // BDAECB
@@ -114,46 +117,46 @@ enum Aero {
         dark: UIColor(red: 0.098, green: 0.082, blue: 0.137, alpha: 1)) // 191523
     static let link = dynamic(
         light: UIColor(red: 0.953, green: 0.435, blue: 0.173, alpha: 1),               // F36F2C
-        dark: UIColor(red: 1.0, green: 0.682, blue: 0.451, alpha: 1)) // FFAE73
+        dark: UIColor(red: 0.788, green: 0.725, blue: 1.0, alpha: 1)) // C9B9FF
 
     // ---- Structural --------------------------------------------------------------
     static let outline = dynamic(
         light: UIColor(red: 0.941, green: 0.824, blue: 0.776, alpha: 1),   // F0D2C6
         dark: UIColor(red: 0.318, green: 0.263, blue: 0.373, alpha: 1), // 51435F
         lightHC: UIColor(red: 0.749, green: 0.749, blue: 0.761, alpha: 1), // BFBFC2
-        darkHC: UIColor(red: 0.337, green: 0.353, blue: 0.384, alpha: 1))  // 565A62
+        darkHC: UIColor(red: 0.722, green: 0.651, blue: 0.82, alpha: 1))  // B8A6D1
     static let outlineStrong = dynamic(
         light: UIColor(red: 0.835, green: 0.835, blue: 0.847, alpha: 1),   // D5D5D8
         dark: UIColor(red: 0.475, green: 0.400, blue: 0.553, alpha: 1), // 79668D
         lightHC: UIColor(red: 0.588, green: 0.588, blue: 0.600, alpha: 1), // 969699
-        darkHC: UIColor(red: 0.431, green: 0.451, blue: 0.490, alpha: 1))  // 6E737D
+        darkHC: UIColor(red: 0.851, green: 0.784, blue: 0.945, alpha: 1))  // D9C8F1
     static let divider = dynamic(
         light: UIColor(red: 0.933, green: 0.933, blue: 0.941, alpha: 1),   // EEEEEF
         dark: UIColor(red: 0.318, green: 0.263, blue: 0.373, alpha: 1)) // 51435F
     static let selected = dynamic(
         light: UIColor(red: 0.953, green: 0.435, blue: 0.173, alpha: 1),               // F36F2C
-        dark: UIColor(red: 1.0, green: 0.682, blue: 0.451, alpha: 1)) // FFAE73
+        dark: UIColor(red: 0.788, green: 0.725, blue: 1.0, alpha: 1)) // C9B9FF
     static let pressed = dynamic(             // pressed/hover overlay
         light: UIColor(red: 0, green: 0, blue: 0, alpha: 0.06),
         dark: UIColor(red: 1, green: 1, blue: 1, alpha: 0.08))
     static let focus = dynamic(
         light: UIColor(red: 0, green: 0, blue: 0, alpha: 1),
-        dark: UIColor(red: 1.0, green: 0.682, blue: 0.451, alpha: 1))
+        dark: UIColor(red: 0.788, green: 0.725, blue: 1.0, alpha: 1))
     static let scrim = dynamic(
         light: UIColor(red: 0, green: 0, blue: 0, alpha: 0.5),
         dark: UIColor(red: 0, green: 0, blue: 0, alpha: 0.6))
 
     // ---- Semantic ------------------------------------------------------------------
-    /// Warm peach/orange accent shared by the reference-inspired product chrome.
+    /// Apricot by day and lilac at night.
     static let accent = dynamic(
         light: UIColor(red: 0.953, green: 0.435, blue: 0.173, alpha: 1),               // F36F2C
-        dark: UIColor(red: 1.0, green: 0.682, blue: 0.451, alpha: 1)) // FFAE73
+        dark: UIColor(red: 0.788, green: 0.725, blue: 1.0, alpha: 1)) // C9B9FF
     static let accentStrong = dynamic(
         light: UIColor(red: 0.953, green: 0.435, blue: 0.173, alpha: 1), // F36F2C
-        dark: UIColor(red: 1.0, green: 0.757, blue: 0.561, alpha: 1))
+        dark: UIColor(red: 0.878, green: 0.824, blue: 0.957, alpha: 1))
     static let accentSoft = dynamic(
         light: UIColor(red: 1.0, green: 0.569, blue: 0.259, alpha: 0.14),
-        dark: UIColor(red: 1.0, green: 0.682, blue: 0.451, alpha: 0.20))
+        dark: UIColor(red: 0.788, green: 0.725, blue: 1.0, alpha: 0.20))
     static let onAccent = dynamic(
         light: .white,
         dark: UIColor(red: 0.039, green: 0.039, blue: 0.039, alpha: 1))    // 0A0A0A
@@ -234,8 +237,10 @@ enum Aero {
 
     // ---- Life-sign gradient (AI-active moments ONLY).
     static let aurora: [Color] = [
-        Color(red: 1.0, green: 0.682, blue: 0.451),
-        Color(red: 1.0, green: 0.839, blue: 0.690)
+        dynamic(light: UIColor(red: 1, green: 0.682, blue: 0.451, alpha: 1),
+                dark: UIColor(red: 0.788, green: 0.725, blue: 1, alpha: 1)),
+        dynamic(light: UIColor(red: 1, green: 0.839, blue: 0.690, alpha: 1),
+                dark: UIColor(red: 0.55, green: 0.447, blue: 0.863, alpha: 1))
     ]
 
     // ---- Legacy raw-value aliases (DEPRECATED bridge for un-migrated call sites) -----

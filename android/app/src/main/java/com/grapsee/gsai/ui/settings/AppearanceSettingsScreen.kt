@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
+import com.grapsee.gsai.ui.theme.LocalGsIsDark
 import com.grapsee.gsai.ui.components.argentComponentBorder
 
 import androidx.compose.foundation.background
@@ -55,7 +56,7 @@ import com.grapsee.gsai.ui.theme.GsTheme
 fun AppearanceSettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
     val colors = GsTheme.colors
     val theme = SettingsStore.themeMode
-    val accent = SettingsStore.accentId
+    val accent = SettingsStore.resolvedAccentId(LocalGsIsDark.current)
     val scale = SettingsStore.fontScale
 
     RefSettingsPage(

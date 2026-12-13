@@ -213,7 +213,7 @@ struct ChatSearchView: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 46)
-            .background(Capsule().fill(.white.opacity(0.55)))
+            .background(Capsule().fill(Aero.elevatedSurface.opacity(0.55)))
             .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.70))
 
             Button { showFacets = true } label: {
@@ -275,7 +275,7 @@ struct ChatSearchView: View {
             .padding(.horizontal, 13)
             .padding(.vertical, 7)
             .background(
-                Capsule().fill(selected ? Aero.accentSoft : Color.white.opacity(0.50)))
+                Capsule().fill(selected ? Aero.accentSoft : Aero.elevatedSurface.opacity(0.50)))
             .gsArgentComponentBorder(Capsule(), fallback: selected ? Aero.accent.opacity(0.35) : Color.white.opacity(0.65), preserveBorder: selected)
         }
         .buttonStyle(.plain)

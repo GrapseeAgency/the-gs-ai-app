@@ -207,21 +207,21 @@
 .dark {
   .gs-settings {
     color-scheme: dark;
-    --gs-ink: #fff5ef;
-    --gs-muted: #e0d0d7;
-    --gs-faint: #c7b8c5;
-    background: #191521;
+    --gs-ink: #fcf6ff;
+    --gs-muted: #d9cbe4;
+    --gs-faint: #bdaecb;
+    background: #191523;
   }
   .gs-art {
-    background-color: #35283e;
+    background-color: #352c46;
     background-blend-mode: multiply;
   }
   .gs-art::after {
-    background: radial-gradient(ellipse at 15% 5%, #9c576b42, transparent 55%),
-                linear-gradient(150deg, transparent, #15111ece);
+    background: radial-gradient(ellipse at 15% 5%, #845ab442, transparent 55%),
+                linear-gradient(150deg, transparent, #191523ce);
   }
   .gs-settings .gs-device {
-    background: linear-gradient(140deg, #302637d9, #1b1825ed);
+    background: linear-gradient(140deg, #332b43d9, #191523ed);
     border-color: #ffffff26;
     box-shadow: inset 0 1px #ffffff18, 0 20px 60px #09051052;
   }
@@ -230,30 +230,30 @@
     .gs-quick-grid > button, .gs-chips > button, .gs-more-wrap > button,
     .gs-effort-grid > button, .gs-effort-note, .gs-new-chat, .gs-manage-note,
     .gs-desktop-nav, .gs-modal, .gs-select, .gs-filter-button) {
-    background: #383040ed;
+    background: #332b43ed;
     border-color: #ffffff26;
     box-shadow: inset 0 1px #ffffff12;
     color: var(--gs-ink);
   }
   .gs-settings :is(.gs-privacy-intro, .gs-privacy-footer, .gs-model-footer) {
-    background: linear-gradient(110deg, #362d40, #492f40);
+    background: linear-gradient(110deg, #332b43, #443651);
     border-color: #ffdfec33;
     box-shadow: inset 0 1px #ffffff14;
   }
   .gs-settings :is(.gs-chips > button.is-active, .gs-effort-grid > button.is-selected,
     .gs-model-row.is-selected, .gs-desktop-nav a.is-active, .gs-model-badges em) {
-    background: #583c46;
-    color: #ffcfac;
-    border-color: #e9a581;
+    background: #51435f;
+    color: #e0d2f4;
+    border-color: #c9b9ff;
     box-shadow: none;
   }
-  .gs-settings :is(.gs-manage-note button, .gs-empty button) { color: #ffc69c; }
-  .gs-settings :is(.gs-kebab, .gs-popover, .gs-modal, .gs-circle-button) { --gs-overlay-base: #382d41; }
+  .gs-settings :is(.gs-manage-note button, .gs-empty button) { color: #c9b9ff; }
+  .gs-settings :is(.gs-kebab, .gs-popover, .gs-modal, .gs-circle-button) { --gs-overlay-base: #2c253a; }
   .gs-settings .gs-kebab { margin-left: 0; }
   .gs-settings .gs-effort-grid .gs-icon { color: var(--tone-ink); }
-  .gs-settings .gs-radio { border-color: #cab6c9; }
-  .gs-settings .is-selected > .gs-radio { background: #593c46; color: #ffcfac; }
-  .gs-settings :focus-visible { outline-color: #ffc69c; }
+  .gs-settings .gs-radio { border-color: #bdaecb; }
+  .gs-settings .is-selected > .gs-radio { background: #51435f; color: #e0d2f4; }
+  .gs-settings :focus-visible { outline-color: #c9b9ff; }
 }
 .gs-settings .gs-flower-intro { background-image: url("/gs-art-bloom.png"); }
 .dark .gs-settings .gs-flower-intro { background-image: url("/gs-art-bloom-night.png"); }

@@ -15,13 +15,13 @@ const lightPalette = {
 }
 
 const darkPalette = {
-  bg: '#0A0D12',
-  surface: '#11151C',
-  raised: '#181E28',
-  outline: '#232B37',
-  text: '#EDEFF2',
-  muted: '#8B93A1',
-  accent: '#2DD4A8',
+  bg: '#191523',
+  surface: '#282237',
+  raised: '#332B43',
+  outline: '#51435F',
+  text: '#FCF6FF',
+  muted: '#D9CBE4',
+  accent: '#C9B9FF',
 }
 
 type Section = { id: string; name: string; md: string }
@@ -260,7 +260,7 @@ A bespoke interactive — the escape hatch:
   function loop() {
     t += 0.016; v += (-9.8 * Math.sin(a) * 0.016); v *= 0.995; a += v * 0.016;
     x.clearRect(0, 0, 320, 180);
-    x.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--gs-accent') || '#2DD4A8';
+    x.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--gs-accent') || '#C9B9FF';
     x.lineWidth = 2;
     x.beginPath(); x.moveTo(160, 20);
     x.lineTo(160 + 110 * Math.sin(a), 20 + 110 * Math.cos(a)); x.stroke();
@@ -586,7 +586,7 @@ function PaletteChip({ label, id, hues, active, onClick }: { label: string; id: 
       {hues ? (
         <span style={{ display: 'inline-flex' }}>
           {hues.map((h) => (
-            <span key={h} style={{ width: 8, height: 8, borderRadius: 999, background: h, marginLeft: -2, border: '1px solid #0A0D12' }} />
+            <span key={h} style={{ width: 8, height: 8, borderRadius: 999, background: h, marginLeft: -2, border: '1px solid #191523' }} />
           ))}
         </span>
       ) : null}

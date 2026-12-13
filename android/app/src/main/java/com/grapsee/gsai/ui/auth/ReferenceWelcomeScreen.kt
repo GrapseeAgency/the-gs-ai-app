@@ -120,7 +120,8 @@ fun ReferenceWelcomeScreen(onExplore: () -> Unit, onSkip: () -> Unit) {
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(
-                            listOf(Color(0xFFFFE3CE), Color(0xFFFFC9A8), Color(0xFFFFB38F))
+                            if (com.grapsee.gsai.ui.theme.LocalGsIsDark.current) colors.aurora
+                            else listOf(Color(0xFFFFE3CE), Color(0xFFFFC9A8), Color(0xFFFFB38F))
                         )
                     ),
                 contentAlignment = Alignment.Center
