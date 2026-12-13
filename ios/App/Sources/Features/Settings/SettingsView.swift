@@ -250,7 +250,7 @@ struct SettingsView: View {
         .background(alignment: .trailing) {
             GeometryReader { geo in
                 Image("GSHomeLotusNew")
-                    .resizable()
+                    .resizable().gsNightArt()
                     .scaledToFill()
                     .frame(width: 190, height: geo.size.height)
                     .clipped()

@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.home
 
+import com.grapsee.gsai.ui.components.illustrationTint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,6 +149,7 @@ fun NewChatScreen(
                 val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
                 androidx.compose.foundation.Canvas(
                     Modifier
+                        .illustrationTint()
                         .width((screenW * 0.47f).dp)
                         .height((screenW * 0.36f).dp)
                         .semantics { contentDescription = "GS companion" },

@@ -39,22 +39,22 @@ struct AiIntelligenceView: View {
         ModelChoice(
             id: "pro",
             title: "Nexly Pro",
-            detail: "Best balance of speed, intelligence and creativity. Great for most everyday tasks.",
+            detail: "General preference for everyday questions.",
             glyph: "sparkles", tone: .peach, recommended: true),
         ModelChoice(
             id: "advanced",
             title: "Nexly Advanced",
-            detail: "Deep reasoning, complex problem solving and analysis. Ideal for research, coding and detailed tasks.",
+            detail: "Preference for research and detailed analysis.",
             glyph: "atom", tone: .lilac),
         ModelChoice(
             id: "code",
             title: "Nexly Code",
-            detail: "Specialized for programming and technical tasks. Great for developers and code-related work.",
+            detail: "Preference for programming and technical questions.",
             glyph: "code", tone: .mint),
         ModelChoice(
             id: "creative",
             title: "Nexly Creative",
-            detail: "Focused on imagination, visuals and creative content. Best for design, writing and artistic tasks.",
+            detail: "Preference for design and writing tasks.",
             glyph: "palette", tone: .rose),
     ]
 
@@ -62,27 +62,25 @@ struct AiIntelligenceView: View {
         let id: String
         let label: String
         let detail: String
-        let timing: String
+        let modeLabel: String
         let glyph: String
         let tone: GsWellTone
     }
 
-    /// The mock's four-across tiles. `id` is what the store persists; the
-    /// timings are the owner's copy from the art, not measurements of this
-    /// build — a label on the choice, not a promise.
+    /// Mode labels follow ModelRouter when automatic reasoning is off.
     private static let efforts: [ReasoningEffort] = [
         ReasoningEffort(id: "minimal", label: "Minimal",
-                        detail: "Quick answers for simple questions.",
-                        timing: "~ 1–2 seconds", glyph: "bolt", tone: .peach),
+                        detail: "Same mode as Light.",
+                        modeLabel: "Fast mode", glyph: "bolt", tone: .peach),
         ReasoningEffort(id: "light", label: "Light",
-                        detail: "Balanced speed and depth.",
-                        timing: "~ 2–5 seconds", glyph: "leaf", tone: .mint),
+                        detail: "Same mode as Minimal.",
+                        modeLabel: "Fast mode", glyph: "leaf", tone: .mint),
         ReasoningEffort(id: "standard", label: "Standard",
-                        detail: "Best for most tasks and questions.",
-                        timing: "~ 5–10 seconds", glyph: "sparkles", tone: .peach),
+                        detail: "Use automatic routing.",
+                        modeLabel: "Auto mode", glyph: "sparkles", tone: .peach),
         ReasoningEffort(id: "high", label: "High",
-                        detail: "Deeper analysis and detailed reasoning.",
-                        timing: "~ 10–30 seconds", glyph: "brain", tone: .lilac),
+                        detail: "Request more reasoning.",
+                        modeLabel: "Thinking mode", glyph: "brain", tone: .lilac),
     ]
 
     var body: some View {
@@ -99,10 +97,10 @@ struct AiIntelligenceView: View {
                     modelRow(model)
                 }
             }
-            footnote("One model is currently served; this preference is kept for when routing supports per-model choice.")
+            footnote("This choice records a preference. The server selects the model for online requests.")
 
             // ---- Reasoning Effort -----------------------------------------
-            GsGroupHeader(title: "Reasoning Effort", caption: "Control how much Nexly thinks")
+            GsGroupHeader(title: "Reasoning Effort", caption: "Modes with automatic reasoning off")
             GsGroupCard {
                 effortRow
                     .padding(.horizontal, 8)
@@ -118,7 +116,7 @@ struct AiIntelligenceView: View {
                 // the message and attachments.
                 toggleRow(
                     "Automatic reasoning",
-                    detail: "Send Auto mode and let the GS server route this message by capability.",
+                    detail: "Use Auto mode instead of the selected effort.",
                     glyph: "settings", tone: .peach,
                     isOn: Binding(
                         get: { settings.autoSelectModel },
@@ -165,7 +163,7 @@ struct AiIntelligenceView: View {
                 }
             }
 
-            footnote("On-device generation is slower and uses battery. It is the honest choice when the network is gone, not a silent replacement for the cloud model.")
+            footnote("Local generation uses device resources. Speed varies by model and device.")
         }
         .gsDialog(isPresented: confirmReset) {
             GsDialog(
@@ -246,7 +244,7 @@ struct AiIntelligenceView: View {
     // MARK: Reasoning Effort
 
     /// Four across in one card with hairline column dividers, the mock's order
-    /// and copy. The tiles share a height so every timing line and radio sits
+    /// and copy. The tiles share a height so every mode label and radio sits
     /// on one baseline; without that the High tile's longer copy pushed its
     /// radio below the other three.
     private var effortRow: some View {
@@ -285,7 +283,7 @@ struct AiIntelligenceView: View {
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Text(effort.timing)
+                Text(effort.modeLabel)
                     .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .lineLimit(1)
@@ -317,7 +315,7 @@ struct AiIntelligenceView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(effort.label), \(effort.detail), \(effort.timing)")
+        .accessibilityLabel("\(effort.label), \(effort.detail), \(effort.modeLabel)")
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
@@ -367,10 +365,10 @@ struct AiIntelligenceView: View {
         HStack(spacing: 10) {
             GsWellTile(glyph: "sparkles", tone: .peach, size: 38)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Smarter choices. Better conversations.")
+                Text("Model preferences")
                     .font(.custom(Aero.productName(.semibold), size: 13, relativeTo: .subheadline))
                     .foregroundStyle(Aero.text)
-                Text("The right model + the right thinking = the best Nexly experience.")
+                Text("Choose a model preference and a reasoning mode.")
                     .font(.custom(Aero.productName(.regular), size: 11, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -393,7 +391,7 @@ struct AiIntelligenceView: View {
                 Text("GS Intelligence")
                     .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                     .foregroundStyle(Aero.text)
-                Text("One assistant, two engines. The cloud model handles depth; the on-device model keeps working offline.")
+                Text("Cloud requests need a connection. Local generation requires a compatible model on this device.")
                     .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -419,7 +417,7 @@ struct AiIntelligenceView: View {
                 HStack(spacing: 8) {
                     sourceTile(
                         title: "Nexly Cloud",
-                        detail: "Full-quality answers through the GS backend",
+                        detail: "Send requests to the GS server",
                         glyph: "cloud", tone: .peach,
                         selected: !settings.preferLocal
                     ) {
@@ -572,7 +570,7 @@ private struct ModelDetailsSheet: View {
                     .padding(16)
                 }
 
-                Text("On-device generation is slower and uses battery. It is the honest choice when the network is gone.")
+                Text("Local generation uses device resources. Speed varies by model and device.")
                     .font(Aero.caption())
                     .foregroundStyle(Aero.textMuted)
 

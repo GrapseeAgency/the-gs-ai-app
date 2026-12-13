@@ -137,7 +137,7 @@ struct HomeDashboardView: View {
         HStack(spacing: 12) {
             // The authored pearl avatar from the reference render.
             Image("GSHomeAvatar")
-                .resizable()
+                .resizable().gsNightArt()
                 .scaledToFit()
                 .frame(width: 42, height: 42)
             VStack(alignment: .leading, spacing: 2) {
@@ -338,7 +338,7 @@ struct HomeDashboardView: View {
         GeometryReader { geo in
             let leftWidth = (geo.size.width - 10) * 0.545
             HStack(alignment: .top, spacing: 10) {
-                VideoCard(action: { onStartPrompt(HomeDispatch.createPrompt) })
+                VideoCard(action: { onStartPrompt("Ask about my subject and mood, then draft a short video storyboard with a shot list.") })
                     .frame(width: leftWidth)
                 VStack(spacing: 10) {
                     MindGuideCard(action: { onStartPrompt(HomeDispatch.mindGuidePrompt) })
@@ -608,12 +608,14 @@ private struct HomePill: View {
 }
 
 private struct VideoCard: View {
+    @Environment(\.colorScheme) private var scheme
+    private let night = Color(red: 0.16, green: 0.12, blue: 0.19)
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .topLeading) {
                 LinearGradient(
-                    colors: [Color(red: 0.99, green: 0.98, blue: 0.97),
+                    colors: scheme == .dark ? [night, Color(red: 0.22, green: 0.17, blue: 0.24)] : [Color(red: 0.99, green: 0.98, blue: 0.97),
                              Color(red: 0.95, green: 0.92, blue: 0.96),
                              Color(red: 0.97, green: 0.92, blue: 0.89)],
                     startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -629,7 +631,7 @@ private struct VideoCard: View {
                 // constraint, the art overflows it and the clipShape trims it.
                 Color.clear.overlay(alignment: .bottomTrailing) {
                     Image("GSHomeVideoArt")
-                        .resizable()
+                        .resizable().gsNightArt(scene: true)
                         // Fill the 200 pt box and trim the sides: the twin of
                         // Android's `ContentScale.Crop`, and the reason is the
                         // card's own colour. `scaledToFit()` letterboxes this
@@ -648,8 +650,8 @@ private struct VideoCard: View {
                 .allowsHitTesting(false)
                 LinearGradient(
                     stops: [
-                        .init(color: Color(red: 0.984, green: 0.957, blue: 0.941), location: 0),
-                        .init(color: Color(red: 0.984, green: 0.965, blue: 0.953).opacity(0.6), location: 0.55),
+                        .init(color: scheme == .dark ? night : Color(red: 0.984, green: 0.957, blue: 0.941), location: 0),
+                        .init(color: (scheme == .dark ? night : Color(red: 0.984, green: 0.965, blue: 0.953)).opacity(0.6), location: 0.55),
                         .init(color: .clear, location: 1)
                     ],
                     startPoint: .leading, endPoint: .trailing
@@ -668,9 +670,9 @@ private struct VideoCard: View {
                     }
                     .foregroundStyle(Aero.text)
                     .padding(.horizontal, 9).padding(.vertical, 5)
-                    .background(Capsule().fill(Color.white.opacity(0.45)))
+                    .background(Capsule().fill(Color.white.opacity(scheme == .dark ? 0.12 : 0.45)))
                     Spacer().frame(height: 5)
-                    Text("Create Stunning\nVideos with AI")
+                    Text("Plan a Short\nVideo")
                         .font(Aero.responsive(16, .semibold, relativeTo: .title3))
                         .lineSpacing(-1)
                         .foregroundStyle(Aero.text)
@@ -686,7 +688,7 @@ private struct VideoCard: View {
                         // space; the body can wrap to three lines, this cannot.
                         .fixedSize(horizontal: false, vertical: true)
                         .layoutPriority(1)
-                    Text("Turn your ideas into beautiful videos in minutes.")
+                    Text("Draft a storyboard and shot list in chat.")
                         .font(Aero.responsive(12, .medium, relativeTo: .footnote))
                         .foregroundStyle(Aero.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -695,7 +697,7 @@ private struct VideoCard: View {
                         // 37 pt, the sheet's disc (44 was 7 pt over). Android drew an
                     // outline glyph here while iOS drew SF's solid `play`; Android now
                     // draws a filled triangle of the sheet's 9.2 x 11.5 pt.
-                    Circle().fill(Color.white.opacity(0.55)).frame(width: 37, height: 37)
+                    Circle().fill(Color.white.opacity(scheme == .dark ? 0.12 : 0.55)).frame(width: 37, height: 37)
                         // The family's filled triangle — Android draws this same
                         // 9 × 11 solid mark on its 37dp disc; the generated set
                         // carries only the outline `play`, so the silhouette is
@@ -729,7 +731,7 @@ private struct MindGuideCard: View {
                 // chevron overlaid in the corner rather than reserving a gutter.
                 HStack(spacing: 6) {
                     Image("GSHomeMindOrb")
-                        .resizable()
+                        .resizable().gsNightArt()
                         .scaledToFit()
                         .frame(width: Aero.scaledLength(38, relativeTo: .caption),
                                height: Aero.scaledLength(38, relativeTo: .caption))
@@ -807,7 +809,7 @@ private struct ReflectionCard: View {
             .background(alignment: .bottomTrailing) {
                 // The authored lotus from the reference — feathered edges.
                 Image("GSHomeLotusNew")
-                    .resizable()
+                    .resizable().gsNightArt()
                     .scaledToFit()
                     .frame(width: Aero.scaledLength(150, relativeTo: .body),
                            height: Aero.scaledLength(100, relativeTo: .body))

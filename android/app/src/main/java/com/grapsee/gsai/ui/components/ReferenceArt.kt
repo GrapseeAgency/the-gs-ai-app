@@ -103,6 +103,7 @@ fun RefArtwork(
     Canvas(
         modifier = modifier
             .size(size)
+            .illustrationTint()
             .semantics {
                 role = Role.Image
                 this.contentDescription = contentDescription

@@ -1,19 +1,20 @@
 'use client'
 
-/**
- * GenUI Gallery — the live showcase of every component the catalogue names.
- *
- * This page is the proof of the contract: 29 kinds × their sub-types, all 28
- * charts, the 20 app experiences, the calculators, the controls, and the four
- * native blocks — each one rendered by the same MessageContent pipeline the
- * chat uses, with real sample payloads, and a palette switcher so you can
- * watch a reply change its whole face.
- */
-
+import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import { MessageContent, PALETTES, type Citation } from '@/components/genui'
 
-const C = {
+const lightPalette = {
+  bg: '#f9f8fc',
+  surface: '#ffffff',
+  raised: '#eeeaf2',
+  outline: '#d5cedb',
+  text: '#231e2d',
+  muted: '#61586b',
+  accent: '#086452',
+}
+
+const darkPalette = {
   bg: '#0A0D12',
   surface: '#11151C',
   raised: '#181E28',
@@ -30,9 +31,9 @@ const SECTIONS: Section[] = [
   {
     id: 'charts-core',
     name: 'Charts — core',
-    md: `## Weekly revenue, both stores
+    md: `## Monthly revenue, both stores
 
-Revenue crossed **4.2M** in Q3 — the downtown store is pulling ahead.
+In this example, July through September revenue totals **$7.7 million** across both stores.
 
 \`\`\`chart
 {"type":"line","title":"Revenue by month","unit":"M $","labels":["Apr","May","Jun","Jul","Aug","Sep"],"series":[{"name":"Downtown","data":[[0,0.9],[1,1.1],[2,1.0],[3,1.3],[4,1.5],[5,1.7]]},{"name":"Airport","data":[[0,0.7],[1,0.8],[2,0.9],[3,0.9],[4,1.1],[5,1.2]]}],"palette":"aurora","accent":"#4C6FFF","variant":"editorial"}
@@ -146,7 +147,7 @@ A form with eight field types:
 \`\`\`
 
 \`\`\`menu
-{"title":"Where to next?","options":[{"label":"Deep-dive charts","detail":"All 28 types, live","prompt":"Show me all charts"},{"label":"Open the app shells","detail":"Kanban, wizard, calendar, timer…","prompt":"Show me the apps"},{"label":"Stress the calculator","detail":"Sliders + live formulas","prompt":"Show me the calculators"}],"palette":"dusk","accent":"#9C36B5","variant":"outline"}
+{"title":"Where to next?","options":[{"label":"Deep-dive charts","detail":"Explore sample charts","prompt":"Show me all charts"},{"label":"Open the app shells","detail":"Kanban, wizard, calendar, timer…","prompt":"Show me the apps"},{"label":"Stress the calculator","detail":"Sliders + live formulas","prompt":"Show me the calculators"}],"palette":"dusk","accent":"#9C36B5","variant":"outline"}
 \`\`\``,
   },
   {
@@ -155,19 +156,19 @@ A form with eight field types:
     md: `## Tabs, accordions, steps, trees, flashcards, diffs
 
 \`\`\`tabs
-{"title":"One topic, three facets","tabs":[{"label":"Summary","body":"The v3.1 library covers 190 declared component types — every kind, sub-type and control the catalogue names, rendered natively on web and Android."},{"label":"For the model","body":"The prompt carries the full vocabulary, a palette system, and a hard ban on capability self-doubt. The compiler enforces the art direction."},{"label":"For clients","body":"Web renders this library; Android renders its Compose twin from the same wire format."}],"palette":"harbour","accent":"#0B7285","variant":"plain"}
+{"title":"One topic, three facets","tabs":[{"label":"Overview","body":"A sample reading group has four books on its list."},{"label":"Schedule","body":"Read one book each month."},{"label":"Discussion","body":"Bring a question about the latest chapter."}],"palette":"harbour","accent":"#0B7285","variant":"plain"}
 \`\`\`
 
 \`\`\`accordion
-{"title":"Design questions","sections":[{"label":"Why palettes instead of free colour?","body":"A reply reads as one designed object when its hues come from one family. Free colour produced the rainbow-and-grey-card era.","expanded":true},{"label":"Can the model still pick any hue?","body":"Yes — an explicit accent always wins, as long as it does not repeat the block above."},{"label":"What about dark mode?","body":"Every surface has a dark counterpart; the tinted wash flips from accent-on-light to accent-on-dark automatically."}],"palette":"orchid","accent":"#9C36B5","variant":"outline"}
+{"title":"Design questions","sections":[{"label":"What is a palette?","body":"A set of colors used together.","expanded":true},{"label":"How do I compare themes?","body":"Switch your device appearance between light and dark."}],"palette":"orchid","accent":"#9C36B5","variant":"outline"}
 \`\`\`
 
 \`\`\`steps
-{"title":"Rollout plan","steps":[{"title":"Catalogue v3","body":"35 kinds, 190 component types, palettes","state":"done"},{"title":"Web GenUI library","body":"sims, 3D stages, canvases, editors, terminal","state":"done"},{"title":"Android v2 renderers","body":"new kinds in Compose","state":"current"},{"title":"Measure","body":"parse-rate + art-direction metrics","state":"todo"}],"palette":"meadow","accent":"#0CA678","variant":"editorial"}
+{"title":"Example reading plan","steps":[{"title":"Select","body":"Choose a book.","state":"done"},{"title":"Read","body":"Read the first chapter.","state":"active"},{"title":"Discuss","body":"Compare notes.","state":"pending"}],"palette":"meadow","accent":"#0CA678","variant":"editorial"}
 \`\`\`
 
 \`\`\`tree
-{"title":"The catalogue","roots":[{"label":"Data surfaces","children":[{"label":"chart","detail":"28 types"},{"label":"stat"},{"label":"table"},{"label":"compare"},{"label":"timeline"},{"label":"gauge"}]},{"label":"Interactive","children":[{"label":"quiz"},{"label":"form","detail":"17 field types"},{"label":"calc","detail":"14 engines"},{"label":"rating"},{"label":"poll"},{"label":"checklist"}]},{"label":"Apps","children":[{"label":"wizard"},{"label":"kanban"},{"label":"calendar"},{"label":"timer"},{"label":"+16 more"}]}],"palette":"glacier","accent":"#4C6FFF","variant":"editorial"}
+{"title":"Example widget families","roots":[{"label":"Data surfaces","children":[{"label":"chart"},{"label":"stat"},{"label":"table"},{"label":"compare"},{"label":"timeline"},{"label":"gauge"}]},{"label":"Interactive","children":[{"label":"quiz"},{"label":"form"},{"label":"calc"},{"label":"rating"},{"label":"poll"},{"label":"checklist"}]},{"label":"Apps","children":[{"label":"wizard"},{"label":"kanban"},{"label":"calendar"},{"label":"timer"},{"label":"+16 more"}]}],"palette":"glacier","accent":"#4C6FFF","variant":"editorial"}
 \`\`\`
 
 \`\`\`flashcards
@@ -276,27 +277,27 @@ A bespoke interactive — the escape hatch:
   <rect x="2" y="12" width="44" height="36" rx="10" fill="var(--gs-accent)"/>
   <text x="24" y="37" text-anchor="middle" font-size="20" font-weight="800" fill="#0F1216">G</text>
   <text x="56" y="38" font-size="20" font-weight="700" fill="var(--gs-text)">GenUI</text>
-  <text x="56" y="50" font-size="8" fill="var(--gs-text-3)">190 components, one wire format</text>
+  <text x="56" y="50" font-size="8" fill="var(--gs-text-3)">Sample graphic</text>
 </svg>
 \`\`\``,
   },
   {
     id: 'streaming',
-    name: 'Streaming',
-    md: `## This answer is arriving right now
+    name: 'Progress',
+    md: `## Sample project dashboard
 
-Counting the fences as they land:
+Illustrative progress for a reading group:
 
 \`\`\`progress
-{"title":"Drop rollout","items":[{"label":"Catalogue","percent":100},{"label":"Web library","percent":100},{"label":"Android v2","percent":45},{"label":"Parse-rate eval","percent":20}],"palette":"meadow","accent":"#66A80F","variant":"outline"}
+{"title":"Pages read by book","items":[{"label":"Book 1","percent":100},{"label":"Book 2","percent":75},{"label":"Book 3","percent":50},{"label":"Book 4","percent":25}],"palette":"meadow","accent":"#66A80F","variant":"outline"}
 \`\`\`
 
 \`\`\`stat
-{"title":"The count that matters","cards":[{"label":"Declared component types","value":"190"},{"label":"Kinds","value":"35","delta":"+6","direction":"up"},{"label":"Chart types","value":"34","delta":"+6","direction":"up"},{"label":"Live simulations","value":"8","delta":"new","direction":"up"}],"palette":"aurora","accent":"#4C6FFF","variant":"hero"}
+{"title":"Reading group","cards":[{"label":"Books","value":"4"},{"label":"Finished","value":"1"},{"label":"In progress","value":"3"}],"palette":"aurora","accent":"#4C6FFF","variant":"hero"}
 \`\`\`
 
 \`\`\`gauge
-{"title":"Library completeness","items":[{"label":"Kinds rendered on web","value":29,"max":29,"unit":""},{"label":"Charts rendered","value":28,"max":28,"unit":""},{"label":"Apps rendered","value":20,"max":20,"unit":""}],"palette":"berry","accent":"#9C36B5","variant":"hero"}
+{"title":"Pages read","items":[{"label":"Book 1","value":200,"max":200,"unit":""},{"label":"Book 2","value":150,"max":200,"unit":""},{"label":"Book 3","value":100,"max":200,"unit":""},{"label":"Book 4","value":50,"max":200,"unit":""}],"palette":"berry","accent":"#9C36B5","variant":"hero"}
 \`\`\`
 
 …and a follow-up affordance:
@@ -332,7 +333,7 @@ And a playable arcade game — arrows or swipe, best score sticks:
 
 \`\`\`game
 {"title":"Dodge","count":7,"speed":1.1,"size":64,"seed":6,"interactive":true,"palette":"citrus","accent":"#F08C00","variant":"inset"}
-\`\`\``, 
+\`\`\``,
   },
   {
     id: 'stage3d',
@@ -361,7 +362,7 @@ The magic window — VR/AR framing of the same scene graph:
 
 \`\`\`ar
 {"title":"Showroom, camera passthrough frame","nodes":[{"label":"Sofa","x":0,"y":-0.5,"z":0,"r":0.8,"group":"furniture"},{"label":"Table","x":1.6,"y":-0.5,"z":0.4,"r":0.5,"group":"furniture"},{"label":"Lamp","x":-1.2,"y":0.2,"z":-0.4,"r":0.3,"group":"decor"}],"bonds":[[0,1]],"palette":"sunrise","accent":"#F08C00","variant":"hero"}
-\`\`\``, 
+\`\`\``,
   },
   {
     id: 'canvas',
@@ -390,7 +391,7 @@ Draw zones over a live map, area computed:
 
 \`\`\`polygons
 {"title":"Delivery zone","palette":"citrus","accent":"#E8590C","variant":"inset"}
-\`\`\``, 
+\`\`\``,
   },
   {
     id: 'editors',
@@ -437,7 +438,7 @@ Audio — waveform + spectrogram + real WebAudio playback, tap notes to retune:
 
 \`\`\`editor
 {"editor":"audio","title":"Chime sequencer","palette":"berry","accent":"#9C36B5","variant":"plain"}
-\`\`\``, 
+\`\`\``,
   },
   {
     id: 'terminal',
@@ -448,7 +449,7 @@ Try \`ls\`, \`cat notes.txt\`, \`js [1,2,3].map(x => x*x)\`, arrow-up for histor
 
 \`\`\`terminal
 {"title":"guest@gs","welcome":"guest shell — type help","commands":[{"name":"deploy","description":"staged deploy plan (demo)"},{"name":"metrics","description":"print the live counters"}],"palette":"forest","accent":"#0CA678","variant":"outline"}
-\`\`\``, 
+\`\`\``,
   },
   {
     id: 'collab',
@@ -457,7 +458,7 @@ Try \`ls\`, \`cat notes.txt\`, \`js [1,2,3].map(x => x*x)\`, arrow-up for histor
 
 All four widgets below share the room \`gs-launch\` — tap in one, watch the others' counts, votes and cursors move.
 
-Shared counter — server-side deltas, concurrent taps never lose state:
+Shared counter — server-side deltas, tap to increment:
 
 \`\`\`counter
 {"surface":"counter","room":"gs-launch","title":"Release taps","label":"this number is the same for everyone, right now","start":0,"palette":"forest","accent":"#0CA678","variant":"hero"}
@@ -475,16 +476,19 @@ Shared todo list — list-replace, last-write-wins (the widget says so):
 {"surface":"todo","room":"gs-launch","title":"Launch checklist","items":["Read the answer","Tap a button","See presence dots"],"palette":"citrus","accent":"#E8590C","variant":"inset"}
 \`\`\`
 
-Live cursors — presence only, nothing stored, cursors expire 30s after movement stops:
+Live cursors — move the pointer to share its position:
 
 \`\`\`pointer
 {"surface":"pointer","room":"gs-launch","title":"Who's here","palette":"orchid","accent":"#9C36B5","variant":"hero"}
-\`\`\``, 
+\`\`\``,
   },
 ]
 
 
 export default function GenUIGallery() {
+  const { resolvedTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
+  const C = dark ? darkPalette : lightPalette
   const [active, setActive] = useState(SECTIONS[0].id)
   const [palette, setPalette] = useState<string>('as-emitted')
   const [raw, setRaw] = useState(false)
@@ -497,7 +501,7 @@ export default function GenUIGallery() {
         <div style={{ maxWidth: 720, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
             <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>
-              GenUI Gallery <span style={{ color: C.accent }}>— {SECTIONS.length} live sections, 190 component types</span>
+              GenUI Gallery <span style={{ color: C.accent }}>— {SECTIONS.length} sample sections</span>
             </h1>
             <button
               onClick={() => setRaw((r) => !r)}
@@ -507,7 +511,7 @@ export default function GenUIGallery() {
             </button>
           </div>
           <p style={{ color: C.muted, fontSize: 13, margin: '8px 0 0', lineHeight: 1.6 }}>
-            Every block below is the real pipeline: fence → validate → compile → art-direct → render. Palette override re-themes every widget in the section.
+            These examples use sample data. Choose a section or inspect the source behind a rendered widget.
           </p>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
             <PaletteChip label="as emitted" id="as-emitted" active={palette === 'as-emitted'} onClick={() => setPalette('as-emitted')} />
@@ -544,21 +548,23 @@ export default function GenUIGallery() {
             {section.md}
           </pre>
         ) : (
-          <GalleryBody md={section.md} palette={palette} />
+          <GalleryBody md={section.md} palette={palette} dark={dark} />
         )}
       </main>
     </div>
   )
 }
 
-function GalleryBody({ md, palette }: { md: string; palette: string }) {
+function GalleryBody({ md, palette, dark }: { md: string; palette: string; dark: boolean }) {
   // The palette override rewrites the wire format itself — proof that the
   // palette is a single key that re-faces a whole reply.
   const themed = palette === 'as-emitted' ? md : md.replace(/"palette":"[a-z]+"/g, `"palette":"${palette}"`)
-  return <MessageContent text={themed} dark onPrompt={(prompt) => alert(`The model would receive: "${prompt}"`)} />
+  return <MessageContent text={themed} dark={dark} onPrompt={(prompt) => alert(`The model would receive: "${prompt}"`)} />
 }
 
 function PaletteChip({ label, id, hues, active, onClick }: { label: string; id: string; hues?: readonly [string, string, string]; active: boolean; onClick: () => void }) {
+  const { resolvedTheme } = useTheme()
+  const C = resolvedTheme === 'dark' ? darkPalette : lightPalette
   return (
     <button
       onClick={onClick}

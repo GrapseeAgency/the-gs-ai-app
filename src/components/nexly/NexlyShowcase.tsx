@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { NEXLY_DEMO_PLAN, NEXLY_DEMO_THINKING } from '@/lib/nexly/demo'
 import { GlassIcon } from './GlassIcon'
 import { NexlyBackdrop } from './NexlyBackdrop'
 import { NexlyPhone } from './NexlyPhone'
@@ -10,22 +11,10 @@ import {
   NEXLY_ICON_NAMES,
 } from '@/lib/nexly/icons'
 
-const WIRE = `\`\`\`plan
-{
-  "title": "Here's your personalized plan for tomorrow:",
-  "rows": [
-    { "time": "8:00 – 8:30 AM", "icon": "sunrise", "text": "Morning routine + light exercise" },
-    { "time": "9:00 – 11:00 AM", "icon": "book-2", "text": "Classes" }
-  ],
-  "closing": "You got this, Arafat!",
-  "closingIcon": "flame"
-}
-\`\`\``
-
 export function NexlyShowcase() {
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(96)
-  const [copied, setCopied] = useState('')
+  const [copyFeedback, setCopyFeedback] = useState('')
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -40,10 +29,10 @@ export function NexlyShowcase() {
     try {
       await navigator.clipboard.writeText(token)
     } catch {
-      // Clipboard can be blocked in a preview iframe; the label still teaches.
+      setCopyFeedback(`Copy manually: ${token}`)
+      return
     }
-    setCopied(name)
-    window.setTimeout(() => setCopied(''), 1400)
+    setCopyFeedback(`Copied ${token}`)
   }
 
   return (
@@ -54,7 +43,7 @@ export function NexlyShowcase() {
         <div className="nx-phone-column">
           <div className="nx-phone-caption">
             <span className="nx-live-dot" />
-            Response renderer · live preview
+            Sample conversation · preview
           </div>
           <NexlyPhone />
         </div>
@@ -70,7 +59,7 @@ export function NexlyShowcase() {
             A validated <code>plan</code> block, a{' '}
             <strong>{NEXLY_ICON_COUNT.toLocaleString('en-US')}-glyph</strong> glass
             icon vocabulary, and a Thinking card that survives the first token.
-            No emoji reaches the DOM.
+            Search the library below to copy icon tokens.
           </p>
 
           <div className="nx-stats">
@@ -79,11 +68,11 @@ export function NexlyShowcase() {
               <div className="nx-stat-label">glass icons</div>
             </div>
             <div className="nx-stat">
-              <div className="nx-stat-value">0</div>
-              <div className="nx-stat-label">emoji allowed</div>
+              <div className="nx-stat-value">{NEXLY_DEMO_THINKING.rows.length}</div>
+              <div className="nx-stat-label">thinking steps</div>
             </div>
             <div className="nx-stat">
-              <div className="nx-stat-value">9</div>
+              <div className="nx-stat-value">{NEXLY_DEMO_PLAN.rows.length}</div>
               <div className="nx-stat-label">icon rows</div>
             </div>
           </div>
@@ -108,7 +97,7 @@ export function NexlyShowcase() {
               <span>Wire contract</span>
               <span className="nx-contract-badge">plan</span>
             </div>
-            <pre>{WIRE}</pre>
+            <pre>{JSON.stringify(NEXLY_DEMO_PLAN, null, 2)}</pre>
             <div className="nx-contract-foot">
               Inline <code>:sunrise:</code> · emoji are normalised to a glass glyph,
               unknown pictographs are dropped.
@@ -116,8 +105,7 @@ export function NexlyShowcase() {
           </div>
 
           <p className="nx-scope">
-            Scope: the assistant response slice. Header, user turn and composer
-            are demo context; the iOS/Android chat shells are untouched.
+            The phone shows sample messages, times and device indicators.
           </p>
         </aside>
       </div>
@@ -148,8 +136,8 @@ export function NexlyShowcase() {
             Showing {shown.length.toLocaleString('en-US')} of{' '}
             {filtered.length.toLocaleString('en-US')}
           </span>
-          <span className="nx-copy-hint">
-            {copied ? `Copied :${copied}:` : 'Tap any glyph to copy its :name: token'}
+          <span className="nx-copy-hint" role="status">
+            {copyFeedback || 'Tap any glyph to copy its :name: token'}
           </span>
         </div>
 
@@ -171,7 +159,7 @@ export function NexlyShowcase() {
         {shown.length < filtered.length ? (
           <div className="nx-library-more">
             <button type="button" onClick={() => setLimit((value) => value + 96)}>
-              Show 96 more
+              Show {Math.min(96, filtered.length - shown.length)} more
             </button>
           </div>
         ) : null}

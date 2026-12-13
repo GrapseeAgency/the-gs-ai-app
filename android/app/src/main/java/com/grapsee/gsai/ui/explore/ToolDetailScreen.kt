@@ -260,7 +260,7 @@ fun ToolDetailScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button, onClickLabel = "Use my own words") {
+                    .clickable(role = Role.Button, onClickLabel = "Use the suggested prompt") {
                         onStart(tool.prompt)
                     }
                     .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -268,7 +268,7 @@ fun ToolDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Use my own words",
+                    "Use the suggested prompt",
                     modifier = Modifier.weight(1f),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,

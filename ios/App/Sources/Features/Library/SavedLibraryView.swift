@@ -84,7 +84,7 @@ struct SavedLibraryView: View {
             HStack(spacing: 11) {
                 ZStack {
                     Image("GSHomeLotusNew")
-                        .resizable()
+                        .resizable().gsNightArt()
                         .scaledToFill()
                         .frame(width: 64, height: 64)
                         .clipped()

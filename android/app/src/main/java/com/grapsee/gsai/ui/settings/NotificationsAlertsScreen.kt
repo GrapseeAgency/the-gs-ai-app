@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import com.grapsee.gsai.ui.components.argentComponentBorder
 
 import com.grapsee.gsai.ui.components.gsGlass
@@ -278,6 +279,7 @@ fun NotificationsAlertsScreen(onBack: () -> Unit) {
             trailing = {
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
+                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

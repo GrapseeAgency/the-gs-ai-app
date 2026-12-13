@@ -1324,7 +1324,7 @@ struct NexlyChatBackdrop: View {
                 bubble(size: w * 0.20, x: w * 0.78, y: h * 0.22,
                        opacity: scheme == .dark ? 0.14 : 0.55)
                 Image("GSHomeLotusNew")
-                    .resizable()
+                    .resizable().gsNightArt()
                     .scaledToFit()
                     .frame(width: w * 1.18)
                     .opacity(scheme == .dark ? 0.16 : 0.72)

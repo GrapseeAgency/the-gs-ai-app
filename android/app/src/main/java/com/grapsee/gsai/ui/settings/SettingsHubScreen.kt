@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -93,6 +94,7 @@ fun SettingsHubScreen(
                 // the fade overlay below measured zero height and never painted.
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
+                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

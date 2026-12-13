@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -128,6 +129,7 @@ fun AccountSecurityScreen(
             ) {
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_avatar),
+                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

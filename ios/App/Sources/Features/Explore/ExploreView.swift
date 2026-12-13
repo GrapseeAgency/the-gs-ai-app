@@ -48,65 +48,65 @@ enum ExploreCategory: String, CaseIterable, Identifiable {
 enum ExploreCatalog {
     static let tools: [ExploreTool] = [
         ExploreTool(
-            id: "image-studio", title: "Image Studio",
-            subtitle: "Create stunning images with AI",
+            id: "image-studio", title: "Image Prompts",
+            subtitle: "Draft three image prompts",
             glyph: "photo", bg: ExplorePalette.pinkBg, fg: ExplorePalette.pinkFg,
             category: .creativity,
             prompt: "Act as my image studio director. Ask me the subject, mood and style one question at a time, then write three detailed image prompts I can paste into any image generator."
         ),
         ExploreTool(
-            id: "video-generator", title: "Video Generator",
-            subtitle: "Turn ideas into videos",
+            id: "video-generator", title: "Video Planner",
+            subtitle: "Outline shots and narration",
             glyph: "player-play", bg: ExplorePalette.lavenderBg, fg: Color(red: 0.557, green: 0.565, blue: 0.910),
             category: .creativity,
             filledTile: true,
             prompt: "Help me plan a short video. Ask what it is for and who watches it, then give me a shot-by-shot outline with narration lines and on-screen text for each scene."
         ),
         ExploreTool(
-            id: "voice-assistant", title: "Voice Assistant",
-            subtitle: "Natural, human-like voices",
+            id: "voice-assistant", title: "Speaking Coach",
+            subtitle: "Revise a written introduction",
             glyph: "waveform", bg: ExplorePalette.greenBg, fg: ExplorePalette.greenFg,
             category: .productivity,
             prompt: "Be my speaking coach. We'll practise a short introduction out loud: I'll type what I want to say, you tighten it, then give me feedback on clarity and tone."
         ),
         ExploreTool(
             id: "code-assistant", title: "Code Assistant",
-            subtitle: "Write, debug, and build faster",
+            subtitle: "Write and debug code",
             glyph: "code", bg: ExplorePalette.apricotBg, fg: ExplorePalette.apricotFg,
             category: .productivity,
             prompt: "Be my pair programmer. Ask what I'm building and which language, then help me write and debug it step by step, explaining every fix."
         ),
         ExploreTool(
             id: "writing-assistant", title: "Writing Assistant",
-            subtitle: "Craft, improve and perfect your text",
+            subtitle: "Review grammar and flow",
             glyph: "file-text", bg: ExplorePalette.blueBg, fg: ExplorePalette.blueFg,
             category: .productivity,
             prompt: "Be my editor. I'll paste text; you keep my voice, fix grammar and flow, and show me a short list of what you changed and why."
         ),
         ExploreTool(
             id: "study-plan", title: "Create a study plan",
-            subtitle: "Personalized learning plan for your goals.",
+            subtitle: "Plan study and review sessions.",
             glyph: "school", bg: ExplorePalette.lavenderBg, fg: ExplorePalette.lavenderFg,
             category: .learning,
             prompt: "Build me a personalized study plan. Ask my subject, deadline and weekly hours first, then give a day-by-day plan with one review session per week."
         ),
         ExploreTool(
-            id: "logo-maker", title: "Generate a logo",
-            subtitle: "Turn your idea into a unique logo.",
+            id: "logo-maker", title: "Plan a logo",
+            subtitle: "Describe three logo concepts.",
             glyph: "brush", bg: ExplorePalette.apricotBg, fg: ExplorePalette.apricotFg,
             category: .creativity,
             prompt: "Help me design a logo. Ask about the name, feeling and where it will live, then propose three concepts described precisely enough to brief a designer or generator."
         ),
         ExploreTool(
             id: "trip-planner", title: "Plan a trip",
-            subtitle: "Get a custom travel itinerary.",
+            subtitle: "Outline a daily itinerary.",
             glyph: "plane", bg: ExplorePalette.greenBg, fg: ExplorePalette.greenFg,
             category: .lifestyle,
             prompt: "Plan a trip with me. Ask the destination, dates and pace, then build a day-by-day itinerary with one highlight, one meal and one rest stop per day."
         ),
         ExploreTool(
             id: "doc-summary", title: "Summarize a document",
-            subtitle: "Save time with AI summaries.",
+            subtitle: "Request key points and figures.",
             glyph: "file-description", bg: ExplorePalette.blueBg, fg: ExplorePalette.blueFg,
             category: .learning,
             prompt: "Summarize documents for me. I'll paste or attach one; give a five-bullet summary, the key numbers, and three questions I should ask about it."
@@ -120,29 +120,29 @@ enum ExploreCatalog {
     /// mock's Popular Tools.
     static let discoverFeatured: [ExploreTool] = [
         ExploreTool(
-            id: "discover-image-studio", title: "Image Studio",
-            subtitle: "Turn ideas into stunning visuals with AI.",
+            id: "discover-image-studio", title: "Image Prompts",
+            subtitle: "Draft prompts for an image generator.",
             glyph: "sparkles", bg: ExplorePalette.apricotBg, fg: ExplorePalette.apricotFg,
             category: .creativity,
             prompt: "Act as my image studio director. Ask me the subject, mood and style one question at a time, then write three detailed image prompts I can paste into any image generator."
         ),
         ExploreTool(
-            id: "discover-voice", title: "Voice",
-            subtitle: "Create natural voice responses and audio.",
+            id: "discover-voice", title: "Speaking Coach",
+            subtitle: "Get feedback on a written speech.",
             glyph: "waveform", bg: ExplorePalette.lavenderBg, fg: ExplorePalette.lavenderFg,
             category: .productivity,
             prompt: "Be my speaking coach. We'll practise a short introduction out loud: I'll type what I want to say, you tighten it, then give me feedback on clarity and tone."
         ),
         ExploreTool(
             id: "discover-writing", title: "Writing Assistant",
-            subtitle: "Craft, improve and perfect your text.",
+            subtitle: "Review grammar and flow.",
             glyph: "file-text", bg: ExplorePalette.pinkBg, fg: ExplorePalette.vermilionFg,
             category: .productivity,
             prompt: "Be my editor. I'll paste text; you keep my voice, fix grammar and flow, and show me a short list of what you changed and why."
         ),
         ExploreTool(
             id: "discover-code", title: "Code Helper",
-            subtitle: "Get coding help, explanations and more.",
+            subtitle: "Discuss code and debugging.",
             glyph: "code", bg: ExplorePalette.apricotBg, fg: ExplorePalette.vermilionFg,
             category: .productivity,
             prompt: "Be my pair programmer. Ask what I'm building and which language, then help me write and debug it step by step, explaining every fix."
@@ -158,8 +158,8 @@ enum ExploreCatalog {
 
     static let collections: [Collection] = [
         Collection(id: "design", title: "Design & Visuals", subtitle: "For creators & dreamers", category: .creativity),
-        Collection(id: "work", title: "Work & Productivity", subtitle: "Work smarter, not harder", category: .productivity),
-        Collection(id: "learning", title: "Learning & Growth", subtitle: "Build new skills", category: .learning),
+        Collection(id: "work", title: "Work & Productivity", subtitle: "Writing and coding", category: .productivity),
+        Collection(id: "learning", title: "Learning & Growth", subtitle: "Study and review", category: .learning),
     ]
 
     /// One page of the Featured carousel — a journey card plus the
@@ -179,21 +179,21 @@ enum ExploreCatalog {
     static let featuredJourneys: [FeaturedJourney] = [
         FeaturedJourney(
             id: "kyoto-weekend", title: "Weekend in Kyoto",
-            subtitle: "A creative journey through Japan's timeless beauty",
+            subtitle: "Plan temple visits, crafts and meals",
             glyph: "sparkles", bg: ExplorePalette.apricotBg, fg: ExplorePalette.apricotFg,
             art: "GSExploreKyoto",
             prompt: "Plan a creative weekend in Kyoto. Ask my pace and interests, then give me one day per page: morning temple light, one craft workshop, one quiet meal, and one place locals actually go."
         ),
         FeaturedJourney(
             id: "studio-bloom", title: "Studio Bloom",
-            subtitle: "A ten-minute creative warm-up, guided",
+            subtitle: "Ask for a ten-minute art exercise",
             glyph: "brush", bg: ExplorePalette.pinkBg, fg: ExplorePalette.pinkFg,
             art: "GSExploreColDesign",
             prompt: "Take me through a quick creative warm-up. Ask my mood, then give me three image prompts, a matching palette, and one small exercise I can finish in ten minutes."
         ),
         FeaturedJourney(
             id: "lotus-lesson", title: "The Lotus Lesson",
-            subtitle: "One new skill, twenty quiet minutes",
+            subtitle: "Plan a twenty-minute first lesson",
             glyph: "school", bg: ExplorePalette.greenBg, fg: ExplorePalette.greenFg,
             art: "GSExploreColLearning",
             prompt: "Teach me one new thing today. Ask what I keep postponing, then turn it into a twenty-minute first lesson with one small win at the end."
@@ -258,8 +258,8 @@ enum ExplorePalette {
     static func glassFill(dark: Bool) -> LinearGradient {
         LinearGradient(
             colors: [
-                Color(red: 1.0, green: 0.980, blue: 0.965).opacity(dark ? 0.85 : 0.90),
-                Color(red: 0.988, green: 0.929, blue: 0.898).opacity(dark ? 0.74 : 0.79),
+                dark ? Color(red: 0.23, green: 0.19, blue: 0.24) : Color(red: 1.0, green: 0.980, blue: 0.965).opacity(0.90),
+                dark ? Color(red: 0.15, green: 0.12, blue: 0.17) : Color(red: 0.988, green: 0.929, blue: 0.898).opacity(0.79),
             ],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
@@ -518,6 +518,7 @@ private struct ExploreSectionHeader: View {
 // MARK: - EXPLORE — the mock with Popular Tools / Collections / Featured
 
 struct ExploreView: View {
+    @Environment(\.colorScheme) private var scheme
     let onOpenChat: (AeroRoute) -> Void
     let onOpenDiscover: () -> Void
     /// A Creative Collection opens its own page. It used to call onOpenDiscover,
@@ -571,7 +572,7 @@ struct ExploreView: View {
                                 resultsSection
                             } else {
                                 heroCard
-                                ExploreSectionHeader(title: "Popular Tools", action: onOpenDiscover)
+                                ExploreSectionHeader(title: "Tool Guides", action: onOpenDiscover)
                                 toolsGrid
                                 ExploreSectionHeader(title: "Creative Collections", action: onOpenDiscover)
                                 collectionsSection
@@ -608,7 +609,7 @@ struct ExploreView: View {
     private var header: some View {
         HStack(spacing: 10) {
             Image("GSCompanionOrb")
-                .resizable()
+                .resizable().gsNightArt()
                 .scaledToFill()
                 .frame(width: 34, height: 34)
                 .clipShape(Circle())
@@ -679,7 +680,7 @@ struct ExploreView: View {
                 .foregroundStyle(Aero.text)
                 .lineSpacing(2)
 
-            Text("Powerful tools, creative features, and more ways to bring your ideas to life — all in one place.")
+            Text("Browse chat prompts for writing, design, coding and study.")
                 .font(Aero.caption())
                 .foregroundStyle(Aero.textMuted)
                 .frame(maxWidth: 220, alignment: .leading)
@@ -695,7 +696,7 @@ struct ExploreView: View {
                 }
                 .padding(.horizontal, 13)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(ExplorePalette.ctaPink))
+                .background(Capsule().fill(scheme == .dark ? Color(red: 0.35, green: 0.23, blue: 0.29) : ExplorePalette.ctaPink))
                     .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
                         .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
             }
@@ -712,15 +713,15 @@ struct ExploreView: View {
         // the hero read as a washed-out rectangle the mock never shows.
         .background(alignment: .topTrailing) {
             Image("GSExploreHero")
-                .resizable()
+                .resizable().gsNightArt(scene: true)
                 .scaledToFill()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .clipped()
                 .overlay(
                     LinearGradient(
                         stops: [
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.55), location: 0),
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.0), location: 0.5),
+                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.55), location: 0),
+                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.0), location: 0.5),
                             .init(color: .clear, location: 1),
                         ],
                         startPoint: .leading, endPoint: .trailing
@@ -806,7 +807,7 @@ struct ExploreView: View {
                                 .frame(height: 72)
                                 .frame(maxWidth: .infinity)
                                 .clipped()
-                                .overlay(LinearGradient(colors: [.white.opacity(0.06), .white.opacity(0.34)], startPoint: .top, endPoint: .bottom))
+                                .overlay(LinearGradient(colors: scheme == .dark ? [.clear, .black.opacity(0.22)] : [.white.opacity(0.06), .white.opacity(0.34)], startPoint: .top, endPoint: .bottom))
                                 .allowsHitTesting(false)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack {
@@ -896,15 +897,15 @@ struct ExploreView: View {
     private func featuredCardFace(_ journey: ExploreCatalog.FeaturedJourney) -> some View {
         ZStack(alignment: .trailing) {
             Image(journey.art)
-                .resizable()
+                .resizable().gsNightArt(scene: true)
                 .scaledToFill()
                 .frame(width: 150)
                 .clipped()
                 .overlay(
                     LinearGradient(
                         stops: [
-                            .init(color: Color(red: 0.984, green: 0.929, blue: 0.906).opacity(0.88), location: 0),
-                            .init(color: Color(red: 0.984, green: 0.929, blue: 0.906).opacity(0.18), location: 0.55),
+                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.984, green: 0.929, blue: 0.906)).opacity(0.88), location: 0),
+                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.984, green: 0.929, blue: 0.906)).opacity(0.18), location: 0.55),
                             .init(color: .clear, location: 1),
                         ],
                         startPoint: .leading, endPoint: .trailing
@@ -1014,11 +1015,11 @@ struct ExploreView: View {
     private func collectionArt(_ collection: ExploreCatalog.Collection) -> some View {
         switch collection.id {
         case "work":
-            Image("GSExploreColWork").resizable().scaledToFill()
+            Image("GSExploreColWork").resizable().gsNightArt(scene: true).scaledToFill()
         case "learning":
-            Image("GSExploreColLearning").resizable().scaledToFill()
+            Image("GSExploreColLearning").resizable().gsNightArt(scene: true).scaledToFill()
         default:
-            Image("GSExploreColDesign").resizable().scaledToFill()
+            Image("GSExploreColDesign").resizable().gsNightArt(scene: true).scaledToFill()
         }
     }
 }
@@ -1107,7 +1108,7 @@ struct DiscoverView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Back")
             Image("GSCompanionOrb")
-                .resizable()
+                .resizable().gsNightArt()
                 .scaledToFill()
                 .frame(width: 34, height: 34)
                 .clipShape(Circle())
@@ -1172,7 +1173,7 @@ struct DiscoverView: View {
                 .font(.custom(Aero.productName(.bold), size: 17, relativeTo: .title2))
                 .foregroundStyle(Aero.text)
                 .lineSpacing(2)
-            Text("AI tools, creative features and smart experiences — all in one place.")
+            Text("Choose a topic to find tools and sample prompts.")
                 .font(Aero.caption())
                 .foregroundStyle(Aero.textMuted)
                 .frame(maxWidth: 240, alignment: .leading)
@@ -1187,7 +1188,7 @@ struct DiscoverView: View {
                 }
                 .padding(.horizontal, 13)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(ExplorePalette.ctaPearl))
+                .background(Capsule().fill(scheme == .dark ? Color(red: 0.35, green: 0.23, blue: 0.29) : ExplorePalette.ctaPearl))
                     .gsArgentComponentBorder(Capsule(), fallback: Color.white.opacity(0.90))
                         .shadow(color: Color(red: 0.922, green: 0.616, blue: 0.447).opacity(0.35), radius: 9, x: 0, y: 5)
             }
@@ -1202,15 +1203,15 @@ struct DiscoverView: View {
             // The Discover mock's own bubble cluster — purple bloom over the
             // orange sphere, cropped from the committed reference.
             Image("GSDiscoverHero")
-                .resizable()
+                .resizable().gsNightArt(scene: true)
                 .scaledToFill()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .clipped()
                 .overlay(
                     LinearGradient(
                         stops: [
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.55), location: 0),
-                            .init(color: Color(red: 0.992, green: 0.945, blue: 0.925).opacity(0.0), location: 0.5),
+                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.55), location: 0),
+                            .init(color: (scheme == .dark ? Color(red: 0.19, green: 0.15, blue: 0.21) : Color(red: 0.992, green: 0.945, blue: 0.925)).opacity(0.0), location: 0.5),
                             .init(color: .clear, location: 1),
                         ],
                         startPoint: .leading, endPoint: .trailing
@@ -1340,7 +1341,7 @@ struct DiscoverView: View {
 
     private var popularSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ExploreSectionHeader(title: "Popular", action: openSearch, actionLabel: "See all")
+            ExploreSectionHeader(title: "More Prompts", action: openSearch, actionLabel: "See all")
             let rows = ExploreCatalog.tools.filter { ["study-plan", "logo-maker", "trip-planner", "doc-summary"].contains($0.id) }
                 .filter { category == .all || $0.category == category }
             VStack(spacing: 7) {

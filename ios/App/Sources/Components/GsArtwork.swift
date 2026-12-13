@@ -21,6 +21,7 @@ struct GsArtwork: View {
         Canvas { context, canvasSize in
             GsArtDrawing.draw(art, &context, canvasSize)
         }
+        .gsNightArt()
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -1308,5 +1309,23 @@ extension GsRefScenes {
         drawStar4(&ctx, CGPoint(x: w * 0.135, y: h * 0.70), w * 0.018,
                   Color(red: 1, green: 0.827, blue: 0.898), 0.70)
         drawStar4(&ctx, CGPoint(x: w * 0.70, y: h * 0.16), w * 0.016, .white, 0.8)
+    }
+}
+
+private struct NightArt: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let scene: Bool
+
+    func body(content: Content) -> some View {
+        let tint = scene
+            ? Color(red: 0.36, green: 0.32, blue: 0.44)
+            : Color(red: 0.84, green: 0.76, blue: 0.94)
+        content.colorMultiply(scheme == .dark ? tint : .white)
+    }
+}
+
+extension View {
+    func gsNightArt(scene: Bool = false) -> some View {
+        modifier(NightArt(scene: scene))
     }
 }

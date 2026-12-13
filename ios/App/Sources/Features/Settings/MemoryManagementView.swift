@@ -78,7 +78,7 @@ struct MemoryManagementView: View {
 
             Spacer().frame(height: 14)
             GsInfoCard(
-                text: "Your privacy matters. You're always in control of what Nexly remembers.",
+                text: "You can review saved memories and remove individual items.",
                 glyph: "shield-check"
             )
             Spacer().frame(height: 10)
@@ -116,7 +116,7 @@ struct MemoryManagementView: View {
             HStack(alignment: .top, spacing: 11) {
                 ZStack {
                     Image("GSHomeLotusNew")
-                        .resizable()
+                        .resizable().gsNightArt()
                         .scaledToFill()
                         .frame(width: 84, height: 84)
                         .clipped()

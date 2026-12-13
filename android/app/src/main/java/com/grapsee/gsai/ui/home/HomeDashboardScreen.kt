@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.home
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -273,7 +274,7 @@ internal fun HomeContent(
                 )
                 Spacer(Modifier.height(40.dp))
                 Bento(
-                    onVideo = { onStartPrompt(CREATE_PROMPT) },
+                    onVideo = { onStartPrompt("Ask about my subject and mood, then draft a short video storyboard with a shot list.") },
                     onMindGuide = {
                         onStartPrompt(
                             "Be my clarity companion. Ask me what's on my mind, then help me find the one next step."
@@ -357,6 +358,7 @@ private fun HomeHeader(onAssistant: () -> Unit, onMenu: () -> Unit) {
             // the app already owns a real render of the companion.
             Image(
                 painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_avatar),
+                colorFilter = illustrationFilter(scene = false),
                 contentDescription = "Nexly",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(42.dp)
@@ -511,12 +513,14 @@ private fun Bento(
 @Composable
 private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = GsRadius.homeCardShape()
+    val dark = LocalGsIsDark.current
+    val veil = if (dark) Color(0xFF281F30) else Color(0xFFFBF6F3)
     Box(
         modifier = modifier
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    listOf(
+                    if (dark) listOf(Color(0xFF382C3D), Color(0xFF242032)) else listOf(
                         Color(0xFFFDFAF8),
                         Color(0xFFF3EBF5),
                         Color(0xFFF8EBE3),
@@ -528,7 +532,7 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Button,
-                onClickLabel = "Create a video",
+                onClickLabel = "Plan a video",
                 onClick = onClick
             )
     ) {
@@ -558,6 +562,7 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
         // mock was drawn from, not another transform of this one.
         Image(
             painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_video_art),
+            colorFilter = illustrationFilter(scene = true),
             contentDescription = "Pearlescent bloom",
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -572,9 +577,9 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 .matchParentSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to Color(0xE6FBF6F3),
-                        0.55f to Color(0x80FBF6F3),
-                        1f to Color(0x00FBF6F3)
+                        0f to veil.copy(alpha = 0.90f),
+                        0.55f to veil.copy(alpha = 0.50f),
+                        1f to veil.copy(alpha = 0f)
                     )
                 )
         )
@@ -586,7 +591,7 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             ReferenceChip(icon = GsIcons.Play, label = "Video")
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Create Stunning\nVideos with AI",
+                text = "Plan a Short\nVideo",
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
@@ -596,7 +601,7 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Turn your ideas into beautiful videos in minutes.",
+                text = "Draft a storyboard and shot list in chat.",
                 style = MaterialTheme.typography.labelMedium.untracked().copy(
                     fontSize = 12.sp,
                     lineHeight = 17.sp
@@ -614,8 +619,8 @@ private fun VideoCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .size(37.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.55f))
-                    .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape),
+                    .background(Color.White.copy(alpha = if (dark) 0.12f else 0.55f))
+                    .border(1.dp, Color.White.copy(alpha = if (dark) 0.28f else 0.7f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 // GsTheme.colors is @Composable, so it cannot be read inside the
@@ -671,6 +676,7 @@ private fun MindGuideCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 // the mock uses, not a gradient approximation.
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_mind_orb),
+                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(if (compact) 32.dp else 38.dp)
@@ -766,6 +772,7 @@ private fun ReflectionCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 // melts into the card surface rather than sitting on top.
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
+                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = "A lotus in bloom",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(
@@ -1407,7 +1414,7 @@ private fun ReferenceChip(icon: ImageVector, label: String) {
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = 0.45f))
+            .background(Color.White.copy(alpha = if (LocalGsIsDark.current) 0.12f else 0.45f))
             .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

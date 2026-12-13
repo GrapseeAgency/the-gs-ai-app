@@ -150,7 +150,7 @@ struct ToolDetailView: View {
                     router.path.append(.chatPrefill(tool.prompt))
                 } label: {
                     HStack(spacing: 8) {
-                        Text("Use my own words")
+                        Text("Use the suggested prompt")
                             .font(.custom(Aero.productName(.medium), size: 12, relativeTo: .footnote))
                             .foregroundStyle(Aero.accentStrong)
                         Spacer(minLength: 0)
@@ -161,7 +161,7 @@ struct ToolDetailView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Use my own words")
+                .accessibilityLabel("Use the suggested prompt")
             }
             .gsSheetCard(corner: 20)
 

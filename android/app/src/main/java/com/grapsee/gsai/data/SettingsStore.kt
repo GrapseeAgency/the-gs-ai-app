@@ -336,9 +336,7 @@ object SettingsStore {
      *  cannot yet tell them apart. Widening this is a backend change, not a UI
      *  one.
      *
-     *  The timings printed on the tiles ("~ 1–2 seconds" … "~ 10–30 seconds")
-     *  are the owner's copy from the reference art, NOT measurements of this
-     *  build. They are a label on the choice, not a promise. */
+     *  The tiles show the request mode when automatic reasoning is off. */
     fun wireModeForEffort(effort: String): String = when (effort) {
         "minimal", "light" -> "flash"
         "high" -> "thinking"

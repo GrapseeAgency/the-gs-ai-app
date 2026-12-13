@@ -130,7 +130,7 @@ struct NotificationsAlertsView: View {
             Spacer().frame(height: 14)
             HStack(spacing: 10) {
                 Image("GSHomeLotusNew")
-                    .resizable()
+                    .resizable().gsNightArt()
                     .scaledToFill()
                     .frame(width: 38, height: 38)
                     .clipShape(Circle())

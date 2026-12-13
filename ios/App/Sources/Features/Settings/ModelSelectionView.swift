@@ -254,7 +254,7 @@ struct ModelSelectionView: View {
                     .foregroundStyle(Aero.text)
             }
             .padding(.top, 18)
-            Text("Control how much time and thought the model spends on its response.")
+            Text("Choose the reasoning effort to request.")
                 .font(.custom(Aero.productName(.regular), size: 9))
                 .foregroundStyle(Aero.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -267,7 +267,7 @@ struct ModelSelectionView: View {
                         Text("Automatic reasoning")
                             .font(.custom(Aero.productName(.medium), size: 10.5))
                             .foregroundStyle(Aero.text)
-                        Text("Send Auto reasoning mode; the GS server routes by message and attachment capability.")
+                        Text("Request Auto mode instead of a fixed reasoning effort.")
                             .font(.custom(Aero.productName(.regular), size: 8))
                             .foregroundStyle(Aero.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -401,17 +401,17 @@ private extension GsModel {
 
     var detail: String {
         switch self {
-        case .pro: return "Our most capable model. Great for complex tasks, creative work and deep analysis."
-        case .lite: return "Fast, efficient and perfect for everyday questions and quick tasks."
-        case .vision: return "Advanced image understanding and multimodal capabilities."
-        case .code: return "Specialized for programming, debugging and technical tasks."
+        case .pro: return "Preference for complex tasks, creative work and analysis."
+        case .lite: return "Preference for everyday questions and short tasks."
+        case .vision: return "Preference for questions about images and text."
+        case .code: return "Preference for programming, debugging and technical tasks."
         }
     }
 
     var tagList: [String] {
         switch self {
-        case .pro: return ["Best for complex tasks", "Creative", "Balanced"]
-        case .lite: return ["Fast", "Efficient", "Everyday"]
+        case .pro: return ["Complex tasks", "Creative", "Balanced"]
+        case .lite: return ["Short tasks", "General", "Everyday"]
         case .vision: return ["Image", "Vision", "Multimodal"]
         case .code: return ["Coding", "Debugging", "Technical"]
         }

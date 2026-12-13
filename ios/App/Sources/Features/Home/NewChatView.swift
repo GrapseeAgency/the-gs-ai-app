@@ -432,6 +432,7 @@ private struct BreathingArt: View {
         Canvas { context, size in
             GsRefScenes.lotusOrb(&context, size)
         }
+        .gsNightArt()
         .frame(width: UIScreen.main.bounds.width * 0.47,
                height: UIScreen.main.bounds.width * 0.36)
         .accessibilityLabel("GS companion")

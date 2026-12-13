@@ -1,5 +1,6 @@
 'use client'
 
+import { useTheme } from 'next-themes'
 import { GlassIcon } from '@/components/nexly/GlassIcon'
 import { MetalFx } from 'metal-fx'
 import { BotAvatar } from 'bot-avatars'
@@ -42,16 +43,16 @@ async function readJson<T>(res: Response): Promise<T> {
 }
 
 const C = {
-  bg: '#FFF4EF',
-  surface: '#FFFBF8',
-  raised: '#FFFFFF',
-  container: '#FFE8DE',
-  text: '#2B1A17',
-  muted: '#8F7169',
-  outline: '#F0D2C6',
-  accent: '#FF9142',
-  accentDeep: '#F36F2C',
-  danger: '#D95C55',
+  bg: 'var(--chat-bg)',
+  surface: 'var(--chat-surface)',
+  raised: 'var(--chat-raised)',
+  container: 'var(--chat-container)',
+  text: 'var(--chat-text)',
+  muted: 'var(--chat-muted)',
+  outline: 'var(--chat-outline)',
+  accent: 'var(--chat-accent)',
+  accentDeep: 'var(--chat-accentDeep)',
+  danger: 'var(--chat-danger)',
 } as const
 
 const AURORA = 'linear-gradient(90deg, #FFB36D, #FF8847, #F36F2C)'
@@ -512,14 +513,14 @@ function ComposerMetalFx({ children }: { children: ReactNode }) {
   )
 }
 
-function AssistantAvatar({ working = false }: { working?: boolean }) {
+function AssistantAvatar({ dark, working = false }: { dark: boolean; working?: boolean }) {
   return (
     <BotAvatar
       type="clover"
       state={working ? 'working' : 'default'}
       size={28}
       color="#2FCB7A"
-      theme="light"
+      theme={dark ? 'dark' : 'light'}
       interactive={false}
       aria-label={working ? 'Assistant response in progress' : 'Assistant response'}
     />
@@ -529,6 +530,10 @@ function AssistantAvatar({ working = false }: { working?: boolean }) {
 /* ---------- page ---------- */
 
 export default function Home() {
+  const { resolvedTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
+  const [historyAvailable, setHistoryAvailable] = useState<boolean | null>(null)
+  const [catalogAvailable, setCatalogAvailable] = useState<boolean | null>(null)
   const [health, setHealth] = useState<'checking' | 'ok' | 'down'>('checking')
   const [conversations, setConversations] = useState<ConversationInfo[]>([])
   const [assistants, setAssistants] = useState<AssistantInfo[]>([])
@@ -593,22 +598,21 @@ export default function Home() {
   /* ----- data loading ----- */
 
   const loadStatus = useCallback(async () => {
-    try {
-      const [h, c, a] = await Promise.all([
-        fetch('/api/health').then((r) => r.json()),
-        fetch('/api/v1/conversations?limit=8').then((r) => r.json()),
-        fetch('/api/v1/assistants').then((r) => r.json()),
-      ])
-      setHealth(h?.status === 'ok' ? 'ok' : 'down')
-      setConversations(c?.items ?? [])
-      setAssistants(a?.items ?? [])
-      // PHASE 2 — pick the resumable transport when the deployment has it on.
-      backgroundRunsRef.current = h?.backgroundRuns === true
-      // ARCHITECTURE LOCK: no model catalogue fetch — the user never sees or
-      // selects models; routing is entirely backend-side (GS Router).
-    } catch {
-      setHealth('down')
-    }
+    const [health, history, catalog] = await Promise.allSettled([
+      fetch('/api/health').then(response => response.json()),
+      fetch('/api/v1/conversations?limit=8').then(response => response.ok ? response.json() : null),
+      fetch('/api/v1/assistants').then(response => response.ok ? response.json() : null),
+    ])
+    const status = health.status === 'fulfilled' ? health.value : null
+    setHealth(status?.status === 'ok' ? 'ok' : 'down')
+    backgroundRunsRef.current = status?.backgroundRuns === true
+
+    const recent = history.status === 'fulfilled' ? history.value?.items : null
+    const available = catalog.status === 'fulfilled' ? catalog.value?.items : null
+    setHistoryAvailable(Array.isArray(recent))
+    setCatalogAvailable(Array.isArray(available))
+    if (Array.isArray(recent)) setConversations(recent)
+    if (Array.isArray(available)) setAssistants(available)
   }, [])
 
   useEffect(() => {
@@ -1246,7 +1250,7 @@ export default function Home() {
   const activeConv = conversations.find((c) => c.id === conversationId)
 
   return (
-    <div className="gs-shell-glow flex min-h-screen flex-col" style={{ background: C.bg, color: C.text }}>
+    <div className="gs-shell-glow flex min-h-screen flex-col" style={{ backgroundColor: C.bg, color: C.text }}>
       <style>{`
         .gs-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
         .gs-scroll::-webkit-scrollbar-thumb { background: ${C.outline}; border-radius: 9999px; }
@@ -1256,7 +1260,7 @@ export default function Home() {
         .gs-card:hover { transform: translateY(-3px); border-color: ${C.accentDeep}; box-shadow: 0 18px 38px rgba(181, 91, 47, .14); }
         .gs-card .gs-hairline { transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
         .gs-card:hover .gs-hairline { transform: scaleX(1); }
-        .gs-shell-glow { background: radial-gradient(circle at 12% 0%, rgba(255, 181, 109, .30), transparent 34%), radial-gradient(circle at 92% 8%, rgba(255, 132, 83, .16), transparent 30%); }
+        .gs-shell-glow { background-image: radial-gradient(circle at 12% 0%, rgba(255, 181, 109, var(--chat-glow)), transparent 34%), radial-gradient(circle at 92% 8%, rgba(255, 132, 83, .16), transparent 30%); }
         .gs-glass { box-shadow: 0 16px 40px rgba(181, 91, 47, .10); backdrop-filter: blur(18px); }
         .gs-soft-ring { box-shadow: 0 0 0 8px rgba(255, 145, 66, .10), 0 16px 34px rgba(181, 91, 47, .14); }
       `}</style>
@@ -1264,7 +1268,7 @@ export default function Home() {
       {/* Header */}
       <header
         className="sticky top-0 z-20 border-b px-6 py-4 gs-glass"
-        style={{ borderColor: C.outline, background: 'rgba(255,251,248,.78)', backdropFilter: 'blur(18px)' }}
+        style={{ borderColor: C.outline, background: 'color-mix(in srgb, var(--chat-surface) 88%, transparent)', backdropFilter: 'blur(18px)' }}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-4">
           <div
@@ -1306,7 +1310,7 @@ export default function Home() {
               className={`h-2 w-2 rounded-full ${health === 'ok' ? 'animate-pulse' : ''}`}
               style={{ background: health === 'ok' ? C.accent : C.muted }}
             />
-            {health === 'ok' ? 'API live' : health === 'checking' ? 'Checking…' : 'API down'}
+            {health === 'ok' ? 'API live' : health === 'checking' ? 'Checking…' : 'Chat health unconfirmed'}
           </span>
         </div>
       </header>
@@ -1321,13 +1325,13 @@ export default function Home() {
         </section>
 
         {/* Stats */}
-        <section className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="Conversations" value={String(conversations.length)} sub="recent" />
-          <StatCard label="Assistants" value={String(assistants.length)} sub="live catalogue" />
-          <StatCard label="Clients" value="2" sub="Android · iOS (Aeruo Kinetic)" />
+        <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard label="Conversations" value={historyAvailable ? String(conversations.length) : "—"} sub={historyAvailable === false ? "History unavailable" : "Recent"} />
+          <StatCard label="Assistants" value={catalogAvailable ? String(assistants.length) : "—"} sub={catalogAvailable === false ? "Catalogue unavailable" : "Catalogue"} />
+          <StatCard label="Mobile clients" value="2" sub="Android · iOS" />
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           {/* Left: conversations */}
           <section className="space-y-6 lg:col-span-2">
             <div>
@@ -1383,7 +1387,7 @@ export default function Home() {
                 })}
                 {conversations.length === 0 && (
                   <p className="text-sm" style={{ color: C.muted }}>
-                    No conversations yet — say hello on the right.
+                    {historyAvailable === null ? 'Loading conversations…' : historyAvailable ? 'No recent conversations.' : 'Could not load conversations.'}
                   </p>
                 )}
               </div>
@@ -1475,7 +1479,7 @@ export default function Home() {
                     <div key={i} className="group" data-testid="assistant-reply-row">
                       <div className="flex items-start gap-2">
                         <div className="mt-2.5 shrink-0">
-                          <AssistantAvatar />
+                          <AssistantAvatar dark={dark} />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div
@@ -1490,7 +1494,7 @@ export default function Home() {
                             <MessageContent
                               responseScope={`${conversationId ?? 'draft'}:${m.id}`}
                               text={m.content}
-                              dark={false}
+                              dark={dark}
                               onPrompt={(prompt) => sendRef.current(prompt)}
                               citations={
                                 m.sources?.map(
@@ -1591,7 +1595,7 @@ export default function Home() {
               {streamText && (
                 <div className="flex items-start gap-2" data-testid="assistant-streaming-row">
                   <div className="mt-2.5 shrink-0">
-                    <AssistantAvatar working />
+                    <AssistantAvatar dark={dark} working />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div
@@ -1600,7 +1604,7 @@ export default function Home() {
                     >
                       <MessageContent
                         text={streamText}
-                        dark={false}
+                        dark={dark}
                         streaming
                         onPrompt={(prompt) => sendRef.current(prompt)}
                       />
@@ -1615,7 +1619,7 @@ export default function Home() {
 
               {isStreaming && !streamText && (
                 <div className="flex items-center gap-2" data-testid="assistant-streaming-row">
-                  <AssistantAvatar working />
+                  <AssistantAvatar dark={dark} working />
                   <div className="h-2 w-40 animate-pulse rounded-full" style={{ background: AURORA }} />
                 </div>
               )}

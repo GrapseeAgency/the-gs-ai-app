@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.settings
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import com.grapsee.gsai.ui.components.gsGlass
 
 import android.content.Intent
@@ -215,6 +216,7 @@ fun PrivacySettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit = {})
             Box(Modifier.fillMaxWidth()) {
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
+                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -249,7 +251,7 @@ fun PrivacySettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit = {})
                             color = colors.textPrimary,
                         )
                         Text(
-                            "Nexly is designed with your privacy in mind. You're always in control of your data, conversations, and personal information.",
+                            "Review your conversation history and choose how long to keep chats.",
                             fontSize = 12.5.sp,
                             lineHeight = 16.sp,
                             fontFamily = GsFonts.Product,
@@ -346,7 +348,7 @@ fun PrivacySettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit = {})
 
         RefInfoCard(
             title = "We respect your privacy",
-            text = "Your data is private to this app, never sold, and only used to improve your experience.",
+            text = "Online chats send your messages to a remote service. Avoid sharing sensitive details.",
             icon = GsIcons.Lock,
         )
         Spacer(Modifier.height(10.dp))
@@ -489,13 +491,12 @@ fun AiIntelligenceScreen(
         onBack = onBack
     ) {
         // ---- AI Model -----------------------------------------------------
-        // docs/reference/pending/model-selection.png. The four rows, their copy
-        // and the Recommended chip come from that mock verbatim.
+        // These rows set a preference for online chats.
         RefGroupHeader("AI Model", "Different models for different needs")
         RefCard(role = GsGlassRole.CardLight) {
             ModelChoiceRow(
                 title = "Nexly Pro",
-                subtitle = "Best balance of speed, intelligence and creativity. Great for most everyday tasks.",
+                subtitle = "General preference for everyday questions.",
                 icon = GsIcons.Sparkles,
                 tone = GsWellTone.Peach,
                 selected = SettingsStore.preferredModel == MODEL_PRO,
@@ -505,7 +506,7 @@ fun AiIntelligenceScreen(
             RefRowDivider()
             ModelChoiceRow(
                 title = "Nexly Advanced",
-                subtitle = "Deep reasoning, complex problem solving and analysis. Ideal for research, coding and detailed tasks.",
+                subtitle = "Preference for research and detailed analysis.",
                 icon = GsIcons.Sparkle,
                 tone = GsWellTone.Lilac,
                 selected = SettingsStore.preferredModel == MODEL_ADVANCED,
@@ -514,7 +515,7 @@ fun AiIntelligenceScreen(
             RefRowDivider()
             ModelChoiceRow(
                 title = "Nexly Code",
-                subtitle = "Specialized for programming and technical tasks. Great for developers and code-related work.",
+                subtitle = "Preference for programming and technical questions.",
                 icon = GsIcons.Code,
                 tone = GsWellTone.Mint,
                 selected = SettingsStore.preferredModel == MODEL_CODE,
@@ -523,7 +524,7 @@ fun AiIntelligenceScreen(
             RefRowDivider()
             ModelChoiceRow(
                 title = "Nexly Creative",
-                subtitle = "Focused on imagination, visuals and creative content. Best for design, writing and artistic tasks.",
+                subtitle = "Preference for design and writing tasks.",
                 icon = GsIcons.Palette,
                 tone = GsWellTone.Rose,
                 selected = SettingsStore.preferredModel == MODEL_CREATIVE,
@@ -534,14 +535,14 @@ fun AiIntelligenceScreen(
         // The radios persist a preference, but the backend ignores a
         // client-chosen model (conversations/[id]/route.ts:20). One line keeps
         // the tick from implying routing it cannot control.
-        RefFootnote("One model is currently served; this preference is kept for when routing supports per-model choice.")
+        RefFootnote("This choice records a preference. The server selects the model for online requests.")
 
         // ---- Reasoning Effort ---------------------------------------------
         // The mock draws FOUR ACROSS with a radio under each. Order, copy and
-        // timings are its own; the selection is SettingsStore.reasoningEffort,
+        // modes follow the router; the selection is SettingsStore.reasoningEffort,
         // never chatMode (Minimal and Light share the `flash` wire mode, so
         // deriving from chatMode would light two tiles at once).
-        RefGroupHeader("Reasoning Effort", "Control how much Nexly thinks")
+        RefGroupHeader("Reasoning Effort", "Modes with automatic reasoning off")
         RefCard(role = GsGlassRole.CardLight) {
             Row(
                 Modifier
@@ -564,7 +565,7 @@ fun AiIntelligenceScreen(
                     ReasoningTile(
                         title = effort.label,
                         description = effort.description,
-                        timing = effort.timing,
+                        modeLabel = effort.modeLabel,
                         icon = effort.icon,
                         tone = effort.tone,
                         isSelected = SettingsStore.reasoningEffort == effort.id,
@@ -583,7 +584,7 @@ fun AiIntelligenceScreen(
             // The GS server remains the provider-model router for each message.
             RefToggleRow(
                 title = "Automatic reasoning",
-                subtitle = "Send Auto mode and let the GS server route by message capability.",
+                subtitle = "Use Auto mode instead of the selected effort.",
                 icon = GsIcons.Settings,
                 checked = SettingsStore.autoSelectModel,
                 onCheckedChange = { SettingsStore.updateAutoSelectModel(it) },
@@ -610,14 +611,14 @@ fun AiIntelligenceScreen(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Smarter choices. Better conversations.",
+                        "Model preferences",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = GsFonts.Product,
                         color = colors.textPrimary,
                     )
                     Text(
-                        "The right model + the right thinking = the best Nexly experience.",
+                        "Choose a model preference and a reasoning mode.",
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
                         fontFamily = GsFonts.Product,
@@ -635,7 +636,7 @@ fun AiIntelligenceScreen(
                 Column(Modifier.weight(1f)) {
                     Text("GS Intelligence", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                     Text(
-                        "One assistant, two engines. The cloud model handles depth; the on-device model keeps working offline.",
+                        "Cloud requests need a connection. Local generation requires a compatible model on this device.",
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary
                     )
@@ -650,7 +651,7 @@ fun AiIntelligenceScreen(
             ) {
                 RefChoiceTile(
                     title = "Nexly Cloud",
-                    subtitle = "Full-quality answers through the GS backend",
+                    subtitle = "Send requests to the GS server",
                     selected = !local,
                     onClick = { SettingsStore.updatePreferLocal(false) },
                     icon = GsIcons.Globe,
@@ -702,7 +703,7 @@ fun AiIntelligenceScreen(
             )
         }
 
-        RefFootnote("On-device generation is slower and uses battery. It is the honest choice when the network is gone, not a silent replacement for the cloud model.")
+        RefFootnote("Local generation uses device resources. Speed varies by model and device.")
     }
 
     if (confirmReset) {
@@ -733,7 +734,7 @@ private const val MODEL_CODE = "code"
 private const val MODEL_CREATIVE = "creative"
 
 /**
- * The mock's four effort tiles, in its order, with its copy and timings.
+ * The effort tiles show the manual request mode for each selection.
  *
  * `id` is what [SettingsStore.reasoningEffort] stores; [SettingsStore.wireModeForEffort]
  * turns it into the only three modes the backend accepts.
@@ -742,22 +743,22 @@ private data class ReasoningEffort(
     val id: String,
     val label: String,
     val description: String,
-    val timing: String,
+    val modeLabel: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val tone: GsWellTone,
 )
 
 private val REASONING_EFFORTS = listOf(
-    ReasoningEffort("minimal", "Minimal", "Quick answers for simple questions.", "~ 1–2 seconds", GsIcons.Zap, GsWellTone.Peach),
-    ReasoningEffort("light", "Light", "Balanced speed and depth.", "~ 2–5 seconds", GsIcons.Leaf, GsWellTone.Mint),
-    ReasoningEffort("standard", "Standard", "Best for most tasks and questions.", "~ 5–10 seconds", GsIcons.Sparkles, GsWellTone.Peach),
-    ReasoningEffort("high", "High", "Deeper analysis and detailed reasoning.", "~ 10–30 seconds", GsIcons.Brain, GsWellTone.Lilac),
+    ReasoningEffort("minimal", "Minimal", "Same mode as Light.", "Fast mode", GsIcons.Zap, GsWellTone.Peach),
+    ReasoningEffort("light", "Light", "Same mode as Minimal.", "Fast mode", GsIcons.Leaf, GsWellTone.Mint),
+    ReasoningEffort("standard", "Standard", "Use automatic routing.", "Auto mode", GsIcons.Sparkles, GsWellTone.Peach),
+    ReasoningEffort("high", "High", "Request more reasoning.", "Thinking mode", GsIcons.Brain, GsWellTone.Lilac),
 )
 
 /**
- * One four-across effort tile: well, title, two-line description, timing, radio.
+ * One four-across effort tile: well, title, two-line description, mode label, radio.
  *
- * Built here rather than from RefChoiceTile because that composable has no timing
+ * Built here rather than from RefChoiceTile because that composable has no mode label
  * line and marks selection with a top-right tick where the mock puts a radio at
  * the bottom.
  */
@@ -765,7 +766,7 @@ private val REASONING_EFFORTS = listOf(
 private fun ReasoningTile(
     title: String,
     description: String,
-    timing: String,
+    modeLabel: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tone: GsWellTone,
     isSelected: Boolean,
@@ -818,13 +819,13 @@ private fun ReasoningTile(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        // Equal-height tiles put every timing line and radio on one baseline,
+        // Equal-height tiles put every mode label and radio on one baseline,
         // the way the mock draws them; without the weighted spacer the High
         // tile (four description lines) pushed its radio below the other three.
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.height(2.dp))
         Text(
-            timing,
+            modeLabel,
             fontSize = 10.5.sp,
             fontFamily = GsFonts.Product,
             color = colors.textTertiary,
@@ -999,6 +1000,7 @@ fun MemorySettingsScreen(
                 ) {
                     Image(
                         painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
+                        colorFilter = illustrationFilter(scene = false),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.matchParentSize(),
@@ -1165,7 +1167,7 @@ fun MemorySettingsScreen(
 
         Spacer(Modifier.height(14.dp))
         RefInfoCard(
-            text = "Your privacy matters. You're always in control of what Nexly remembers.",
+            text = "You can review saved memories and remove individual items.",
             icon = GsIcons.Shield,
         )
         Spacer(Modifier.height(10.dp))

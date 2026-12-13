@@ -150,7 +150,7 @@ struct PrivacyDataControlsView: View {
     private var hero: some View {
         ZStack(alignment: .leading) {
             Image("GSHomeLotusNew")
-                .resizable()
+                .resizable().gsNightArt()
                 .scaledToFill()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .opacity(lotusAlpha)
@@ -167,7 +167,7 @@ struct PrivacyDataControlsView: View {
                     Text("Your privacy matters")
                         .font(.custom(Aero.productName(.semibold), size: 15, relativeTo: .headline))
                         .foregroundStyle(Aero.text)
-                    Text("Nexly is designed with your privacy in mind. You're always in control of your data, conversations, and personal information.")
+                    Text("Review your conversation history and choose how long to keep chats.")
                         .font(.custom(Aero.productName(.regular), size: 12.5, relativeTo: .caption))
                         .foregroundStyle(Aero.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -191,7 +191,7 @@ struct PrivacyDataControlsView: View {
                 Text("We respect your privacy")
                     .font(.custom(Aero.productName(.medium), size: 10.5, relativeTo: .caption2))
                     .foregroundStyle(Aero.text)
-                Text("Your data is private to this app, never sold, and only used to improve your experience.")
+                Text("Online chats send your messages to a remote service. Avoid sharing sensitive details.")
                     .font(.custom(Aero.productName(.regular), size: 9, relativeTo: .caption2))
                     .foregroundStyle(Aero.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

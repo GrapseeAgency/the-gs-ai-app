@@ -239,15 +239,15 @@ private fun GsModel.glyph() = when (this) {
 }
 
 private fun GsModel.description(): String = when (this) {
-    GsModel.PRO -> "Our most capable model. Great for complex tasks, creative work and deep analysis."
-    GsModel.LITE -> "Fast, efficient and perfect for everyday questions and quick tasks."
-    GsModel.VISION -> "Advanced image understanding and multimodal capabilities."
-    GsModel.CODE -> "Specialized for programming, debugging and technical tasks."
+    GsModel.PRO -> "Preference for complex tasks, creative work and analysis."
+    GsModel.LITE -> "Preference for everyday questions and short tasks."
+    GsModel.VISION -> "Preference for questions about images and text."
+    GsModel.CODE -> "Preference for programming, debugging and technical tasks."
 }
 
 private fun GsModel.tags(): List<String> = when (this) {
-    GsModel.PRO -> listOf("Best for complex tasks", "Creative", "Balanced")
-    GsModel.LITE -> listOf("Fast", "Efficient", "Everyday")
+    GsModel.PRO -> listOf("Complex tasks", "Creative", "Balanced")
+    GsModel.LITE -> listOf("Short tasks", "General", "Everyday")
     GsModel.VISION -> listOf("Image", "Vision", "Multimodal")
     GsModel.CODE -> listOf("Coding", "Debugging", "Technical")
 }
@@ -433,7 +433,7 @@ private fun ReasoningBlock(
     }
     Spacer(Modifier.height(3.dp))
     androidx.compose.material3.Text(
-        "Control how much time and thought the model spends on its response.",
+        "Choose the reasoning effort to request.",
         fontSize = 10.5.sp,
         lineHeight = 12.sp,
         fontFamily = GsFonts.Product,
@@ -583,7 +583,7 @@ private fun AutoSelectRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) 
             )
             Spacer(Modifier.height(1.dp))
             androidx.compose.material3.Text(
-                "Send Auto reasoning mode; the GS server routes the message to a compatible model.",
+                "Request Auto mode instead of a fixed reasoning effort.",
                 fontSize = 10.5.sp,
                 lineHeight = 10.5.sp,
                 fontFamily = GsFonts.Product,

@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.explore
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import com.grapsee.gsai.ui.components.argentComponentBorder
 
 import androidx.compose.animation.AnimatedVisibility
@@ -167,8 +168,8 @@ object ExploreCatalog {
     val tools = listOf(
         ExploreTool(
             id = "image-studio",
-            title = "Image Studio",
-            subtitle = "Create stunning images with AI",
+            title = "Image Prompts",
+            subtitle = "Draft three image prompts",
             icon = "photo",
             tone = ExploreTone(ExploreTones.PinkBg, ExploreTones.PinkFg),
             category = ExploreCategory.Creativity,
@@ -176,8 +177,8 @@ object ExploreCatalog {
         ),
         ExploreTool(
             id = "video-generator",
-            title = "Video Generator",
-            subtitle = "Turn ideas into videos",
+            title = "Video Planner",
+            subtitle = "Outline shots and narration",
             icon = "player-play",
             tone = ExploreTone(ExploreTones.LavenderBg, Color(0xFF8E90E8)),
             category = ExploreCategory.Creativity,
@@ -186,8 +187,8 @@ object ExploreCatalog {
         ),
         ExploreTool(
             id = "voice-assistant",
-            title = "Voice Assistant",
-            subtitle = "Natural, human-like voices",
+            title = "Speaking Coach",
+            subtitle = "Revise a written introduction",
             icon = "waveform",
             tone = ExploreTone(ExploreTones.GreenBg, ExploreTones.GreenFg),
             category = ExploreCategory.Productivity,
@@ -196,7 +197,7 @@ object ExploreCatalog {
         ExploreTool(
             id = "code-assistant",
             title = "Code Assistant",
-            subtitle = "Write, debug, and build faster",
+            subtitle = "Write and debug code",
             icon = "code",
             tone = ExploreTone(ExploreTones.ApricotBg, ExploreTones.ApricotFg),
             category = ExploreCategory.Productivity,
@@ -205,7 +206,7 @@ object ExploreCatalog {
         ExploreTool(
             id = "writing-assistant",
             title = "Writing Assistant",
-            subtitle = "Craft, improve and perfect your text",
+            subtitle = "Review grammar and flow",
             icon = "file-text",
             tone = ExploreTone(ExploreTones.BlueBg, ExploreTones.BlueFg),
             category = ExploreCategory.Productivity,
@@ -214,7 +215,7 @@ object ExploreCatalog {
         ExploreTool(
             id = "study-plan",
             title = "Create a study plan",
-            subtitle = "Personalized learning plan for your goals.",
+            subtitle = "Plan study and review sessions.",
             icon = "school",
             tone = ExploreTone(ExploreTones.LavenderBg, ExploreTones.LavenderFg),
             category = ExploreCategory.Learning,
@@ -222,8 +223,8 @@ object ExploreCatalog {
         ),
         ExploreTool(
             id = "logo-maker",
-            title = "Generate a logo",
-            subtitle = "Turn your idea into a unique logo.",
+            title = "Plan a logo",
+            subtitle = "Describe three logo concepts.",
             icon = "brush",
             tone = ExploreTone(ExploreTones.ApricotBg, ExploreTones.ApricotFg),
             category = ExploreCategory.Creativity,
@@ -232,7 +233,7 @@ object ExploreCatalog {
         ExploreTool(
             id = "trip-planner",
             title = "Plan a trip",
-            subtitle = "Get a custom travel itinerary.",
+            subtitle = "Outline a daily itinerary.",
             icon = "plane",
             tone = ExploreTone(ExploreTones.GreenBg, ExploreTones.GreenFg),
             category = ExploreCategory.Lifestyle,
@@ -241,7 +242,7 @@ object ExploreCatalog {
         ExploreTool(
             id = "doc-summary",
             title = "Summarize a document",
-            subtitle = "Save time with AI summaries.",
+            subtitle = "Request key points and figures.",
             icon = "file-description",
             tone = ExploreTone(ExploreTones.BlueBg, ExploreTones.BlueFg),
             category = ExploreCategory.Learning,
@@ -258,8 +259,8 @@ object ExploreCatalog {
 
     val collections = listOf(
         Collection("design", "Design & Visuals", "For creators & dreamers", ExploreCategory.Creativity),
-        Collection("work", "Work & Productivity", "Work smarter, not harder", ExploreCategory.Productivity),
-        Collection("learning", "Learning & Growth", "Build new skills", ExploreCategory.Learning),
+        Collection("work", "Work & Productivity", "Writing and coding", ExploreCategory.Productivity),
+        Collection("learning", "Learning & Growth", "Study and review", ExploreCategory.Learning),
     )
 
     /**
@@ -273,8 +274,8 @@ object ExploreCatalog {
     val discoverFeatured = listOf(
         ExploreTool(
             id = "discover-image-studio",
-            title = "Image Studio",
-            subtitle = "Turn ideas into stunning visuals with AI.",
+            title = "Image Prompts",
+            subtitle = "Draft prompts for an image generator.",
             icon = "sparkles",
             tone = ExploreTone(ExploreTones.ApricotBg, ExploreTones.ApricotFg),
             category = ExploreCategory.Creativity,
@@ -282,8 +283,8 @@ object ExploreCatalog {
         ),
         ExploreTool(
             id = "discover-voice",
-            title = "Voice",
-            subtitle = "Create natural voice responses and audio.",
+            title = "Speaking Coach",
+            subtitle = "Get feedback on a written speech.",
             icon = "waveform",
             tone = ExploreTone(ExploreTones.LavenderBg, ExploreTones.LavenderFg),
             category = ExploreCategory.Productivity,
@@ -292,7 +293,7 @@ object ExploreCatalog {
         ExploreTool(
             id = "discover-writing",
             title = "Writing Assistant",
-            subtitle = "Craft, improve and perfect your text.",
+            subtitle = "Review grammar and flow.",
             icon = "file-text",
             tone = ExploreTone(ExploreTones.PinkBg, ExploreTones.VermilionFg),
             category = ExploreCategory.Productivity,
@@ -301,7 +302,7 @@ object ExploreCatalog {
         ExploreTool(
             id = "discover-code",
             title = "Code Helper",
-            subtitle = "Get coding help, explanations and more.",
+            subtitle = "Discuss code and debugging.",
             icon = "code",
             tone = ExploreTone(ExploreTones.ApricotBg, ExploreTones.VermilionFg),
             category = ExploreCategory.Productivity,
@@ -328,7 +329,7 @@ object ExploreCatalog {
         FeaturedJourney(
             id = "kyoto-weekend",
             title = "Weekend in Kyoto",
-            subtitle = "A creative journey through Japan's timeless beauty",
+            subtitle = "Plan temple visits, crafts and meals",
             icon = "sparkles",
             tone = ExploreTone(ExploreTones.ApricotBg, ExploreTones.ApricotFg),
             artRes = com.grapsee.gsai.R.drawable.gs_explore_kyoto,
@@ -337,7 +338,7 @@ object ExploreCatalog {
         FeaturedJourney(
             id = "studio-bloom",
             title = "Studio Bloom",
-            subtitle = "A ten-minute creative warm-up, guided",
+            subtitle = "Ask for a ten-minute art exercise",
             icon = "brush",
             tone = ExploreTone(ExploreTones.PinkBg, ExploreTones.PinkFg),
             artRes = com.grapsee.gsai.R.drawable.gs_explore_col_design,
@@ -346,7 +347,7 @@ object ExploreCatalog {
         FeaturedJourney(
             id = "lotus-lesson",
             title = "The Lotus Lesson",
-            subtitle = "One new skill, twenty quiet minutes",
+            subtitle = "Plan a twenty-minute first lesson",
             icon = "school",
             tone = ExploreTone(ExploreTones.GreenBg, ExploreTones.GreenFg),
             artRes = com.grapsee.gsai.R.drawable.gs_explore_col_learning,
@@ -427,6 +428,7 @@ private fun ExplorePageHeader(
     ) {
         Image(
             painter = painterResource(com.grapsee.gsai.R.drawable.gs_companion_orb),
+            colorFilter = illustrationFilter(scene = false),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(34.dp),
@@ -632,8 +634,8 @@ private fun Modifier.exploreGlass(
         .clip(shape)
         .background(
             Brush.linearGradient(
-                0f to Color(0xFFFFFAF6).copy(alpha = if (isDark) 0.85f else 0.90f),
-                1f to Color(0xFFFCEDE5).copy(alpha = if (isDark) 0.74f else 0.79f),
+                0f to (if (isDark) Color(0xF53B303E) else Color(0xFFFFFAF6).copy(alpha = 0.90f)),
+                1f to (if (isDark) Color(0xEE261F2B) else Color(0xFFFCEDE5).copy(alpha = 0.79f)),
                 start = androidx.compose.ui.geometry.Offset.Zero,
                 end = androidx.compose.ui.geometry.Offset.Infinite,
             ),
@@ -865,6 +867,7 @@ fun ExploreScreen(
                         ) {
                             Image(
                                 painter = painterResource(com.grapsee.gsai.R.drawable.gs_explore_hero),
+                                colorFilter = illustrationFilter(scene = true),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 alignment = Alignment.TopEnd,
@@ -876,8 +879,8 @@ fun ExploreScreen(
                                 .matchParentSize()
                                 .background(
                                     Brush.horizontalGradient(
-                                        0f to Color(0xFFFDF1EC).copy(alpha = 0.94f),
-                                        0.45f to Color(0xFFFDF1EC).copy(alpha = 0.22f),
+                                        0f to (if (isDark) Color(0xFF302735) else Color(0xFFFDF1EC)).copy(alpha = 0.94f),
+                                        0.45f to (if (isDark) Color(0xFF302735) else Color(0xFFFDF1EC)).copy(alpha = 0.22f),
                                         1f to Color.Transparent,
                                     ),
                                 ),
@@ -917,7 +920,7 @@ fun ExploreScreen(
                         )
                         Spacer(Modifier.height(7.dp))
                         Text(
-                            "Powerful tools, creative features, and more ways to bring your ideas to life — all in one place.",
+                            "Browse chat prompts for writing, design, coding and study.",
                             fontSize = 11.sp,
                             lineHeight = 14.sp,
                             fontFamily = GsFonts.Product,
@@ -934,7 +937,7 @@ fun ExploreScreen(
                                     spotColor = Color(0x59EB9E72),
                                 )
                                 .background(
-                                    ExploreTones.CtaPink,
+                                    if (isDark) Color(0xFF593B4A) else ExploreTones.CtaPink,
                                     RoundedCornerShape(16.dp),
                                 )
                                 .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))
@@ -962,7 +965,7 @@ fun ExploreScreen(
                 Spacer(Modifier.height(16.dp))
 
                 // POPULAR TOOLS — the reference's horizontal cards
-                SectionHeader("Popular Tools", inkHeader, inkMuted, onSeeAll = onOpenDiscover)
+                SectionHeader("Tool Guides", inkHeader, inkMuted, onSeeAll = onOpenDiscover)
                 Spacer(Modifier.height(10.dp))
                 val grid = ExploreCatalog.tools.take(4)
                 grid.chunked(2).forEach { rowTools ->
@@ -1086,6 +1089,7 @@ private fun ExploreCollectionCard(
                 .fillMaxWidth()
                 .height(72.dp),
         ) {
+            val wash = if (LocalGsIsDark.current) Color(0xFF302735) else Color.White
             val art = when (collection.id) {
                 "work" -> com.grapsee.gsai.R.drawable.gs_explore_col_work
                 "learning" -> com.grapsee.gsai.R.drawable.gs_explore_col_learning
@@ -1093,6 +1097,7 @@ private fun ExploreCollectionCard(
             }
             Image(
                 painter = painterResource(art),
+                colorFilter = illustrationFilter(scene = true),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
@@ -1102,8 +1107,8 @@ private fun ExploreCollectionCard(
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.06f),
-                            1f to Color.White.copy(alpha = 0.34f),
+                            0f to wash.copy(alpha = 0.06f),
+                            1f to wash.copy(alpha = 0.34f),
                         ),
                     ),
             )
@@ -1205,6 +1210,7 @@ private fun ExploreFeaturedCard(
             .exploreGlass(shape = RoundedCornerShape(18.dp), elevation = 10.dp)
             .clickable(role = Role.Button, onClickLabel = journey.title) { onOpen() },
     ) {
+        val veil = if (LocalGsIsDark.current) Color(0xFF302735) else Color(0xFFFBEDE7)
         // the authored scene fills the card's right side under a veil
         Box(
             Modifier
@@ -1214,6 +1220,7 @@ private fun ExploreFeaturedCard(
         ) {
             Image(
                 painter = painterResource(journey.artRes),
+                colorFilter = illustrationFilter(scene = true),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),
@@ -1223,8 +1230,8 @@ private fun ExploreFeaturedCard(
                     .matchParentSize()
                     .background(
                         Brush.horizontalGradient(
-                            0f to Color(0xFFFBEDE7).copy(alpha = 0.88f),
-                            0.55f to Color(0xFFFBEDE7).copy(alpha = 0.18f),
+                            0f to veil.copy(alpha = 0.88f),
+                            0.55f to veil.copy(alpha = 0.18f),
                             1f to Color.Transparent,
                         ),
                     ),
@@ -1378,6 +1385,7 @@ fun DiscoverScreen(
                     // reference. Full-card bleed, same de-seaming as Explore.
                     Image(
                         painter = painterResource(com.grapsee.gsai.R.drawable.gs_discover_hero),
+                        colorFilter = illustrationFilter(scene = true),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.TopEnd,
@@ -1388,7 +1396,7 @@ fun DiscoverScreen(
                             .matchParentSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    0f to Color(0xFFFDF1EC).copy(alpha = 0.55f),
+                                    0f to (if (isDark) Color(0xFF302735) else Color(0xFFFDF1EC)).copy(alpha = 0.55f),
                                     0.5f to Color.Transparent,
                                     1f to Color.Transparent,
                                 ),
@@ -1414,7 +1422,7 @@ fun DiscoverScreen(
                         )
                         Spacer(Modifier.height(7.dp))
                         Text(
-                            "AI tools, creative features and smart experiences — all in one place.",
+                            "Choose a topic to find tools and sample prompts.",
                             fontSize = 11.sp,
                             lineHeight = 14.sp,
                             fontFamily = GsFonts.Product,
@@ -1431,7 +1439,7 @@ fun DiscoverScreen(
                                     spotColor = Color(0x59EB9E72),
                                 )
                                 .background(
-                                    ExploreTones.CtaPearl,
+                                    if (isDark) Color(0xFF593B4A) else ExploreTones.CtaPearl,
                                     RoundedCornerShape(16.dp),
                                 )
                                 .argentComponentBorder(RoundedCornerShape(16.dp), Color.White.copy(alpha = 0.90f))
@@ -1542,7 +1550,7 @@ fun DiscoverScreen(
 
                 // POPULAR — prompt rows
                 Spacer(Modifier.height(6.dp))
-                SectionHeader("Popular", inkHeader, inkMuted, onSeeAll = { searchOpen = true }, label = "See all")
+                SectionHeader("More Prompts", inkHeader, inkMuted, onSeeAll = { searchOpen = true }, label = "See all")
                 Spacer(Modifier.height(10.dp))
                 val promptRows = ExploreCatalog.tools.filter {
                     it.id in setOf("study-plan", "logo-maker", "trip-planner", "doc-summary")

@@ -69,7 +69,7 @@ class ExploreReachabilityTest {
         var chats = 0
         renderDiscover(onTool = { opened = it }, onAgent = { agent++ }, onChat = { chats++ })
 
-        compose.onNodeWithText("Generate a logo").performScrollTo().performClick()
+        compose.onNodeWithText("Plan a logo").performScrollTo().performClick()
 
         assertEquals("logo-maker", opened)
         assertEquals("a non-travel tool must not open Travel Agent", 0, agent)

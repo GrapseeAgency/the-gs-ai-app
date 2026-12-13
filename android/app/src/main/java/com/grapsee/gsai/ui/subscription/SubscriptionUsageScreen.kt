@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.subscription
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -190,6 +191,7 @@ fun SubscriptionUsageScreen(
                             painter = androidx.compose.ui.res.painterResource(
                                 com.grapsee.gsai.R.drawable.gs_home_lotus_new
                             ),
+                            colorFilter = illustrationFilter(scene = false),
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier

@@ -1,5 +1,6 @@
 package com.grapsee.gsai.ui.library
 
+import com.grapsee.gsai.ui.components.illustrationFilter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -215,6 +216,7 @@ private fun heroCard(count: Int, summary: String) {
             ) {
                 Image(
                     painter = painterResource(com.grapsee.gsai.R.drawable.gs_home_lotus_new),
+                    colorFilter = illustrationFilter(scene = false),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),

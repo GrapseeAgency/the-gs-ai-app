@@ -1087,3 +1087,51 @@
     gap: 22px;
   }
 }
+
+.dark .nx-page {
+  --nx-ink: #fff4ee;
+  --nx-ink-2: #f2dad4;
+  --nx-muted: #d7bec7;
+  --nx-faint: #c4abb9;
+  --nx-accent: #ffb68c;
+  --nx-glass: #392f40d9;
+  --nx-line: #ffffff26;
+  background: #15121c;
+}
+.dark .nx-bg {
+  background:
+    radial-gradient(ellipse at 12% 14%, #503141, transparent 55%),
+    radial-gradient(ellipse at 96% 70%, #302742, transparent 62%),
+    #171420;
+}
+.dark .nx-bg-wash { opacity: .14; }
+.dark .nx-bubble { opacity: .25; }
+.dark .nx-lotus { opacity: .46; filter: saturate(1.3); }
+.dark .nx-phone {
+  background: radial-gradient(ellipse at 90% 0%, #483142, transparent 60%), #211b29;
+  border-color: #554759;
+  box-shadow: 0 28px 72px #08050d66;
+}
+.dark .nx-phone::before { box-shadow: inset 0 1px #ffffff30; }
+.dark .nx-header { background: linear-gradient(#ffffff08, transparent); }
+.dark .nx-composer-wrap { background: linear-gradient(transparent, #211b29 45%); }
+.dark .nx-home-indicator { background: #ffffff80; }
+.dark .nx-page :is(.nx-glass-button, .nx-user-avatar, .nx-assistant-card, .nx-plan,
+  .nx-thinking, .nx-composer, .nx-icon-cell, .nx-search-wrap, .nx-library-more button, .nx-lede code) {
+  background: linear-gradient(145deg, #413549e6, #2e2637ec);
+  border-color: var(--nx-line);
+  box-shadow: inset 0 1px #ffffff12;
+}
+.dark .nx-user-bubble { background: #593947; border-color: #ffc4ae40; box-shadow: none; }
+.dark .nx-page :is(.nx-status, .nx-status-icons, .nx-brand-name, .nx-header-actions,
+  .nx-user-bubble, .nx-preamble, .nx-thinking-title, .nx-plan-title, .nx-plan-time,
+  .nx-plan-text, .nx-plan-closing-text, .nx-title, .nx-stat-value, .nx-library-title,
+  .nx-search, .nx-library-more button, .nx-lede strong, .nx-rail-item:hover) { color: var(--nx-ink); }
+.dark .nx-page :is(.nx-phone-caption, .nx-brand-sub, .nx-user-meta, .nx-user-avatar,
+  .nx-thinking-subtitle, .nx-turn-time, .nx-composer-placeholder, .nx-lede, .nx-stat-label,
+  .nx-rail-item, .nx-scope, .nx-library-meta, .nx-copy-hint, .nx-icon-name, .nx-attribution) {
+  color: var(--nx-muted);
+}
+.dark .nx-search::placeholder { color: var(--nx-faint); }
+.dark .nx-page :is(.nx-eyebrow, .nx-delivered, .nx-lede code) { color: var(--nx-accent); }
+.dark .nx-page :is(.nx-icon-cell, .nx-glass-button):hover { background: #594459; }

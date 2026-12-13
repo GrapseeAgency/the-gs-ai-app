@@ -59,13 +59,10 @@ object ToolCatalog {
 
     private val details: Map<String, ToolDetail> = mapOf(
         "image-studio" to ToolDetail(
-            blurb = "A working session with a studio director. It asks for the subject, the " +
-                "mood and the light before it writes anything, then hands back three prompts " +
-                "precise enough to paste into an image generator — and says which one it would " +
-                "pick, and why.",
+            blurb = "Describe your subject, mood and style in chat. Ask for three prompts to use in an image generator.",
             steps = listOf(
-                "Three questions first: subject, mood, and the light you want.",
-                "Three prompts at different levels of abstraction, not three synonyms.",
+                "Describe the subject, mood and style.",
+                "Ask for three variations.",
                 "Ask for a rewrite of the one you like — same idea, different era or lens.",
             ),
             examples = listOf(
@@ -76,12 +73,10 @@ object ToolCatalog {
             pairs = listOf("logo-maker", "video-generator"),
         ),
         "video-generator" to ToolDetail(
-            blurb = "Plans a short video before a single frame exists: who watches it, what they " +
-                "should feel, and what happens in each shot. What comes back is a shot list with " +
-                "narration and on-screen text — not a render, and it never pretends to be one.",
+            blurb = "Plan a short video in chat. Ask for a shot list, narration and on-screen text for each scene.",
             steps = listOf(
                 "Say what the video is for and who is watching.",
-                "Get a shot-by-shot outline with rough timings.",
+                "Ask for a shot-by-shot outline with rough timings.",
                 "Take the list to any editor, or ask for a tighter cut.",
             ),
             examples = listOf(
@@ -92,12 +87,10 @@ object ToolCatalog {
             pairs = listOf("image-studio", "writing-assistant"),
         ),
         "voice-assistant" to ToolDetail(
-            blurb = "A speaking coach that works in text. You write what you want to say, it " +
-                "tightens the line without flattening it, then tells you where you would run out " +
-                "of breath or lose the room.",
+            blurb = "Paste a draft of your introduction or speech. Ask for edits and feedback on clarity and tone.",
             steps = listOf(
                 "Write the introduction or the pitch the way you would say it.",
-                "Get a tightened version that keeps your words.",
+                "Ask for a shorter version in your voice.",
                 "Ask for delivery notes: pace, pauses, which word carries the sentence.",
             ),
             examples = listOf(
@@ -108,13 +101,11 @@ object ToolCatalog {
             pairs = listOf("writing-assistant", "study-plan"),
         ),
         "code-assistant" to ToolDetail(
-            blurb = "A pair programmer that explains before it edits. It asks what you are " +
-                "building and in which language, then works in small steps you can follow — " +
-                "rather than dumping a rewrite you have to reverse-engineer.",
+            blurb = "Describe your project and programming language. Ask for a step-by-step explanation of a change or bug.",
             steps = listOf(
                 "Describe the bug or the feature, and the stack.",
                 "Work through one change at a time.",
-                "Ask why. Every fix arrives with its reason attached.",
+                "Ask for the reason behind each suggested change.",
             ),
             examples = listOf(
                 "Why does my Compose list lose scroll position on rotation?",
@@ -124,9 +115,7 @@ object ToolCatalog {
             pairs = listOf("doc-summary", "writing-assistant"),
         ),
         "writing-assistant" to ToolDetail(
-            blurb = "An editor that keeps your voice. It fixes grammar and flow, then lists what " +
-                "it changed and why — so the next draft needs less of it. Nothing is rewritten " +
-                "into a house style you did not ask for.",
+            blurb = "Paste a draft and describe the tone you want. Ask for edits to grammar and flow with a list of changes.",
             steps = listOf(
                 "Paste the text you want edited.",
                 "Say how heavy the edit should be: light touch or full restructure.",
@@ -140,12 +129,10 @@ object ToolCatalog {
             pairs = listOf("doc-summary", "voice-assistant"),
         ),
         "study-plan" to ToolDetail(
-            blurb = "A plan built around your real week, not an ideal one. It asks for the " +
-                "subject, the deadline and the hours you can actually give, then schedules " +
-                "review sessions you will keep rather than a syllabus you will abandon.",
+            blurb = "Share your subject, deadline and available hours. Ask for a study schedule with time for review.",
             steps = listOf(
                 "Give the subject, the deadline and the weekly hours.",
-                "Get a day-by-day plan with one review session per week.",
+                "Ask for a day-by-day plan with one review session per week.",
                 "Ask it to re-plan when a week goes wrong — that is expected, not failure.",
             ),
             examples = listOf(
@@ -156,12 +143,10 @@ object ToolCatalog {
             pairs = listOf("doc-summary", "code-assistant"),
         ),
         "logo-maker" to ToolDetail(
-            blurb = "Turns a name and a feeling into three concepts you can brief someone with. " +
-                "Each one is described precisely enough — shape, weight, colour, what to avoid — " +
-                "that a designer or a generator gets it right the first time.",
+            blurb = "Describe the name, mood and intended use of your logo. Ask for three written concepts to discuss with a designer.",
             steps = listOf(
                 "Say the name, the feeling, and where the mark will live.",
-                "Get three concepts, each with shape, weight and colour.",
+                "Ask for three concepts, each with shape, weight and colour.",
                 "Ask for a tighter version of the one you like.",
             ),
             examples = listOf(
@@ -172,12 +157,10 @@ object ToolCatalog {
             pairs = listOf("image-studio", "writing-assistant"),
         ),
         "trip-planner" to ToolDetail(
-            blurb = "An itinerary that assumes you will be tired. Each day gets one highlight, " +
-                "one meal worth the walk and one rest stop — and the plan says what to drop when " +
-                "the day runs late, which is the part most itineraries leave out.",
+            blurb = "Share a destination, dates and pace. Ask for a daily itinerary with meals and breaks.",
             steps = listOf(
                 "Say where, when, and how fast you want to move.",
-                "Get a day-by-day plan with one anchor per day.",
+                "Ask for a day-by-day plan with one anchor per day.",
                 "Ask for the rainy-day version before you need it.",
             ),
             examples = listOf(
@@ -188,12 +171,10 @@ object ToolCatalog {
             pairs = listOf("doc-summary", "study-plan"),
         ),
         "doc-summary" to ToolDetail(
-            blurb = "Reads a document the way a careful colleague would: five bullets, the " +
-                "numbers that matter, and the three questions you should ask before signing " +
-                "anything. It quotes the document rather than paraphrasing away the risk.",
+            blurb = "Paste or attach a document. Ask for five key points, important figures and follow-up questions.",
             steps = listOf(
                 "Paste the text or attach the file.",
-                "Get a five-bullet summary and the key figures.",
+                "Ask for a five-bullet summary and the key figures.",
                 "Ask for the questions the document avoids.",
             ),
             examples = listOf(

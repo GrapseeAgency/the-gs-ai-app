@@ -123,7 +123,33 @@
 
 /* GS AI consumer surface: warm, tactile, and intentionally softer than the legacy command centre. */
 html, body { min-height: 100%; }
-body { background: #FFF4EF; }
+:root {
+  --chat-bg: #FFF4EF;
+  --chat-surface: #FFFBF8;
+  --chat-raised: #FFFFFF;
+  --chat-container: #FFE8DE;
+  --chat-text: #2B1A17;
+  --chat-muted: #8F7169;
+  --chat-outline: #F0D2C6;
+  --chat-accent: #FF9142;
+  --chat-accentDeep: #F36F2C;
+  --chat-danger: #D95C55;
+  --chat-glow: .30;
+}
+.dark {
+  --chat-bg: #17141c;
+  --chat-surface: #211d26;
+  --chat-raised: #2a2530;
+  --chat-container: #392e36;
+  --chat-text: #fff4ed;
+  --chat-muted: #d2bdc5;
+  --chat-outline: #544450;
+  --chat-accent: #ffb077;
+  --chat-accentDeep: #ffc59c;
+  --chat-danger: #ff9797;
+  --chat-glow: .09;
+}
+body { background: var(--chat-bg); }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
 ::selection { background: #FFC38F; color: #2B1A17; }
 
